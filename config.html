@@ -116,7 +116,7 @@
     let url = "https://rhadas.github.io/collection-overlay/data.json";
 
     const authPromise = new Promise((resolve) => {
-      if (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
+      if (window.self !== window.top && window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
         Twitch.ext.onAuthorized((auth) => {
           const el = document.getElementById("channelId");
           if (el && auth && auth.channelId) el.textContent = auth.channelId;
