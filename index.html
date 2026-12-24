@@ -42,6 +42,7 @@
       z-index: 9999;
     }
 
+    /* Плавающая кнопка (standalone) */
     .launcher-btn {
       position: absolute;
       top: 16px; left: 16px;
@@ -99,7 +100,7 @@
       transform: translateY(0) scale(1);
     }
 
-    /* Только внутри реального iframe Twitch */
+    /* Режим Twitch (внутри iframe) */
     body.twitch-mode .overlay-root { pointer-events: auto; }
     body.twitch-mode .launcher-btn { display: none !important; }
     body.twitch-mode .header { display: none; }
@@ -266,6 +267,7 @@
     }
 
     .item-thumb {
+      position: relative;
       width: 86px; height: 44px;
       border-radius: 7px;
       overflow: hidden;
@@ -276,6 +278,21 @@
       font-size: 20px;
     }
     .item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .thumb-cat {
+      position: absolute;
+      left: 0; bottom: 0;
+      background: rgba(10, 11, 16, 0.88);
+      color: var(--bone);
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 1px 4px;
+      text-transform: uppercase;
+      border-radius: 0 4px 0 0;
+      pointer-events: none;
+      line-height: 1.3;
+    }
 
     .item-main { flex: 1; min-width: 0; line-height: 1.2; }
     .item-title {
@@ -292,16 +309,6 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
-    .item-cat {
-      font-size: 10.5px; font-weight: 700;
-      text-transform: uppercase;
-      padding: 3px 7px;
-      border-radius: 5px;
-      background: rgba(255,255,255,0.08);
-      color: var(--bone-dim);
-      flex-shrink: 0;
-    }
-
     .item-score {
       min-width: 38px; height: 34px;
       padding: 0 8px;
@@ -313,6 +320,34 @@
       font-size: 16px;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
+    }
+
+    /* Компактные размеры для узкого дока Twitch */
+    body.twitch-mode .item-row {
+      gap: 8px;
+      min-height: 44px;
+      max-height: 52px;
+      padding: 4px 8px 4px 5px;
+    }
+    body.twitch-mode .item-thumb {
+      width: 62px; height: 36px;
+      font-size: 16px;
+    }
+    body.twitch-mode .thumb-cat {
+      font-size: 7px;
+      padding: 1px 3px;
+    }
+    body.twitch-mode .item-title {
+      font-size: 15px;
+    }
+    body.twitch-mode .item-sub {
+      font-size: 11px;
+      margin-top: 1px;
+    }
+    body.twitch-mode .item-score {
+      min-width: 30px; height: 28px;
+      padding: 0 5px;
+      font-size: 13px;
     }
 
     .empty-state {
@@ -506,8 +541,6 @@
 </div>
 
 <script>
-  // ВАЖНО: Twitch всегда работает внутри iframe.
-  // Проверка только по iframe, а не по наличию Twitch.ext.onAuthorized.
   const IS_TWITCH_MODE = window.self !== window.top;
   if (IS_TWITCH_MODE) document.body.classList.add("twitch-mode");
 
@@ -805,14 +838,19 @@
         const thumbHtml = headerUrl
           ? `<img src="${headerUrl}" alt="" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${tabMeta.icon}';">`
           : tabMeta.icon;
-        const catBadge = entry.isSearch ? `<span class="item-cat">${entry.tabShort}</span>` : "";
+
+        const catBadge = entry.isSearch ? `<span class="thumb-cat">${entry.tabShort}</span>` : "";
+        const subPrefix = entry.isSearch && item.sub ? `${entry.tabShort} · ` : "";
+
         row.innerHTML = `
-          <div class="item-thumb">${thumbHtml}</div>
+          <div class="item-thumb">
+            ${thumbHtml}
+            ${catBadge}
+          </div>
           <div class="item-main">
             <div class="item-title">${escapeHtml(item.title)}</div>
-            <div class="item-sub">${escapeHtml(item.sub || "")}</div>
+            <div class="item-sub">${escapeHtml(subPrefix + (item.sub || ""))}</div>
           </div>
-          ${catBadge}
           <div class="item-score">${escapeHtml(String(item.score ?? "—"))}</div>
         `;
         row.onclick = () => openDetail(item, entry.tabId);
@@ -889,7 +927,6 @@
   async function loadData() {
     let loaded = false;
 
-    // Внутри Twitch при известном channelId грузим персональный список
     if (IS_TWITCH_MODE && twitchChannelId) {
       try {
         const res = await fetch(CONFIG.listsBaseUrl + twitchChannelId + ".json?t=" + Date.now(), { cache: "no-store" });
@@ -903,7 +940,6 @@
       } catch (e) { /* персональный файл не найден */ }
     }
 
-    // Вне Twitch (или если channelId ещё не известен) грузим data.json
     if (!loaded && !IS_TWITCH_MODE && CONFIG.defaultDataUrl) {
       try {
         const res = await fetch(CONFIG.defaultDataUrl + "?t=" + Date.now(), { cache: "no-store" });
@@ -931,10 +967,8 @@
     renderList();
   }
 
-  // Сразу показываем список (для GitHub Pages / локального просмотра)
   loadData();
 
-  // Если внутри Twitch — после авторизации перезагружаем персональный список
   if (IS_TWITCH_MODE && window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
     Twitch.ext.onAuthorized(function(auth) {
       console.log("Twitch Extension authorized:", auth);
