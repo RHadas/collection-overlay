@@ -262,7 +262,8 @@
       "score": "9",
       "meta": "2024 · 166 мин",
       "desc": "Смотрели на большом экране вместе с чатом. Отличный звук и визуал.",
-      "rating": "Оценка: 9 / 10"
+      "rating": "Оценка: 9 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/24Ov8wnusgnzXwjV1eDm0Lzo5da.jpg"
     },
     {
       "id": "m2",
@@ -283,7 +284,8 @@
       "score": "10",
       "meta": "2017 · 164 мин",
       "desc": "Режиссёрская версия. Идеально подходит под ночные стримы.",
-      "rating": "Оценка: 10 / 10"
+      "rating": "Оценка: 10 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/gNdLJU9TxrpGx4dkZidjys3fyy0.jpg"
     },
     {
       "id": "m3",
@@ -300,7 +302,8 @@
       "score": "—",
       "meta": "2023 · 125 мин",
       "desc": "Планируем посмотреть в пятницу после игрового блока.",
-      "rating": "Статус: в планах"
+      "rating": "Статус: в планах",
+      "cover": "https://image.tmdb.org/t/p/w780/vlmiJOeDMbiyaJCAjFPtlkDcOEv.jpg"
     },
     {
       "id": "m4",
@@ -320,7 +323,8 @@
       "score": "10",
       "meta": "2014 · 169 мин",
       "desc": "Пересматривали в IMAX-качестве. Один из любимых фильмов чата.",
-      "rating": "Оценка: 10 / 10"
+      "rating": "Оценка: 10 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/8sNiAPPYU14PUepFNeSNGUTiHW.jpg"
     },
     {
       "id": "m5",
@@ -340,7 +344,8 @@
       "score": "10",
       "meta": "2008 · 152 мин",
       "desc": "Легендарная игра Хита Леджера и отличная криминальная драма.",
-      "rating": "Оценка: 10 / 10"
+      "rating": "Оценка: 10 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/cfT29Im5VDvjE0RpyKOSdCKZal7.jpg"
     },
     {
       "id": "m6",
@@ -356,9 +361,10 @@
         "социальное"
       ],
       "score": "9",
-      "meta": "2019 · 132 мин",
+      "meta": "2019 · 131 мин",
       "desc": "Напряжённая корейская драма с неожиданными поворотами.",
-      "rating": "Оценка: 9 / 10"
+      "rating": "Оценка: 9 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/hiKmpZMGZsrkA3cdce8a7Dpos1j.jpg"
     },
     {
       "id": "m7",
@@ -378,7 +384,8 @@
       "score": "9",
       "meta": "2010 · 148 мин",
       "desc": "Обсуждали концовку с чатом ещё час после титров.",
-      "rating": "Оценка: 9 / 10"
+      "rating": "Оценка: 9 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg"
     },
     {
       "id": "m8",
@@ -397,7 +404,8 @@
       "score": "10",
       "meta": "2003 · 201 мин",
       "desc": "Расширенная версия на 3.5 часа — классика фэнтези.",
-      "rating": "Оценка: 10 / 10"
+      "rating": "Оценка: 10 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/ctiw6FZK4N36LmkjSklWEbuvlq9.jpg"
     },
     {
       "id": "m9",
@@ -417,7 +425,8 @@
       "score": "8",
       "meta": "2017 · 135 мин",
       "desc": "Смотрели с выключенным светом и комментариями чата.",
-      "rating": "Оценка: 8 / 10"
+      "rating": "Оценка: 8 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/tcheoA2nPATCm2vvXw2hVQoaEFD.jpg"
     },
     {
       "id": "m10",
@@ -435,7 +444,8 @@
       "score": "8",
       "meta": "2023 · 169 мин",
       "desc": "Отличная хореография перестрелок и неоновая атмосфера.",
-      "rating": "Оценка: 8 / 10"
+      "rating": "Оценка: 8 / 10",
+      "cover": "https://image.tmdb.org/t/p/w780/7I6VUdPj6tQECNHdviJkUHD2u89.jpg"
     },
     {
       "id": "m11",
@@ -453,7 +463,8 @@
       "score": "—",
       "meta": "2013 · 91 мин",
       "desc": "Хотим устроить короткий космический вечер.",
-      "rating": "Статус: в планах"
+      "rating": "Статус: в планах",
+      "cover": "https://image.tmdb.org/t/p/w780/a2n6bKD7qhCPCAEALgsAhWOAQcc.jpg"
     }
   ]
 }
