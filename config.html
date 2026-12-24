@@ -10,7 +10,6 @@
   <script src="https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js"></script>
   <style>
     :root {
-      --bg: #131520;
       --card: rgba(255, 255, 255, 0.045);
       --border: rgba(255, 255, 255, 0.10);
       --bone: #ede3cc;
@@ -19,178 +18,36 @@
       --text: #f3f1ea;
       --text-muted: #9c9990;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      width: 100%;
-      min-height: 100%;
-      background: transparent;
-      font-family: 'Inter', sans-serif;
-      color: var(--text);
-    }
-
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 20px 22px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 20px;
-    }
-
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .skull {
-      width: 44px;
-      height: 50px;
-      flex-shrink: 0;
-    }
-
-    .title-block h1 {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      color: var(--text);
-    }
-
-    .title-block p {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-top: 3px;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
-    .stat-box {
-      background: rgba(0, 0, 0, 0.22);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-
-    .stat-box .num {
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--bone);
-      line-height: 1.1;
-    }
-
-    .stat-box .lbl {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      font-weight: 600;
-    }
-
-    h2 {
-      font-size: 14px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-      color: var(--bone-dim);
-      margin-bottom: 10px;
-    }
-
-    ol {
-      padding-left: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      font-size: 13.5px;
-      line-height: 1.45;
-      color: #d2cfc7;
-    }
-
-    code {
-      background: rgba(255, 255, 255, 0.08);
-      padding: 2px 6px;
-      border-radius: 5px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      color: var(--bone);
-    }
-
-    .actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 14px;
-    }
-
+    html, body { width: 100%; min-height: 100%; background: transparent; font-family: 'Inter', sans-serif; color: var(--text); }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 20px 22px 28px; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+    .head { display: flex; align-items: center; gap: 14px; }
+    .skull { width: 44px; height: 50px; flex-shrink: 0; }
+    .title-block h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
+    .title-block p { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .stat-box { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .stat-box .num { font-size: 24px; font-weight: 800; color: var(--bone); line-height: 1.1; }
+    .stat-box .lbl { font-size: 12px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; }
+    h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--bone-dim); margin-bottom: 10px; }
+    .note { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+    code { background: rgba(255, 255, 255, 0.08); padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--bone); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 9px;
-      font-size: 13.5px;
-      font-weight: 700;
-      text-decoration: none;
-      border: 1px solid rgba(216, 199, 164, 0.35);
-      background: var(--accent-soft);
-      color: var(--bone);
-      transition: 0.15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 700;
+      text-decoration: none; border: 1px solid rgba(216, 199, 164, 0.35);
+      background: var(--accent-soft); color: var(--bone); cursor: pointer; transition: 0.15s;
     }
-
-    .btn:hover {
-      background: rgba(216, 199, 164, 0.26);
-      border-color: rgba(216, 199, 164, 0.65);
-    }
-
-    .btn-primary {
-      background: #ede3cc;
-      color: #12141f;
-      border-color: transparent;
-    }
-
-    .btn-primary:hover {
-      background: #fff6df;
-    }
-
+    .btn:hover { background: rgba(216, 199, 164, 0.26); border-color: rgba(216, 199, 164, 0.65); }
     .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(46, 204, 158, 0.14);
-      color: #6ee7b7;
-      border: 1px solid rgba(46, 204, 158, 0.3);
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(46, 204, 158, 0.14); color: #6ee7b7; border: 1px solid rgba(46, 204, 158, 0.3);
     }
-
-    .status-pill.err {
-      background: rgba(242, 92, 120, 0.14);
-      color: #fda4af;
-      border-color: rgba(242, 92, 120, 0.3);
-    }
-
-    .note {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
+    .status-pill.err { background: rgba(242, 92, 120, 0.14); color: #fda4af; border-color: rgba(242, 92, 120, 0.3); }
+    #channelId { font-size: 18px; padding: 8px 12px; }
   </style>
 </head>
 <body>
@@ -207,75 +64,94 @@
     </div>
 
     <div class="card">
-      <h2>Текущий список</h2>
-      <div class="stats">
-        <div class="stat-box">
-          <div class="num" id="gamesCount">—</div>
-          <div class="lbl">Игр в data.json</div>
-        </div>
-        <div class="stat-box">
-          <div class="num" id="moviesCount">—</div>
-          <div class="lbl">Фильмов в data.json</div>
-        </div>
-      </div>
-      <div style="margin-top:12px">
-        <span class="status-pill" id="statusPill">Проверка data.json...</span>
+      <h2>Ваш ID канала</h2>
+      <p class="note">Скопируйте этот ID и отправьте разработчику — по нему активируется ваш персональный список.</p>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
+        <code id="channelId">—</code>
+        <button class="btn" onclick="copyId()">Скопировать ID</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>Как обновлять список</h2>
-      <ol>
-        <li>Откройте файл <code>data.json</code> в вашем GitHub-репозитории.</li>
-        <li>Добавьте новую игру или фильм в массив <code>games</code> или <code>movies</code>.</li>
-        <li>Для игр укажите <code>appid</code> из ссылки Steam (например <code>1245620</code>) — обложка и кнопка подтянутся автоматически.</li>
-        <li>Для поиска добавьте ключевые слова и синонимы в массив <code>tags</code>.</li>
-        <li>Сохраните коммит — изменения появятся при следующем открытии вкладки расширения.</li>
-      </ol>
-
-      <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/RHadas/collection-overlay/edit/main/data.json" target="_blank" rel="noopener">
-          Редактировать data.json
-        </a>
-        <a class="btn" href="https://github.com/RHadas/collection-overlay" target="_blank" rel="noopener">
-          Открыть репозиторий
-        </a>
+      <h2>Текущий список</h2>
+      <div class="stats">
+        <div class="stat-box">
+          <div class="num" id="gamesCount">—</div>
+          <div class="lbl">Игр</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="moviesCount">—</div>
+          <div class="lbl">Фильмов</div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <span class="status-pill" id="statusPill">Проверка списка...</span>
       </div>
     </div>
 
     <div class="card">
       <p class="note">
-        Настройка внутри Twitch не требуется: расширение автоматически читает <code>data.json</code> и отображается у зрителей при нажатии на вкладку расширения справа от плеера.
+        Управление списком происходит на стороне разработчика через админ-панель.
+        Если нужно добавить или изменить игру/фильм — отправьте заявку автору расширения.
       </p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/RHadas/collection-overlay" target="_blank" rel="noopener">Открыть репозиторий</a>
+      </div>
     </div>
   </div>
 
 <script>
+  function copyId() {
+    const el = document.getElementById("channelId");
+    if (!el || el.textContent === "—") return;
+    navigator.clipboard.writeText(el.textContent);
+    alert("ID скопирован: " + el.textContent);
+  }
+
   async function loadStats() {
     const pill = document.getElementById("statusPill");
     const gEl = document.getElementById("gamesCount");
     const mEl = document.getElementById("moviesCount");
+
+    let url = "https://rhadas.github.io/collection-overlay/data.json";
+
+    const authPromise = new Promise((resolve) => {
+      if (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
+        Twitch.ext.onAuthorized((auth) => {
+          const el = document.getElementById("channelId");
+          if (el && auth && auth.channelId) el.textContent = auth.channelId;
+          if (auth && auth.channelId) {
+            url = `https://rhadas.github.io/collection-overlay/lists/${auth.channelId}.json`;
+          }
+          resolve();
+        });
+      } else {
+        resolve();
+      }
+    });
+
+    await authPromise;
+
     try {
-      const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+      let res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) {
+        res = await fetch("https://rhadas.github.io/collection-overlay/data.json?t=" + Date.now(), { cache: "no-store" });
+      }
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      const games = Array.isArray(data.games) ? data.games.length : 0;
-      const movies = Array.isArray(data.movies) ? data.movies.length : 0;
-      gEl.textContent = games;
-      mEl.textContent = movies;
-      pill.textContent = "data.json успешно загружен";
+      gEl.textContent = Array.isArray(data.games) ? data.games.length : 0;
+      mEl.textContent = Array.isArray(data.movies) ? data.movies.length : 0;
+      pill.textContent = "Список успешно загружен";
       pill.classList.remove("err");
     } catch (e) {
       gEl.textContent = "0";
       mEl.textContent = "0";
-      pill.textContent = "Не удалось загрузить data.json";
+      pill.textContent = "Список не активирован";
       pill.classList.add("err");
     }
   }
+
   loadStats();
-  if (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
-    Twitch.ext.onAuthorized(() => {});
-  }
 </script>
 </body>
 </html>
