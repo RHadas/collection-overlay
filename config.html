@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcann Collection — Настройки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js"></script>
+  <style>
+    :root {
+      --bg: #131520;
+      --card: rgba(255, 255, 255, 0.045);
+      --border: rgba(255, 255, 255, 0.10);
+      --bone: #ede3cc;
+      --bone-dim: #b8ad93;
+      --accent-soft: rgba(216, 199, 164, 0.15);
+      --text: #f3f1ea;
+      --text-muted: #9c9990;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: transparent;
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 22px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .skull {
+      width: 44px;
+      height: 50px;
+      flex-shrink: 0;
+    }
+
+    .title-block h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .title-block p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat-box .num {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--bone);
+      line-height: 1.1;
+    }
+
+    .stat-box .lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+    }
+
+    h2 {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--bone-dim);
+      margin-bottom: 10px;
+    }
+
+    ol {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d2cfc7;
+    }
+
+    code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: var(--bone);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid rgba(216, 199, 164, 0.35);
+      background: var(--accent-soft);
+      color: var(--bone);
+      transition: 0.15s;
+    }
+
+    .btn:hover {
+      background: rgba(216, 199, 164, 0.26);
+      border-color: rgba(216, 199, 164, 0.65);
+    }
+
+    .btn-primary {
+      background: #ede3cc;
+      color: #12141f;
+      border-color: transparent;
+    }
+
+    .btn-primary:hover {
+      background: #fff6df;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(46, 204, 158, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(46, 204, 158, 0.3);
+    }
+
+    .status-pill.err {
+      background: rgba(242, 92, 120, 0.14);
+      color: #fda4af;
+      border-color: rgba(242, 92, 120, 0.3);
+    }
+
+    .note {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card head">
+      <svg class="skull" viewBox="0 0 120 140" aria-hidden="true">
+        <path d="M60 7 C54 9 48 11 43 15 C43 17 46 18 49 18 C44 21 34 20 26 28 C22 28 21 31 23 35 C18 41 13 49 16 56 C21 64 29 73 35 85 C39 95 40 100 40 100 C39 110 38 118 41 122 C45 124 48 108 49 98 C51 107 55 108 60 109 C65 108 69 107 71 98 C72 108 75 124 79 122 C82 118 81 110 80 100 C81 95 83 90 85 85 C91 73 99 64 104 56 C107 49 102 41 97 35 C99 31 98 28 94 28 C86 20 76 21 71 18 C74 18 77 17 77 15 C72 11 66 9 60 7 Z" fill="rgba(237,227,204,0.9)"/>
+        <path d="M60 46 C52 50 48 59 50 69 C52 76 56 80 60 84 C64 80 68 76 70 69 C72 59 68 50 60 46 Z" fill="#131520"/>
+      </svg>
+      <div class="title-block">
+        <h1>Arcann Collection</h1>
+        <p>Интерактивный список пройденных игр и просмотренных фильмов на трансляции.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Текущий список</h2>
+      <div class="stats">
+        <div class="stat-box">
+          <div class="num" id="gamesCount">—</div>
+          <div class="lbl">Игр в data.json</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="moviesCount">—</div>
+          <div class="lbl">Фильмов в data.json</div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <span class="status-pill" id="statusPill">Проверка data.json...</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Как обновлять список</h2>
+      <ol>
+        <li>Откройте файл <code>data.json</code> в вашем GitHub-репозитории.</li>
+        <li>Добавьте новую игру или фильм в массив <code>games</code> или <code>movies</code>.</li>
+        <li>Для игр укажите <code>appid</code> из ссылки Steam (например <code>1245620</code>) — обложка и кнопка подтянутся автоматически.</li>
+        <li>Для поиска добавьте ключевые слова и синонимы в массив <code>tags</code>.</li>
+        <li>Сохраните коммит — изменения появятся при следующем открытии вкладки расширения.</li>
+      </ol>
+
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/RHadas/collection-overlay/edit/main/data.json" target="_blank" rel="noopener">
+          Редактировать data.json
+        </a>
+        <a class="btn" href="https://github.com/RHadas/collection-overlay" target="_blank" rel="noopener">
+          Открыть репозиторий
+        </a>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="note">
+        Настройка внутри Twitch не требуется: расширение автоматически читает <code>data.json</code> и отображается у зрителей при нажатии на вкладку расширения справа от плеера.
+      </p>
+    </div>
+  </div>
+
+<script>
+  async function loadStats() {
+    const pill = document.getElementById("statusPill");
+    const gEl = document.getElementById("gamesCount");
+    const mEl = document.getElementById("moviesCount");
+    try {
+      const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const games = Array.isArray(data.games) ? data.games.length : 0;
+      const movies = Array.isArray(data.movies) ? data.movies.length : 0;
+      gEl.textContent = games;
+      mEl.textContent = movies;
+      pill.textContent = "data.json успешно загружен";
+      pill.classList.remove("err");
+    } catch (e) {
+      gEl.textContent = "0";
+      mEl.textContent = "0";
+      pill.textContent = "Не удалось загрузить data.json";
+      pill.classList.add("err");
+    }
+  }
+  loadStats();
+  if (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
+    Twitch.ext.onAuthorized(() => {});
+  }
+</script>
+</body>
+</html>
