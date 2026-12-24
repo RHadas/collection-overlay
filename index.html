@@ -99,6 +99,7 @@
       transform: translateY(0) scale(1);
     }
 
+    /* Только внутри реального iframe Twitch */
     body.twitch-mode .overlay-root { pointer-events: auto; }
     body.twitch-mode .launcher-btn { display: none !important; }
     body.twitch-mode .header { display: none; }
@@ -505,7 +506,9 @@
 </div>
 
 <script>
-  const IS_TWITCH_MODE = (window.self !== window.top) || (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized);
+  // ВАЖНО: Twitch всегда работает внутри iframe.
+  // Проверка только по iframe, а не по наличию Twitch.ext.onAuthorized.
+  const IS_TWITCH_MODE = window.self !== window.top;
   if (IS_TWITCH_MODE) document.body.classList.add("twitch-mode");
 
   const CONFIG = {
@@ -886,29 +889,39 @@
   async function loadData() {
     let loaded = false;
 
+    // Внутри Twitch при известном channelId грузим персональный список
     if (IS_TWITCH_MODE && twitchChannelId) {
       try {
         const res = await fetch(CONFIG.listsBaseUrl + twitchChannelId + ".json?t=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
           const fetched = await res.json();
-          if (fetched && (fetched.games || fetched.movies)) { DATA = fetched; loaded = true; }
+          if (fetched && (fetched.games || fetched.movies)) {
+            DATA = fetched;
+            loaded = true;
+          }
         }
       } catch (e) { /* персональный файл не найден */ }
     }
 
-    if (!loaded && CONFIG.defaultDataUrl) {
+    // Вне Twitch (или если channelId ещё не известен) грузим data.json
+    if (!loaded && !IS_TWITCH_MODE && CONFIG.defaultDataUrl) {
       try {
         const res = await fetch(CONFIG.defaultDataUrl + "?t=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
           const fetched = await res.json();
-          if (fetched && (fetched.games || fetched.movies)) { DATA = fetched; loaded = true; }
+          if (fetched && (fetched.games || fetched.movies)) {
+            DATA = fetched;
+            loaded = true;
+          }
         }
       } catch (e) { console.warn("Не удалось загрузить data.json:", e); }
     }
 
     if (!loaded && IS_TWITCH_MODE) {
       DATA = { games: [], movies: [] };
-      window.__EMPTY_TEXT = "Доступ по приглашению не активирован для этого канала.\nСвяжитесь с автором расширения.";
+      window.__EMPTY_TEXT = twitchChannelId
+        ? "Доступ по приглашению не активирован для этого канала.\nСвяжитесь с автором расширения."
+        : "Загрузка данных...";
     } else {
       window.__EMPTY_TEXT = "Ничего не найдено. Попробуйте другое слово или жанр.";
     }
@@ -918,14 +931,18 @@
     renderList();
   }
 
-  if (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
+  // Сразу показываем список (для GitHub Pages / локального просмотра)
+  loadData();
+
+  // Если внутри Twitch — после авторизации перезагружаем персональный список
+  if (IS_TWITCH_MODE && window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
     Twitch.ext.onAuthorized(function(auth) {
       console.log("Twitch Extension authorized:", auth);
-      if (auth && auth.channelId) twitchChannelId = auth.channelId;
-      loadData();
+      if (auth && auth.channelId) {
+        twitchChannelId = auth.channelId;
+        loadData();
+      }
     });
-  } else {
-    loadData();
   }
 </script>
 </body>
