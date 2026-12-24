@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lion Collection Overlay</title>
+  <title>Arcann Collection Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -42,7 +42,6 @@
       z-index: 9999;
     }
 
-    /* Плавающая кнопка (standalone-режим) */
     .launcher-btn {
       position: absolute;
       top: 16px; left: 16px;
@@ -71,7 +70,6 @@
     .overlay-root.panel-open .launcher-btn { opacity: 0.95; }
     .launcher-btn svg { width: 100%; height: 100%; display: block; }
 
-    /* Панель (standalone) */
     .panel {
       position: absolute;
       top: 88px; left: 16px;
@@ -101,7 +99,6 @@
       transform: translateY(0) scale(1);
     }
 
-    /* Режим Twitch: на весь слот, без дублей */
     body.twitch-mode .overlay-root { pointer-events: auto; }
     body.twitch-mode .launcher-btn { display: none !important; }
     body.twitch-mode .header { display: none; }
@@ -150,7 +147,6 @@
       letter-spacing: 0.6px; text-transform: uppercase; color: var(--text);
     }
 
-    /* Вкладки */
     .tabs {
       display: grid; grid-template-columns: repeat(2, 1fr);
       gap: 8px;
@@ -181,7 +177,6 @@
       color: var(--bone);
     }
 
-    /* Поиск */
     .search-bar {
       position: relative;
       padding: 10px 12px;
@@ -227,7 +222,6 @@
     .search-clear:hover { color: var(--text); background: rgba(255, 255, 255, 0.12); }
     .search-clear.visible { display: flex; }
 
-    /* Список */
     .list-area {
       flex: 1; min-height: 0;
       overflow-y: auto; overflow-x: hidden;
@@ -325,9 +319,10 @@
       text-align: center;
       color: var(--text-muted);
       font-size: 15px;
+      white-space: pre-line;
+      line-height: 1.5;
     }
 
-    /* Пагинация */
     .pagination {
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px 12px;
@@ -361,7 +356,6 @@
       color: var(--bone);
     }
 
-    /* Карточка деталей */
     .detail-modal {
       position: absolute; inset: 0;
       background: rgba(11, 12, 19, 0.98);
@@ -417,6 +411,7 @@
       color: #c9c5bb;
       overflow-y: auto; flex: 1;
       margin-bottom: 14px;
+      white-space: pre-line;
     }
     .detail-rating {
       font-weight: 800; font-size: 23px;
@@ -477,7 +472,7 @@
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
       </svg>
-      <input type="text" class="search-input" id="searchInput" placeholder="Умный поиск: название, жанр, ассоциация..." autocomplete="off" />
+      <input type="text" class="search-input" id="searchInput" placeholder="Поиск игры или фильма..." autocomplete="off" />
       <button class="search-clear" id="searchClear" title="Очистить">✕</button>
     </div>
 
@@ -514,7 +509,8 @@
   if (IS_TWITCH_MODE) document.body.classList.add("twitch-mode");
 
   const CONFIG = {
-    dataUrl: "data.json",
+    defaultDataUrl: "https://rhadas.github.io/collection-overlay/data.json",
+    listsBaseUrl: "https://rhadas.github.io/collection-overlay/lists/",
     idleHideMs: 4000,
     panelIdleCloseMs: 8000
   };
@@ -523,14 +519,14 @@
 
   const FALLBACK_DATA = {
     games: [
-      { id: "g1", appid: 1245620, title: "Elden Ring", sub: "Action RPG", tags: ["элден ринг","elden","соулслайк","фэнтези","rpg"], score: "10", meta: "PS5 / PC · 2022 · 120 ч", desc: "Полное прохождение, включая DLC Shadow of the Erdtree.", rating: "Оценка: 10 / 10" }
+      { id: "g0", title: "Список ещё не настроен", sub: "Демо-режим", tags: [], score: "—", meta: "", desc: "", rating: "" }
     ],
-    movies: [
-      { id: "m1", title: "Дюна: Часть вторая", sub: "Фантастика", tags: ["дюна","dune","фантастика","космос"], score: "9", meta: "2024 · 166 мин", desc: "Смотрели на большом экране.", rating: "Оценка: 9 / 10" }
-    ]
+    movies: []
   };
 
   let DATA = FALLBACK_DATA;
+  let twitchChannelId = null;
+
   const TABS = [
     { id: "games", label: "Игры", icon: "🎮", section: "ПРОЙДЕНО", short: "Игра" },
     { id: "movies", label: "Фильмы", icon: "🎬", section: "ПРОСМОТРЕНО", short: "Фильм" }
@@ -729,8 +725,12 @@
     return total;
   }
 
-  function getSteamHeaderUrl(appid) {
-    return appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg` : null;
+  function getItemImageUrl(item) {
+    if (!item) return null;
+    if (item.cover) return item.cover;
+    if (item.poster) return item.poster;
+    if (item.appid) return `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg`;
+    return null;
   }
   function getSteamStoreUrl(appid) {
     return appid ? `https://store.steampowered.com/app/${appid}/` : null;
@@ -790,7 +790,7 @@
     if (!pageEntries.length) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "Ничего не найдено. Попробуйте другое слово или жанр.";
+      empty.textContent = window.__EMPTY_TEXT || "Ничего не найдено. Попробуйте другое слово или жанр.";
       listArea.appendChild(empty);
     } else {
       pageEntries.forEach(entry => {
@@ -798,7 +798,7 @@
         const row = document.createElement("div");
         row.className = "item-row";
         const tabMeta = TABS.find(t => t.id === entry.tabId);
-        const headerUrl = getSteamHeaderUrl(item.appid);
+        const headerUrl = getItemImageUrl(item);
         const thumbHtml = headerUrl
           ? `<img src="${headerUrl}" alt="" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${tabMeta.icon}';">`
           : tabMeta.icon;
@@ -862,7 +862,7 @@
   };
 
   function openDetail(item, tabId) {
-    const headerUrl = getSteamHeaderUrl(item.appid);
+    const headerUrl = getItemImageUrl(item);
     const storeUrl = getSteamStoreUrl(item.appid);
     document.getElementById("detailHero").innerHTML = headerUrl
       ? `<img src="${headerUrl}" alt="" onerror="this.parentElement.textContent='🎮';">`
@@ -884,27 +884,49 @@
   }
 
   async function loadData() {
-    if (CONFIG.dataUrl) {
+    let loaded = false;
+
+    if (IS_TWITCH_MODE && twitchChannelId) {
       try {
-        const res = await fetch(CONFIG.dataUrl + "?t=" + Date.now(), { cache: "no-store" });
+        const res = await fetch(CONFIG.listsBaseUrl + twitchChannelId + ".json?t=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
           const fetched = await res.json();
-          if (fetched && (fetched.games || fetched.movies)) DATA = fetched;
+          if (fetched && (fetched.games || fetched.movies)) { DATA = fetched; loaded = true; }
         }
-      } catch (e) {
-        console.warn("data.json не загружен, используются встроенные данные.", e);
-      }
+      } catch (e) { /* персональный файл не найден */ }
     }
+
+    if (!loaded && CONFIG.defaultDataUrl) {
+      try {
+        const res = await fetch(CONFIG.defaultDataUrl + "?t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const fetched = await res.json();
+          if (fetched && (fetched.games || fetched.movies)) { DATA = fetched; loaded = true; }
+        }
+      } catch (e) { console.warn("Не удалось загрузить data.json:", e); }
+    }
+
+    if (!loaded && IS_TWITCH_MODE) {
+      DATA = { games: [], movies: [] };
+      window.__EMPTY_TEXT = "Доступ по приглашению не активирован для этого канала.\nСвяжитесь с автором расширения.";
+    } else {
+      window.__EMPTY_TEXT = "Ничего не найдено. Попробуйте другое слово или жанр.";
+    }
+
     rebuildSearchIndex();
     renderTabs();
     renderList();
   }
 
   if (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
-    Twitch.ext.onAuthorized(function(auth) { console.log("Twitch Extension authorized:", auth); });
+    Twitch.ext.onAuthorized(function(auth) {
+      console.log("Twitch Extension authorized:", auth);
+      if (auth && auth.channelId) twitchChannelId = auth.channelId;
+      loadData();
+    });
+  } else {
+    loadData();
   }
-
-  loadData();
 </script>
 </body>
 </html>
