@@ -6,22 +6,23 @@
   <title>Lion Collection Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js"></script>
   <style>
     :root {
-      --surface: rgba(14, 15, 22, 0.90);
-      --card: rgba(255, 255, 255, 0.04);
-      --card-hover: rgba(255, 255, 255, 0.085);
+      --surface: rgba(14, 15, 22, 0.96);
+      --card: rgba(255, 255, 255, 0.045);
+      --card-hover: rgba(255, 255, 255, 0.09);
       --bone: #ede3cc;
       --bone-dim: #b8ad93;
-      --accent-soft: rgba(216, 199, 164, 0.14);
+      --accent-soft: rgba(216, 199, 164, 0.15);
       --text: #f3f1ea;
-      --text-muted: #98958d;
-      --border: rgba(255, 255, 255, 0.09);
-      --border-bright: rgba(255, 255, 255, 0.22);
-      --radius: 16px;
-      --radius-sm: 8px;
+      --text-muted: #a19e96;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-bright: rgba(255, 255, 255, 0.24);
+      --radius: 14px;
+      --radius-sm: 9px;
+
       --btn-top: 16px;
       --btn-left: 16px;
       --panel-top: 88px;
@@ -46,83 +47,53 @@
       z-index: 9999;
     }
 
-    /* ================= КНОПКА (ПРИЗРАЧНАЯ) ================= */
+    /* ================= ПЛАВАЮЩАЯ КНОПКА (только вне Twitch) ================= */
     .launcher-btn {
       position: absolute;
       top: var(--btn-top);
       left: var(--btn-left);
-      width: 58px;
-      height: 66px;
+      width: 62px;
+      height: 70px;
       border-radius: 16px;
       background:
-        radial-gradient(circle at 50% 35%, rgba(237, 227, 204, 0.12), transparent 65%),
-        rgba(10, 11, 16, 0.36);
-      border: 1px solid rgba(237, 227, 204, 0.26);
-      box-shadow:
-        0 6px 20px rgba(0, 0, 0, 0.4),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        radial-gradient(circle at 50% 35%, rgba(237, 227, 204, 0.14), transparent 65%),
+        rgba(10, 11, 16, 0.45);
+      border: 1px solid rgba(237, 227, 204, 0.28);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
       backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       pointer-events: auto;
-      visibility: visible;
-      opacity: 0.22;
-      transition:
-        opacity 0.28s ease,
-        transform 0.28s cubic-bezier(.22,.68,.32,1.2),
-        background 0.22s ease,
-        border-color 0.22s ease,
-        box-shadow 0.22s ease;
+      opacity: 0.25;
+      transition: opacity 0.25s ease, transform 0.25s ease, border-color 0.2s;
       z-index: 2;
-      padding: 5px 6px 4px;
+      padding: 5px;
     }
-
-    /* Курсор двигается внутри области — кнопка «проявляется» */
-    .overlay-root.ui-active .launcher-btn {
-      opacity: 0.78;
-    }
-
-    .overlay-root.ui-active .launcher-btn:hover,
+    .overlay-root.ui-active .launcher-btn { opacity: 0.85; }
     .launcher-btn:hover {
-      opacity: 0.98;
+      opacity: 1;
       transform: translateY(-2px) scale(1.06);
-      background: rgba(16, 17, 25, 0.72);
-      border-color: rgba(237, 227, 204, 0.55);
-      box-shadow:
-        0 10px 26px rgba(0, 0, 0, 0.55),
-        0 0 16px rgba(237, 227, 204, 0.16);
+      border-color: rgba(237, 227, 204, 0.6);
     }
-
-    .launcher-btn:active { transform: scale(0.95); }
-
-    /* Панель открыта — кнопка активна и заметна */
-    .overlay-root.panel-open .launcher-btn {
-      opacity: 0.95;
-      border-color: rgba(237, 227, 204, 0.62);
-      box-shadow:
-        0 8px 22px rgba(0, 0, 0, 0.5),
-        0 0 16px rgba(237, 227, 204, 0.28);
-    }
-
+    .overlay-root.panel-open .launcher-btn { opacity: 0.95; }
     .launcher-btn svg { width: 100%; height: 100%; display: block; }
 
-    /* ================= ПАНЕЛЬ ================= */
+    /* ================= ПАНЕЛЬ (standalone режим) ================= */
     .panel {
       position: absolute;
       top: var(--panel-top);
       left: var(--panel-left);
-      width: 410px;
+      width: 440px;
       max-width: calc(100vw - 24px);
-      height: min(650px, calc(100vh - 104px));
-      min-height: 260px;
+      height: min(760px, calc(100vh - 104px));
       display: flex;
       flex-direction: column;
       background: var(--surface);
-      border: 1px solid rgba(237, 227, 204, 0.14);
+      border: 1px solid rgba(237, 227, 204, 0.16);
       border-radius: var(--radius);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(16px);
       overflow: hidden;
       pointer-events: none;
@@ -133,7 +104,6 @@
       transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
       z-index: 1;
     }
-
     .overlay-root.panel-open .panel {
       opacity: 1;
       visibility: visible;
@@ -141,334 +111,392 @@
       transform: translateY(0) scale(1);
     }
 
+    /* ================= РЕЖИМ TWITCH VIDEO COMPONENT =================
+       Заполняем весь iframe слота, убираем дублирующие кнопки */
+    body.twitch-mode .overlay-root {
+      pointer-events: auto;
+    }
+    body.twitch-mode .launcher-btn {
+      display: none !important;
+    }
+    body.twitch-mode .panel {
+      position: relative;
+      top: 0; left: 0;
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      min-height: 0;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: none;
+      background: #131520;
+    }
+    body.twitch-mode .collapse-btn {
+      display: none;
+    }
+    body.twitch-mode .header {
+      padding: 12px 16px;
+    }
+
+    /* ================= ОБЩИЕ ЭЛЕМЕНТЫ ================= */
     .collapse-btn {
       position: absolute;
-      right: 10px;
-      top: 9px;
-      width: 28px; height: 28px;
-      background: rgba(255, 255, 255, 0.05);
+      right: 12px; top: 12px;
+      width: 30px; height: 30px;
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 14px;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       z-index: 30;
       border-radius: 8px;
-      transition: background 0.15s, color 0.15s;
     }
     .collapse-btn:hover {
-      background: rgba(237, 227, 204, 0.14);
+      background: rgba(237, 227, 204, 0.16);
       color: var(--text);
     }
 
     .header {
-      padding: 10px 44px 9px 14px;
+      padding: 14px 48px 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
-    .header-brand { display: flex; align-items: center; gap: 8px; }
-    .header-mini-skull { width: 17px; height: 19px; flex-shrink: 0; opacity: 0.9; }
+    .header-brand { display: flex; align-items: center; gap: 11px; }
+    .header-mini-skull { width: 24px; height: 27px; flex-shrink: 0; }
     .header-title {
-      font-weight: 600; font-size: 14px; letter-spacing: 0.5px;
-      text-transform: uppercase; color: var(--text);
+      font-weight: 800;
+      font-size: 21px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--text);
     }
 
+    /* Вкладки */
     .tabs {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 5px;
-      padding: 6px 10px;
+      gap: 8px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.16);
+      background: rgba(0, 0, 0, 0.18);
       flex-shrink: 0;
     }
     .tab-btn {
       font-family: 'Inter', sans-serif;
-      font-weight: 600; font-size: 11.5px; letter-spacing: 0.4px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
       text-transform: uppercase;
-      padding: 6px 5px;
+      padding: 10px 8px;
       background: transparent;
       color: var(--text-muted);
       border: 1px solid transparent;
-      border-radius: 7px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      transition: 0.15s;
       text-align: center;
     }
-    .tab-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
     .tab-btn.active {
       background: var(--accent-soft);
-      border-color: rgba(216, 199, 164, 0.45);
+      border-color: rgba(216, 199, 164, 0.5);
       color: var(--bone);
     }
 
+    /* Поиск */
     .search-bar {
       position: relative;
-      padding: 6px 10px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.1);
+      background: rgba(0, 0, 0, 0.12);
       flex-shrink: 0;
     }
     .search-icon {
-      position: absolute; left: 20px; top: 50%;
+      position: absolute; left: 26px; top: 50%;
       transform: translateY(-50%);
-      width: 13px; height: 13px;
+      width: 17px; height: 17px;
       color: var(--text-muted);
       pointer-events: none;
     }
     .search-input {
-      width: 100%; height: 29px;
-      background: rgba(255, 255, 255, 0.04);
+      width: 100%;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.055);
       border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 0 28px 0 30px;
+      border-radius: 10px;
+      padding: 0 36px 0 40px;
       color: var(--text);
       font-family: 'Inter', sans-serif;
-      font-size: 12px;
+      font-size: 14.5px;
       outline: none;
-      transition: border-color 0.15s, background 0.15s;
+      transition: 0.15s;
     }
-    .search-input::placeholder { color: #77756e; }
+    .search-input::placeholder { color: #827f78; }
     .search-input:focus {
-      border-color: rgba(216, 199, 164, 0.5);
-      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(216, 199, 164, 0.55);
+      background: rgba(255, 255, 255, 0.08);
     }
     .search-clear {
-      position: absolute; right: 15px; top: 50%;
+      position: absolute; right: 22px; top: 50%;
       transform: translateY(-50%);
-      width: 19px; height: 19px;
+      width: 24px; height: 24px;
       border: none; background: transparent;
       color: var(--text-muted);
-      font-size: 12px;
+      font-size: 15px;
       cursor: pointer;
       display: none;
       align-items: center; justify-content: center;
       border-radius: 50%;
     }
-    .search-clear:hover { color: var(--text); background: rgba(255, 255, 255, 0.1); }
+    .search-clear:hover { color: var(--text); background: rgba(255, 255, 255, 0.12); }
     .search-clear.visible { display: flex; }
 
+    /* Список */
     .list-area {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 4px 8px 6px;
+      padding: 8px 12px 10px;
       display: flex;
       flex-direction: column;
       scrollbar-width: thin;
-      scrollbar-color: rgba(237, 227, 204, 0.22) transparent;
-      overscroll-behavior: contain;
+      scrollbar-color: rgba(237, 227, 204, 0.28) transparent;
     }
-    .list-area::-webkit-scrollbar { width: 5px; }
-    .list-area::-webkit-scrollbar-track { background: transparent; }
-    .list-area::-webkit-scrollbar-thumb {
-      background: rgba(237, 227, 204, 0.22);
-      border-radius: 3px;
-    }
-    .list-area::-webkit-scrollbar-thumb:hover { background: rgba(237, 227, 204, 0.4); }
+    .list-area::-webkit-scrollbar { width: 6px; }
+    .list-area::-webkit-scrollbar-thumb { background: rgba(237, 227, 204, 0.28); border-radius: 3px; }
 
     .section-label {
-      position: sticky;
-      top: -4px; z-index: 5;
-      font-size: 10px; font-weight: 600;
-      letter-spacing: 0.9px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
       color: var(--text-muted);
-      padding: 6px 4px 5px;
+      padding: 4px 4px 8px;
       display: flex;
       justify-content: space-between;
       text-transform: uppercase;
-      background: linear-gradient(to bottom, rgba(14, 15, 22, 0.98) 70%, rgba(14, 15, 22, 0));
       flex-shrink: 0;
     }
-    .rows-wrap { display: flex; flex-direction: column; gap: 3px; }
 
+    .rows-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* 10 строк равномерно тянутся по высоте */
     .item-row {
-      display: flex; align-items: center; gap: 8px;
-      height: 36px; min-height: 36px;
-      padding: 2px 7px 2px 4px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1 1 0;
+      min-height: 44px;
+      max-height: 60px;
+      padding: 4px 10px 4px 6px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 7px;
+      border-radius: 10px;
       cursor: pointer;
       transition: background 0.14s, border-color 0.14s, transform 0.12s;
-      flex-shrink: 0;
     }
     .item-row:hover {
       background: var(--card-hover);
       border-color: var(--border-bright);
       transform: translateX(2px);
     }
+
     .item-thumb {
-      width: 54px; height: 26px;
-      border-radius: 5px;
+      width: 78px;
+      height: 40px;
+      border-radius: 7px;
       overflow: hidden;
       flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.10);
       display: flex; align-items: center; justify-content: center;
-      font-size: 13px;
+      font-size: 18px;
     }
     .item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .item-main { flex: 1; min-width: 0; line-height: 1.15; }
+    .item-main { flex: 1; min-width: 0; line-height: 1.2; }
     .item-title {
-      font-weight: 600; font-size: 12px;
+      font-weight: 700;
+      font-size: 16px;
       color: var(--text);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .item-sub {
-      font-size: 9.5px; font-weight: 500;
+      font-size: 12px;
+      font-weight: 500;
       color: var(--text-muted);
-      margin-top: 1px;
+      margin-top: 2px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+
     .item-cat {
-      font-size: 8.5px; font-weight: 700;
+      font-size: 10px;
+      font-weight: 700;
       text-transform: uppercase;
-      padding: 2px 5px;
-      border-radius: 4px;
-      background: rgba(255,255,255,0.06);
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.08);
       color: var(--bone-dim);
       flex-shrink: 0;
     }
+
     .item-score {
-      min-width: 26px; height: 24px;
-      padding: 0 5px;
-      border-radius: 6px;
+      min-width: 36px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
       background: var(--accent-soft);
-      border: 1px solid rgba(216, 199, 164, 0.24);
+      border: 1px solid rgba(216, 199, 164, 0.28);
       color: var(--bone);
-      font-weight: 700; font-size: 11px;
+      font-weight: 800;
+      font-size: 15px;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
 
     .empty-state {
-      padding: 26px 12px;
+      padding: 32px 16px;
       text-align: center;
       color: var(--text-muted);
-      font-size: 12.5px;
+      font-size: 15px;
     }
 
+    /* Пагинация */
     .pagination {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
       border-top: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.18);
+      background: rgba(0, 0, 0, 0.22);
       flex-shrink: 0;
     }
-    .page-info { font-size: 10.5px; color: var(--text-muted); font-weight: 500; }
-    .page-controls { display: flex; align-items: center; gap: 4px; }
+    .page-info { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .page-controls { display: flex; align-items: center; gap: 6px; }
     .page-btn {
-      min-width: 24px; height: 23px;
-      padding: 0 5px;
-      background: rgba(255, 255, 255, 0.05);
+      min-width: 32px;
+      height: 30px;
+      padding: 0 8px;
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
       color: var(--text);
       font-family: 'Inter', sans-serif;
-      font-size: 11px; font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      transition: background 0.15s, border-color 0.15s;
+      transition: 0.15s;
     }
     .page-btn:hover:not(:disabled) {
-      background: rgba(237, 227, 204, 0.14);
-      border-color: rgba(237, 227, 204, 0.4);
+      background: rgba(237, 227, 204, 0.16);
+      border-color: rgba(237, 227, 204, 0.45);
     }
     .page-btn:disabled { opacity: 0.35; cursor: default; }
     .page-btn.active {
       background: var(--accent-soft);
-      border-color: rgba(216, 199, 164, 0.55);
+      border-color: rgba(216, 199, 164, 0.6);
       color: var(--bone);
     }
 
+    /* Карточка деталей */
     .detail-modal {
       position: absolute; inset: 0;
-      background: rgba(10, 11, 17, 0.97);
+      background: rgba(11, 12, 19, 0.98);
       backdrop-filter: blur(6px);
       display: none;
       flex-direction: column;
       z-index: 20;
-      padding: 18px;
+      padding: 20px;
       color: var(--text);
       overflow-y: auto;
     }
     .detail-modal.open { display: flex; }
-
     .detail-close {
       align-self: flex-end;
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.07);
       color: var(--text-muted);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 14px;
+      border-radius: 9px;
+      padding: 8px 16px;
       font-family: 'Inter', sans-serif;
-      font-size: 13px; font-weight: 600;
+      font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
       margin-bottom: 14px;
     }
-    .detail-close:hover { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+    .detail-close:hover { background: rgba(255, 255, 255, 0.14); color: var(--text); }
 
     .detail-hero {
-      width: 100%; height: 120px;
-      border-radius: var(--radius-sm);
+      width: 100%;
+      height: 170px;
+      border-radius: 10px;
       overflow: hidden;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center;
-      font-size: 32px;
+      font-size: 40px;
       flex-shrink: 0;
     }
     .detail-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .detail-title { font-weight: 700; font-size: 22px; line-height: 1.2; margin-bottom: 8px; }
+    .detail-title { font-weight: 800; font-size: 26px; line-height: 1.2; margin-bottom: 10px; }
     .detail-meta {
       display: inline-block;
       background: var(--accent-soft);
-      border: 1px solid rgba(216, 199, 164, 0.28);
+      border: 1px solid rgba(216, 199, 164, 0.3);
       color: var(--bone);
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 12px; font-weight: 600;
-      margin-bottom: 12px;
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
       align-self: flex-start;
     }
     .detail-desc {
-      font-size: 14px; line-height: 1.5;
-      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1.55;
+      color: #c9c5bb;
       overflow-y: auto;
       flex: 1;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .detail-rating {
-      font-weight: 700; font-size: 19px;
+      font-weight: 800;
+      font-size: 22px;
       color: var(--bone);
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .detail-steam-link {
-      display: inline-flex; align-items: center; gap: 7px;
+      display: inline-flex; align-items: center; gap: 8px;
       background: #2563eb;
       color: #fff; text-decoration: none;
-      font-weight: 600; font-size: 13px;
-      padding: 10px 16px;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      transition: filter 0.15s, transform 0.15s;
+      font-weight: 700; font-size: 15px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
       align-self: flex-start;
       flex-shrink: 0;
     }
-    .detail-steam-link:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .detail-steam-link:hover { filter: brightness(1.1); }
     .steam-badge {
-      display: inline-flex; width: 17px; height: 17px;
+      display: inline-flex; width: 20px; height: 20px;
       background: #fff; border-radius: 50%;
-      color: #1d4ed8; font-size: 10px; font-weight: 800;
+      color: #1d4ed8; font-size: 11px; font-weight: 800;
       align-items: center; justify-content: center;
     }
   </style>
@@ -477,48 +505,13 @@
 
 <div class="overlay-root" id="overlayRoot">
 
-  <button class="launcher-btn" id="launcherBtn" title="Открыть / закрыть список" aria-label="Открыть или закрыть список игр и фильмов">
+  <button class="launcher-btn" id="launcherBtn" title="Открыть / закрыть список">
     <svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M60 7 C57 7 54 9 52 11 C48 11 44 12 43 15 C43 17 46 18 49 18 C47 21 41 21 37 20 C34 19 33 21 34 25 C35 28 39 30 43 30 C39 31 31 28 26 28 C22 28 21 31 23 35 C25 39 18 41 15 46 C13 49 13 53 16 56 C19 60 21 64 25 68 C29 73 32 79 35 85 C37 90 39 95 40 100 C39 107 38 115 41 122 C43 125 46 122 46 116 C47 110 48 104 49 98 C50 103 51 107 53 108 C54 108 55 106 56 104 C57 107 58 109 60 109 C62 109 63 107 64 104 C65 106 66 108 67 108 C69 107 70 103 71 98 C72 104 73 110 74 116 C74 122 77 125 79 122 C82 115 81 107 80 100 C81 95 83 90 85 85 C88 79 91 73 95 68 C99 64 101 60 104 56 C107 53 107 49 105 46 C102 41 95 39 97 35 C99 31 98 28 94 28 C89 28 81 31 77 30 C81 30 85 28 86 25 C87 21 86 19 83 20 C79 21 73 21 71 18 C74 18 77 17 77 15 C76 12 72 11 68 11 C66 9 63 7 60 7 Z" fill="rgba(237, 227, 204, 0.12)" />
-      <g fill="none" stroke="rgba(6, 7, 11, 0.85)" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M60 7 C57 7 54 9 52 11 C48 11 44 12 43 15 C43 17 46 18 49 18 C47 21 41 21 37 20 C34 19 33 21 34 25 C35 28 39 30 43 30 C39 31 31 28 26 28 C22 28 21 31 23 35 C25 39 18 41 15 46 C13 49 13 53 16 56 C19 60 21 64 25 68 C29 73 32 79 35 85 C37 90 39 95 40 100 C39 107 38 115 41 122 C43 125 46 122 46 116 C47 110 48 104 49 98 C50 103 51 107 53 108 C54 108 55 106 56 104 C57 107 58 109 60 109 C62 109 63 107 64 104 C65 106 66 108 67 108 C69 107 70 103 71 98 C72 104 73 110 74 116 C74 122 77 125 79 122 C82 115 81 107 80 100 C81 95 83 90 85 85 C88 79 91 73 95 68 C99 64 101 60 104 56 C107 53 107 49 105 46 C102 41 95 39 97 35 C99 31 98 28 94 28 C89 28 81 31 77 30 C81 30 85 28 86 25 C87 21 86 19 83 20 C79 21 73 21 71 18 C74 18 77 17 77 15 C76 12 72 11 68 11 C66 9 63 7 60 7 Z"/>
-      </g>
-      <path d="M60 7 C57 7 54 9 52 11 C48 11 44 12 43 15 C43 17 46 18 49 18 C47 21 41 21 37 20 C34 19 33 21 34 25 C35 28 39 30 43 30 C39 31 31 28 26 28 C22 28 21 31 23 35 C25 39 18 41 15 46 C13 49 13 53 16 56 C19 60 21 64 25 68 C29 73 32 79 35 85 C37 90 39 95 40 100 C39 107 38 115 41 122 C43 125 46 122 46 116 C47 110 48 104 49 98 C50 103 51 107 53 108 C54 108 55 106 56 104 C57 107 58 109 60 109 C62 109 63 107 64 104 C65 106 66 108 67 108 C69 107 70 103 71 98 C72 104 73 110 74 116 C74 122 77 125 79 122 C82 115 81 107 80 100 C81 95 83 90 85 85 C88 79 91 73 95 68 C99 64 101 60 104 56 C107 53 107 49 105 46 C102 41 95 39 97 35 C99 31 98 28 94 28 C89 28 81 31 77 30 C81 30 85 28 86 25 C87 21 86 19 83 20 C79 21 73 21 71 18 C74 18 77 17 77 15 C76 12 72 11 68 11 C66 9 63 7 60 7 Z" fill="none" stroke="#ede3cc" stroke-width="1.5" stroke-linejoin="round" />
-      <g fill="none" stroke="#ede3cc" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M60 11 L60 45" stroke-width="1.1"/>
-        <path d="M55 24 C52 31 50 38 51 44" stroke-width="0.9" opacity="0.75"/>
-        <path d="M65 24 C68 31 70 38 69 44" stroke-width="0.9" opacity="0.75"/>
-        <path d="M60 46 C52 50 48 59 50 69 C52 76 56 80 60 84 C64 80 68 76 70 69 C72 59 68 50 60 46 Z" stroke-width="1.2"/>
-        <path d="M58 58 C53 58 52 65 56 68 C59 70 60 66 58 64" stroke-width="0.9"/>
-        <path d="M62 58 C67 58 68 65 64 68 C61 70 60 66 62 64" stroke-width="0.9"/>
-        <path d="M60 54 L60 74" stroke-width="0.8" opacity="0.8"/>
-        <ellipse cx="34" cy="56" rx="3.2" ry="5" transform="rotate(-18 34 56)" stroke-width="0.9"/>
-        <ellipse cx="86" cy="56" rx="3.2" ry="5" transform="rotate(18 86 56)" stroke-width="0.9"/>
-        <path d="M52 79 L50 96" stroke-width="0.8" opacity="0.7"/>
-        <path d="M68 79 L70 96" stroke-width="0.8" opacity="0.7"/>
-      </g>
-      <g fill="none" stroke="#ede3cc" stroke-linecap="round">
-        <g stroke-width="0.65" opacity="0.55">
-          <path d="M57 14 L56 21"/><path d="M59 14 L59 22"/><path d="M61 14 L62 21"/>
-          <path d="M54 27 L52 34"/><path d="M56 28 L55 35"/><path d="M64 28 L65 35"/><path d="M66 27 L68 34"/>
-        </g>
-        <g stroke-width="0.65" opacity="0.6">
-          <path d="M24 38 L30 40"/><path d="M22 41 L29 43"/><path d="M20 45 L27 47"/><path d="M19 49 L26 51"/>
-          <path d="M96 38 L90 40"/><path d="M98 41 L91 43"/><path d="M100 45 L93 47"/><path d="M101 49 L94 51"/>
-        </g>
-        <g stroke-width="0.65" opacity="0.65">
-          <path d="M52 54 L55 53"/><path d="M51 58 L54 57"/><path d="M51 62 L54 61"/><path d="M52 66 L55 65"/>
-          <path d="M68 54 L65 53"/><path d="M69 58 L66 57"/><path d="M69 62 L66 61"/><path d="M68 66 L65 65"/>
-        </g>
-        <g stroke-width="0.7" opacity="0.65">
-          <path d="M43 104 L45 114"/><path d="M45 102 L47 112"/><path d="M42 110 L43 118"/>
-          <path d="M77 104 L75 114"/><path d="M75 102 L73 112"/><path d="M78 110 L77 118"/>
-        </g>
-        <g stroke-width="0.65" opacity="0.7">
-          <path d="M53 99 L53 105"/><path d="M56 100 L56 105"/><path d="M59 101 L59 107"/>
-          <path d="M61 101 L61 107"/><path d="M64 100 L64 105"/><path d="M67 99 L67 105"/>
-        </g>
-      </g>
+      <path d="M60 7 C57 7 54 9 52 11 C48 11 44 12 43 15 C43 17 46 18 49 18 C47 21 41 21 37 20 C34 19 33 21 34 25 C35 28 39 30 43 30 C39 31 31 28 26 28 C22 28 21 31 23 35 C25 39 18 41 15 46 C13 49 13 53 16 56 C19 60 21 64 25 68 C29 73 32 79 35 85 C37 90 39 95 40 100 C39 107 38 115 41 122 C43 125 46 122 46 116 C47 110 48 104 49 98 C50 103 51 107 53 108 C54 108 55 106 56 104 C57 107 58 109 60 109 C62 109 63 107 64 104 C65 106 66 108 67 108 C69 107 70 103 71 98 C72 104 73 110 74 116 C74 122 77 125 79 122 C82 115 81 107 80 100 C81 95 83 90 85 85 C88 79 91 73 95 68 C99 64 101 60 104 56 C107 53 107 49 105 46 C102 41 95 39 97 35 C99 31 98 28 94 28 C89 28 81 31 77 30 C81 30 85 28 86 25 C87 21 86 19 83 20 C79 21 73 21 71 18 C74 18 77 17 77 15 C76 12 72 11 68 11 C66 9 63 7 60 7 Z" fill="rgba(237, 227, 204, 0.14)" />
+      <path d="M60 7 C57 7 54 9 52 11 C48 11 44 12 43 15 C43 17 46 18 49 18 C47 21 41 21 37 20 C34 19 33 21 34 25 C35 28 39 30 43 30 C39 31 31 28 26 28 C22 28 21 31 23 35 C25 39 18 41 15 46 C13 49 13 53 16 56 C19 60 21 64 25 68 C29 73 32 79 35 85 C37 90 39 95 40 100 C39 107 38 115 41 122 C43 125 46 122 46 116 C47 110 48 104 49 98 C50 103 51 107 53 108 C54 108 55 106 56 104 C57 107 58 109 60 109 C62 109 63 107 64 104 C65 106 66 108 67 108 C69 107 70 103 71 98 C72 104 73 110 74 116 C74 122 77 125 79 122 C82 115 81 107 80 100 C81 95 83 90 85 85 C88 79 91 73 95 68 C99 64 101 60 104 56 C107 53 107 49 105 46 C102 41 95 39 97 35 C99 31 98 28 94 28 C89 28 81 31 77 30 C81 30 85 28 86 25 C87 21 86 19 83 20 C79 21 73 21 71 18 C74 18 77 17 77 15 C76 12 72 11 68 11 C66 9 63 7 60 7 Z" fill="none" stroke="#ede3cc" stroke-width="2" />
+      <ellipse cx="41" cy="56" rx="8" ry="12" fill="#0b0c12"/>
+      <ellipse cx="86" cy="56" rx="8" ry="12" fill="#0b0c12"/>
+      <ellipse cx="60" cy="66" rx="10" ry="17" fill="#0b0c12"/>
     </svg>
   </button>
 
@@ -528,8 +521,8 @@
     <div class="header">
       <div class="header-brand">
         <svg class="header-mini-skull" viewBox="0 0 120 140" aria-hidden="true">
-          <path d="M60 7 C54 9 48 11 43 15 C43 17 46 18 49 18 C44 21 34 20 26 28 C22 28 21 31 23 35 C18 41 13 49 16 56 C21 64 29 73 35 85 C39 95 40 100 40 100 C39 110 38 118 41 122 C45 124 48 108 49 98 C51 107 55 108 60 109 C65 108 69 107 71 98 C72 108 75 124 79 122 C82 118 81 110 80 100 C81 95 83 90 85 85 C91 73 99 64 104 56 C107 49 102 41 97 35 C99 31 98 28 94 28 C86 20 76 21 71 18 C74 18 77 17 77 15 C72 11 66 9 60 7 Z" fill="rgba(237,227,204,0.85)"/>
-          <path d="M60 46 C52 50 48 59 50 69 C52 76 56 80 60 84 C64 80 68 76 70 69 C72 59 68 50 60 46 Z" fill="#11131a"/>
+          <path d="M60 7 C54 9 48 11 43 15 C43 17 46 18 49 18 C44 21 34 20 26 28 C22 28 21 31 23 35 C18 41 13 49 16 56 C21 64 29 73 35 85 C39 95 40 100 40 100 C39 110 38 118 41 122 C45 124 48 108 49 98 C51 107 55 108 60 109 C65 108 69 107 71 98 C72 108 75 124 79 122 C82 118 81 110 80 100 C81 95 83 90 85 85 C91 73 99 64 104 56 C107 49 102 41 97 35 C99 31 98 28 94 28 C86 20 76 21 71 18 C74 18 77 17 77 15 C72 11 66 9 60 7 Z" fill="rgba(237,227,204,0.9)"/>
+          <path d="M60 46 C52 50 48 59 50 69 C52 76 56 80 60 84 C64 80 68 76 70 69 C72 59 68 50 60 46 Z" fill="#131520"/>
         </svg>
         <div class="header-title">Моя коллекция</div>
       </div>
@@ -555,7 +548,7 @@
       <div class="page-info" id="pageInfo">1–10 из 0</div>
       <div class="page-controls">
         <button class="page-btn" id="prevPageBtn" title="Назад">←</button>
-        <div id="pageNumbers" style="display:flex;gap:4px;"></div>
+        <div id="pageNumbers" style="display:flex;gap:5px;"></div>
         <button class="page-btn" id="nextPageBtn" title="Вперёд">→</button>
       </div>
     </div>
@@ -575,33 +568,30 @@
 </div>
 
 <script>
+  // Определяем, запущены ли мы внутри iframe Twitch Extension
+  const IS_TWITCH_MODE = (window.self !== window.top) || (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized);
+  if (IS_TWITCH_MODE) {
+    document.body.classList.add("twitch-mode");
+  }
+
   const CONFIG = {
     dataUrl: "data.json",
-    // Через сколько мс после остановки курсора кнопка возвращается в «призрачное» состояние
     idleHideMs: 4000,
-    // Через сколько мс без активности открытая панель закрывается
     panelIdleCloseMs: 8000
   };
 
   const ITEMS_PER_PAGE = 10;
 
-  // Встроенный fallback (используется, если data.json недоступен)
   const FALLBACK_DATA = {
     games: [
-      { id: "g1", appid: 1245620, title: "Elden Ring", sub: "Action RPG", tags: ["элден ринг","elden","соулслайк","фэнтези","rpg"], score: "10", meta: "PS5 / PC · 2022 · 120 ч", desc: "Полное прохождение, включая DLC Shadow of the Erdtree.", rating: "Оценка: 10 / 10" },
-      { id: "g2", appid: 1086940, title: "Baldur's Gate 3", sub: "CRPG", tags: ["балдурс гейт","бг3","bg3","dnd","rpg"], score: "10", meta: "PC · 2023 · 95 ч", desc: "Кооп-прохождение на Тактикале.", rating: "Оценка: 10 / 10" },
-      { id: "g3", appid: 2124490, title: "Silent Hill 2 Remake", sub: "Хоррор", tags: ["сайлент хилл","silent hill","ужасы","хоррор"], score: "9", meta: "PC · 2024 · 18 ч", desc: "Прошли за две ночи.", rating: "Оценка: 9 / 10" },
-      { id: "g4", appid: 1030300, title: "Hollow Knight: Silksong", sub: "Metroidvania", tags: ["халлоу найт","силксонг","инди"], score: "—", meta: "PC / Switch · Ожидается", desc: "Ждём релиз.", rating: "Статус: ожидание" }
+      { id: "g1", appid: 1245620, title: "Elden Ring", sub: "Action RPG", tags: ["элден ринг","elden","соулслайк","фэнтези","rpg"], score: "10", meta: "PS5 / PC · 2022 · 120 ч", desc: "Полное прохождение, включая DLC Shadow of the Erdtree.", rating: "Оценка: 10 / 10" }
     ],
     movies: [
-      { id: "m1", title: "Дюна: Часть вторая", sub: "Фантастика", tags: ["дюна","dune","фантастика","космос"], score: "9", meta: "2024 · 166 мин", desc: "Смотрели на большом экране.", rating: "Оценка: 9 / 10" },
-      { id: "m2", title: "Бегущий по лезвию 2049", sub: "Киберпанк", tags: ["blade runner","2049","киберпанк"], score: "10", meta: "2017 · 164 мин", desc: "Режиссёрская версия.", rating: "Оценка: 10 / 10" },
-      { id: "m3", title: "Интерстеллар", sub: "Фантастика", tags: ["interstellar","космос","нолан"], score: "10", meta: "2014 · 169 мин", desc: "Пересматривали в IMAX.", rating: "Оценка: 10 / 10" }
+      { id: "m1", title: "Дюна: Часть вторая", sub: "Фантастика", tags: ["дюна","dune","фантастика","космос"], score: "9", meta: "2024 · 166 мин", desc: "Смотрели на большом экране.", rating: "Оценка: 9 / 10" }
     ]
   };
 
   let DATA = FALLBACK_DATA;
-
   const TABS = [
     { id: "games", label: "Игры", icon: "🎮", section: "ПРОЙДЕНО", short: "Игра" },
     { id: "movies", label: "Фильмы", icon: "🎬", section: "ПРОСМОТРЕНО", short: "Фильм" }
@@ -610,7 +600,7 @@
   let activeTab = "games";
   let currentPage = 1;
   let searchQuery = "";
-  let isPanelOpen = false;
+  let isPanelOpen = IS_TWITCH_MODE; // В Twitch-режиме панель открыта сразу при клике на вкладку расширения
   let uiActiveTimer = null;
   let panelIdleTimer = null;
   let lastMoveTs = 0;
@@ -630,8 +620,14 @@
   const nextPageBtn = document.getElementById("nextPageBtn");
   const pageNumbers = document.getElementById("pageNumbers");
 
-  /* ================= ПРИЗРАЧНАЯ КНОПКА ================= */
+  if (IS_TWITCH_MODE) {
+    overlayRoot.classList.add("panel-open");
+    overlayRoot.classList.add("ui-active");
+  }
+
+  /* ================= ЛОГИКА ПОЯВЛЕНИЯ КНОПКИ (standalone) ================= */
   function onActivity() {
+    if (IS_TWITCH_MODE) return;
     const now = Date.now();
     if (now - lastMoveTs < 50) return;
     lastMoveTs = now;
@@ -653,6 +649,7 @@
   });
 
   function resetPanelIdle() {
+    if (IS_TWITCH_MODE) return; // в Twitch панель не должна сама закрываться
     clearTimeout(panelIdleTimer);
     if (!isPanelOpen || !CONFIG.panelIdleCloseMs) return;
     panelIdleTimer = setTimeout(() => closePanel(), CONFIG.panelIdleCloseMs);
@@ -660,14 +657,14 @@
 
   function openPanel() {
     isPanelOpen = true;
-    overlayRoot.classList.add("panel-open");
-    overlayRoot.classList.add("ui-active");
+    overlayRoot.classList.add("panel-open", "ui-active");
     clearTimeout(uiActiveTimer);
     resetPanelIdle();
     setTimeout(() => { if (isPanelOpen) searchInput.focus(); }, 180);
   }
 
   function closePanel() {
+    if (IS_TWITCH_MODE) return;
     if (!isPanelOpen) return;
     isPanelOpen = false;
     closeDetail();
@@ -679,6 +676,7 @@
   }
 
   function togglePanel() {
+    if (IS_TWITCH_MODE) return;
     if (isPanelOpen) closePanel();
     else openPanel();
   }
@@ -697,25 +695,15 @@
     if (e.key === "Escape") {
       if (detailModal.classList.contains("open")) closeDetail();
       else if (isPanelOpen) closePanel();
-    } else if (isPanelOpen && !detailModal.classList.contains("open")) {
-      resetPanelIdle();
-      if (e.key === "PageDown" || e.key === "ArrowRight") {
-        const { entries } = getFilteredEntries();
-        const totalPages = Math.max(1, Math.ceil(entries.length / ITEMS_PER_PAGE));
-        if (currentPage < totalPages) { currentPage++; renderList(); }
-      } else if (e.key === "PageUp" || e.key === "ArrowLeft") {
-        if (currentPage > 1) { currentPage--; renderList(); }
-      }
     }
   });
 
-  /* ================= УМНЫЙ ПОИСК ================= */
+  /* ================= ПОИСК ================= */
   const TRANSLIT_MAP = {
     "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"e","ж":"zh","з":"z","и":"i","й":"y",
     "к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f",
     "х":"h","ц":"c","ч":"ch","ш":"sh","щ":"sch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"
   };
-
   function normalize(str) {
     return String(str || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9\s]/gi, " ").replace(/\s+/g, " ").trim();
   }
@@ -858,7 +846,6 @@
         renderList();
         closeDetail();
         listAreaWrap.scrollTop = 0;
-        if (isPanelOpen) resetPanelIdle();
       };
       tabsContainer.appendChild(btn);
     });
@@ -900,7 +887,7 @@
           ${catBadge}
           <div class="item-score">${escapeHtml(String(item.score ?? "—"))}</div>
         `;
-        row.onclick = () => { openDetail(item, entry.tabId); if (isPanelOpen) resetPanelIdle(); };
+        row.onclick = () => openDetail(item, entry.tabId);
         listArea.appendChild(row);
       });
     }
@@ -920,7 +907,6 @@
         currentPage = p;
         listAreaWrap.scrollTop = 0;
         renderList();
-        if (isPanelOpen) resetPanelIdle();
       };
       pageNumbers.appendChild(btn);
     }
@@ -930,11 +916,9 @@
   searchInput.addEventListener("input", () => {
     searchQuery = searchInput.value;
     currentPage = 1;
-    if (searchQuery.trim()) searchClear.classList.add("visible");
-    else searchClear.classList.remove("visible");
+    searchClear.classList.toggle("visible", !!searchQuery.trim());
     renderTabs();
     renderList();
-    if (isPanelOpen) resetPanelIdle();
   });
   searchClear.onclick = () => {
     searchInput.value = "";
@@ -944,15 +928,12 @@
     renderTabs();
     renderList();
     searchInput.focus();
-    if (isPanelOpen) resetPanelIdle();
   };
-  prevPageBtn.onclick = () => {
-    if (currentPage > 1) { currentPage--; renderList(); if (isPanelOpen) resetPanelIdle(); }
-  };
+  prevPageBtn.onclick = () => { if (currentPage > 1) { currentPage--; renderList(); } };
   nextPageBtn.onclick = () => {
     const { entries } = getFilteredEntries();
     const totalPages = Math.max(1, Math.ceil(entries.length / ITEMS_PER_PAGE));
-    if (currentPage < totalPages) { currentPage++; renderList(); if (isPanelOpen) resetPanelIdle(); }
+    if (currentPage < totalPages) { currentPage++; renderList(); }
   };
 
   function openDetail(item, tabId) {
@@ -971,17 +952,16 @@
     detailModal.classList.add("open");
   }
   function closeDetail() { detailModal.classList.remove("open"); }
-  document.getElementById("detailClose").onclick = () => { closeDetail(); if (isPanelOpen) resetPanelIdle(); };
+  document.getElementById("detailClose").onclick = closeDetail;
 
   function escapeHtml(str) {
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  /* ================= ЗАГРУЗКА ДАННЫХ ================= */
   async function loadData() {
     if (CONFIG.dataUrl) {
       try {
-        const res = await fetch(CONFIG.dataUrl, { cache: "no-store" });
+        const res = await fetch(CONFIG.dataUrl + "?t=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
           const fetched = await res.json();
           if (fetched && (fetched.games || fetched.movies)) DATA = fetched;
@@ -995,7 +975,7 @@
     renderList();
   }
 
-  if (window.Twitch && Twitch.ext) {
+  if (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
     Twitch.ext.onAuthorized(function(auth) { console.log("Twitch Extension authorized:", auth); });
   }
 
