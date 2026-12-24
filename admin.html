@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Админ-панель — Arcann Collection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #10121b; --card: #181b28; --card2: #202436; --border: #2d334a;
+      --text: #f3f1ea; --muted: #9c9990; --bone: #ede3cc; --accent: #2d5cff; --danger: #e5484d; --ok: #2ecc9e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; padding: 22px; line-height: 1.4; }
+    .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    h1 { font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+    h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--bone); margin-bottom: 10px; letter-spacing: .5px; }
+    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, textarea {
+      width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-family: 'Inter', sans-serif; font-size: 13.5px; padding: 9px 10px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--bone); }
+    label { display: block; font-size: 11.5px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+    button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 9px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: .15s; }
+    button:hover { filter: brightness(1.1); }
+    button.secondary { background: #2b3147; border: 1px solid var(--border); }
+    button.bone { background: var(--bone); color: #12141f; }
+    button.danger { background: var(--danger); }
+    button.sm { padding: 5px 9px; font-size: 12px; }
+    .search-result { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-top: 6px; background: var(--card2); }
+    .search-result:hover { border-color: var(--bone); }
+    .search-result img { width: 64px; height: 40px; object-fit: cover; border-radius: 5px; background: #000; flex-shrink: 0; }
+    .search-result .info { min-width: 0; }
+    .search-result .info strong { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-result .info small { color: var(--muted); font-size: 11.5px; }
+    .list-items { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow-y: auto; margin-top: 10px; }
+    .list-item { display: flex; gap: 10px; align-items: center; background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+    .list-item img { width: 62px; height: 36px; object-fit: cover; border-radius: 5px; background: #000; }
+    .list-item .meta { flex: 1; min-width: 0; }
+    .list-item .meta strong { font-size: 13.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-item .meta span { font-size: 11.5px; color: var(--muted); }
+    .preview-hero { width: 100%; height: 145px; border-radius: 8px; overflow: hidden; background: #0b0c12; border: 1px solid var(--border); margin-bottom: 10px; display: flex; align-items: center; justify-content: center; }
+    .preview-hero img { width: 100%; height: 100%; object-fit: cover; }
+    .pill { font-size: 11.5px; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
+    .status { font-size: 13px; margin-top: 8px; }
+    .status.ok { color: var(--ok); }
+    .status.err { color: #ff878b; }
+    pre { background: #0a0c12; padding: 10px; border-radius: 8px; font-size: 12px; overflow: auto; max-height: 180px; border: 1px solid var(--border); color: #b9d5ff; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .tabs button { flex: 1; background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+    .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="row" style="justify-content:space-between">
+    <h1>Админ-панель · Arcann Collection</h1>
+    <span class="pill">Ключи и токен хранятся только в вашем браузере (localStorage)</span>
+  </div>
+
+  <div class="card">
+    <h2>1. Настройки API и GitHub</h2>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+      <div><label>RAWG API Key (игры)</label><input id="rawgKey" placeholder="Ключ с rawg.io/apidocs" /></div>
+      <div><label>TMDB API Key (фильмы)</label><input id="tmdbKey" placeholder="Ключ с themoviedb.org" /></div>
+      <div><label>GitHub Fine-grained PAT</label><input id="ghToken" type="password" placeholder="github_pat_..." /></div>
+      <div><label>Владелец / репозиторий</label><input id="ghRepo" value="RHadas/collection-overlay" /></div>
+      <div><label>Ветка</label><input id="ghBranch" value="main" /></div>
+      <div><label>Файл списка</label><input id="targetFile" value="data.json" /></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="bone" onclick="saveSettings()">Сохранить настройки</button>
+      <button class="secondary" onclick="loadFromGitHub()">Загрузить список из GitHub</button>
+      <span id="cfgStatus" class="status"></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="tabs">
+          <button id="tabGames" class="active" onclick="switchType('games')">Игры (RAWG)</button>
+          <button id="tabMovies" onclick="switchType('movies')">Фильмы (TMDB)</button>
+        </div>
+        <label id="searchLabel">Поиск игры</label>
+        <div class="row">
+          <input id="searchInput" placeholder="Например: GTA 6 или Elden Ring" style="flex:1" onkeydown="if(event.key==='Enter') doSearch()" />
+          <button onclick="doSearch()">Найти</button>
+        </div>
+        <div id="searchStatus" class="status"></div>
+        <div id="searchResults"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Карточка элемента</h2>
+        <div class="preview-hero" id="formPreview">Выберите результат поиска</div>
+        <label>Название (title)</label><input id="fTitle" />
+        <div class="row">
+          <div style="flex:1"><label>Подзаголовок (sub)</label><input id="fSub" /></div>
+          <div style="width:90px"><label>Балл (score)</label><input id="fScore" /></div>
+        </div>
+        <label>Мета (meta)</label><input id="fMeta" />
+        <label>Описание (desc)</label><textarea id="fDesc" rows="3"></textarea>
+        <label>Рейтинг (rating)</label><input id="fRating" />
+        <div class="row">
+          <div style="flex:1"><label>URL обложки (cover)</label><input id="fCover" /></div>
+          <div style="width:110px"><label>Steam AppID</label><input id="fAppid" /></div>
+        </div>
+        <label>Теги для поиска (через запятую)</label>
+        <input id="fTags" placeholder="гта 6, gta 6, rockstar, криминал, open world" />
+        <div class="row" style="margin-top:12px">
+          <button class="bone" onclick="addOrUpdateItem()">Добавить / обновить</button>
+          <button class="secondary" onclick="clearForm()">Очистить</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 id="currentListTitle" style="margin:0">Текущий список</h2>
+        <div class="row">
+          <button class="secondary sm" onclick="downloadJson()">Скачать JSON</button>
+          <button class="bone sm" onclick="saveToGitHub()">Сохранить на GitHub</button>
+        </div>
+      </div>
+      <div id="saveStatus" class="status"></div>
+
+      <div id="listGamesWrap" style="margin-top:10px">
+        <strong style="font-size:13px;color:var(--bone)">Игры (<span id="countGames">0</span>)</strong>
+        <div class="list-items" id="listGames"></div>
+      </div>
+      <div id="listMoviesWrap" style="margin-top:14px">
+        <strong style="font-size:13px;color:var(--bone)">Фильмы (<span id="countMovies">0</span>)</strong>
+        <div class="list-items" id="listMovies"></div>
+      </div>
+
+      <div style="margin-top:14px">
+        <label>Предпросмотр JSON</label>
+        <pre id="jsonPreview">{}</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_DATA = { games: [], movies: [] };
+  let DATA = structuredClone(DEFAULT_DATA);
+  let currentType = 'games';
+  let editingId = null;
+
+  function $(id) { return document.getElementById(id); }
+  function setStatus(el, text, ok = true) { el.textContent = text; el.className = "status " + (ok ? "ok" : "err"); }
+
+  function saveSettings() {
+    localStorage.setItem("admin_rawgKey", $("rawgKey").value.trim());
+    localStorage.setItem("admin_tmdbKey", $("tmdbKey").value.trim());
+    localStorage.setItem("admin_ghToken", $("ghToken").value.trim());
+    localStorage.setItem("admin_ghRepo", $("ghRepo").value.trim());
+    localStorage.setItem("admin_ghBranch", $("ghBranch").value.trim());
+    localStorage.setItem("admin_targetFile", $("targetFile").value.trim());
+    setStatus($("cfgStatus"), "Настройки сохранены.", true);
+  }
+  function restoreSettings() {
+    $("rawgKey").value = localStorage.getItem("admin_rawgKey") || "";
+    $("tmdbKey").value = localStorage.getItem("admin_tmdbKey") || "";
+    $("ghToken").value = localStorage.getItem("admin_ghToken") || "";
+    $("ghRepo").value = localStorage.getItem("admin_ghRepo") || "RHadas/collection-overlay";
+    $("ghBranch").value = localStorage.getItem("admin_ghBranch") || "main";
+    $("targetFile").value = localStorage.getItem("admin_targetFile") || "data.json";
+  }
+  $("targetFile").addEventListener("change", () => {
+    localStorage.setItem("admin_targetFile", $("targetFile").value.trim());
+    $("currentListTitle").textContent = "Текущий список · " + $("targetFile").value;
+  });
+
+  async function ghGetFile() {
+    const repo = $("ghRepo").value.trim();
+    const branch = $("ghBranch").value.trim();
+    const path = $("targetFile").value.trim();
+    const token = $("ghToken").value.trim();
+    const headers = { "Accept": "application/vnd.github+json" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}`, { headers });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error("GitHub GET " + res.status);
+    return await res.json();
+  }
+
+  async function loadFromGitHub() {
+    setStatus($("cfgStatus"), "Загрузка...", true);
+    try {
+      const file = await ghGetFile();
+      if (!file) {
+        DATA = structuredClone(DEFAULT_DATA);
+        setStatus($("cfgStatus"), "Файл не найден — начнём с пустого списка.", true);
+      } else {
+        const text = decodeBase64Utf8(file.content);
+        const parsed = JSON.parse(text);
+        DATA = { games: Array.isArray(parsed.games) ? parsed.games : [], movies: Array.isArray(parsed.movies) ? parsed.movies : [] };
+        setStatus($("cfgStatus"), `Загружено: ${DATA.games.length} игр, ${DATA.movies.length} фильмов.`, true);
+      }
+      renderAll();
+    } catch (e) { setStatus($("cfgStatus"), "Ошибка загрузки: " + e.message, false); }
+  }
+
+  async function saveToGitHub() {
+    const repo = $("ghRepo").value.trim();
+    const branch = $("ghBranch").value.trim();
+    const path = $("targetFile").value.trim();
+    const token = $("ghToken").value.trim();
+    if (!token) return setStatus($("saveStatus"), "Нужен GitHub PAT с правами Contents Read & Write.", false);
+    try {
+      setStatus($("saveStatus"), "Сохранение...", true);
+      let sha;
+      const existing = await ghGetFile();
+      if (existing && existing.sha) sha = existing.sha;
+      const content = encodeBase64Utf8(JSON.stringify(DATA, null, 2));
+      const body = { message: `Update list ${path} (${DATA.games.length} games, ${DATA.movies.length} movies)`, content, branch };
+      if (sha) body.sha = sha;
+      const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+        method: "PUT",
+        headers: { "Accept": "application/vnd.github+json", "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || ("HTTP " + res.status));
+      }
+      setStatus($("saveStatus"), "Сохранено в GitHub! Обновите страницу Twitch через ~30 сек.", true);
+    } catch (e) { setStatus($("saveStatus"), "Ошибка сохранения: " + e.message, false); }
+  }
+
+  function encodeBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+  }
+  function decodeBase64Utf8(b64) {
+    const bin = atob(b64.replace(/\s/g, ""));
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  function switchType(t) {
+    currentType = t;
+    $("tabGames").classList.toggle("active", t === "games");
+    $("tabMovies").classList.toggle("active", t === "movies");
+    $("searchLabel").textContent = t === "games" ? "Поиск игры (RAWG)" : "Поиск фильма (TMDB)";
+    $("searchInput").placeholder = t === "games" ? "Например: GTA 6 или Elden Ring" : "Например: Дюна или Интерстеллар";
+    $("searchResults").innerHTML = "";
+    $("searchStatus").textContent = "";
+  }
+
+  async function doSearch() {
+    const q = $("searchInput").value.trim();
+    if (!q) return;
+    $("searchStatus").textContent = "Поиск...";
+    $("searchResults").innerHTML = "";
+    if (currentType === 'games') await searchGames(q);
+    else await searchMovies(q);
+  }
+
+  async function searchGames(q) {
+    const key = $("rawgKey").value.trim();
+    if (!key) return setStatus($("searchStatus"), "Укажите RAWG API Key.", false);
+    try {
+      const res = await fetch(`https://api.rawg.io/api/games?key=${key}&search=${encodeURIComponent(q)}&page_size=8`);
+      const data = await res.json();
+      const results = data.results || [];
+      if (!results.length) return setStatus($("searchStatus"), "Ничего не найдено.", false);
+      $("searchStatus").textContent = `Найдено: ${results.length}`;
+      const box = $("searchResults");
+      results.forEach(g => {
+        const platforms = (g.platforms || []).map(p => p.platform.name).join(", ");
+        const div = document.createElement("div");
+        div.className = "search-result";
+        div.innerHTML = `<img src="${g.background_image || ''}" alt=""><div class="info"><strong>${g.name}</strong><small>${g.released || "—"} · ${platforms || "—"}</small></div>`;
+        div.onclick = () => pickGame(g);
+        box.appendChild(div);
+      });
+    } catch (e) { setStatus($("searchStatus"), "Ошибка RAWG: " + e.message, false); }
+  }
+
+  async function pickGame(g) {
+    const key = $("rawgKey").value.trim();
+    setStatus($("searchStatus"), "Загружаю детали...", true);
+    let details = g;
+    try {
+      const r = await fetch(`https://api.rawg.io/api/games/${g.id}?key=${key}`);
+      if (r.ok) details = await r.json();
+    } catch (_) {}
+    let appid = "";
+    for (const s of (details.stores || [])) {
+      const m = (s.url || "").match(/steampowered\.com\/app\/(\d+)/i);
+      if (m) { appid = m[1]; break; }
+    }
+    const genres = (details.genres || []).map(x => x.name).join(", ");
+    const platforms = (details.platforms || []).map(x => x.platform.name).join(" / ");
+    const year = (details.released || "").slice(0, 4);
+    const score = details.metacritic ? String(Math.round(details.metacritic / 10)) : "—";
+    editingId = null;
+    $("fTitle").value = details.name || "";
+    $("fSub").value = genres || "Игра";
+    $("fScore").value = score;
+    $("fMeta").value = `${platforms || "PC"} · ${year || "—"}`;
+    $("fDesc").value = details.description_raw || details.description || "";
+    $("fRating").value = details.metacritic ? `Оценка: ${score} / 10` : "Статус: в планах";
+    $("fCover").value = details.background_image || "";
+    $("fAppid").value = appid;
+    $("fTags").value = [details.name, ...(details.genres || []).map(x => x.name)].filter(Boolean).map(s => s.toLowerCase()).join(", ");
+    updatePreview();
+    setStatus($("searchStatus"), "Данные загружены в форму.", true);
+  }
+
+  async function searchMovies(q) {
+    const key = $("tmdbKey").value.trim();
+    if (!key) return setStatus($("searchStatus"), "Укажите TMDB API Key.", false);
+    try {
+      const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(q)}&language=ru-RU&page=1`);
+      const data = await res.json();
+      const results = data.results || [];
+      if (!results.length) return setStatus($("searchStatus"), "Ничего не найдено.", false);
+      $("searchStatus").textContent = `Найдено: ${results.length}`;
+      const box = $("searchResults");
+      results.forEach(m => {
+        const img = m.backdrop_path ? `https://image.tmdb.org/t/p/w300${m.backdrop_path}` : (m.poster_path ? `https://image.tmdb.org/t/p/w300${m.poster_path}` : "");
+        const div = document.createElement("div");
+        div.className = "search-result";
+        div.innerHTML = `<img src="${img}" alt=""><div class="info"><strong>${m.title}</strong><small>${(m.release_date || "").slice(0,4) || "—"}</small></div>`;
+        div.onclick = () => pickMovie(m.id);
+        box.appendChild(div);
+      });
+    } catch (e) { setStatus($("searchStatus"), "Ошибка TMDB: " + e.message, false); }
+  }
+
+  async function pickMovie(id) {
+    const key = $("tmdbKey").value.trim();
+    setStatus($("searchStatus"), "Загружаю детали...", true);
+    try {
+      const r = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${key}&language=ru-RU`);
+      const m = await r.json();
+      const genres = (m.genres || []).map(g => g.name).join(", ");
+      const year = (m.release_date || "").slice(0, 4);
+      const score = m.vote_average ? String(Math.round(m.vote_average)) : "—";
+      const runtime = m.runtime ? `${m.runtime} мин` : "";
+      editingId = null;
+      $("fTitle").value = m.title || "";
+      $("fSub").value = genres || "Фильм";
+      $("fScore").value = score;
+      $("fMeta").value = [year, runtime].filter(Boolean).join(" · ");
+      $("fDesc").value = m.overview || "";
+      $("fRating").value = m.vote_average ? `Оценка: ${m.vote_average.toFixed(1)} / 10` : "Статус: в планах";
+      $("fCover").value = m.backdrop_path ? `https://image.tmdb.org/t/p/w780${m.backdrop_path}` : (m.poster_path ? `https://image.tmdb.org/t/p/w780${m.poster_path}` : "");
+      $("fAppid").value = "";
+      $("fTags").value = [m.title, m.original_title, ...(m.genres || []).map(g => g.name)].filter(Boolean).map(s => s.toLowerCase()).join(", ");
+      updatePreview();
+      setStatus($("searchStatus"), "Данные загружены в форму.", true);
+    } catch (e) { setStatus($("searchStatus"), "Ошибка деталей: " + e.message, false); }
+  }
+
+  function updatePreview() {
+    const url = $("fCover").value.trim();
+    $("formPreview").innerHTML = url ? `<img src="${url}" alt="">` : "Нет обложки";
+  }
+  $("fCover").addEventListener("input", updatePreview);
+
+  function clearForm() {
+    editingId = null;
+    ["fTitle","fSub","fScore","fMeta","fDesc","fRating","fCover","fAppid","fTags"].forEach(id => $(id).value = "");
+    updatePreview();
+  }
+
+  function addOrUpdateItem() {
+    const title = $("fTitle").value.trim();
+    if (!title) return setStatus($("saveStatus"), "Укажите хотя бы название.", false);
+    const tags = $("fTags").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+    const item = {
+      id: editingId || ((currentType === 'games' ? 'g' : 'm') + Date.now()),
+      title,
+      sub: $("fSub").value.trim(),
+      tags,
+      score: $("fScore").value.trim() || "—",
+      meta: $("fMeta").value.trim(),
+      desc: $("fDesc").value.trim(),
+      rating: $("fRating").value.trim(),
+      cover: $("fCover").value.trim()
+    };
+    const appid = $("fAppid").value.trim();
+    if (appid) item.appid = Number(appid);
+    const list = DATA[currentType];
+    const idx = list.findIndex(x => x.id === item.id);
+    if (idx >= 0) list[idx] = item; else list.push(item);
+    renderAll();
+    clearForm();
+    setStatus($("saveStatus"), idx >= 0 ? "Элемент обновлён." : "Элемент добавлен.", true);
+  }
+
+  function editItem(type, id) {
+    const item = DATA[type].find(x => x.id === id);
+    if (!item) return;
+    switchType(type);
+    editingId = id;
+    $("fTitle").value = item.title || "";
+    $("fSub").value = item.sub || "";
+    $("fScore").value = item.score || "";
+    $("fMeta").value = item.meta || "";
+    $("fDesc").value = item.desc || "";
+    $("fRating").value = item.rating || "";
+    $("fCover").value = item.cover || "";
+    $("fAppid").value = item.appid || "";
+    $("fTags").value = (item.tags || []).join(", ");
+    updatePreview();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function deleteItem(type, id) {
+    if (!confirm("Удалить элемент?")) return;
+    DATA[type] = DATA[type].filter(x => x.id !== id);
+    renderAll();
+  }
+
+  function renderAll() {
+    $("countGames").textContent = DATA.games.length;
+    $("countMovies").textContent = DATA.movies.length;
+    renderListInto("listGames", "games");
+    renderListInto("listMovies", "movies");
+    $("jsonPreview").textContent = JSON.stringify(DATA, null, 2);
+    $("currentListTitle").textContent = "Текущий список · " + $("targetFile").value;
+  }
+
+  function renderListInto(elId, type) {
+    const box = $(elId);
+    box.innerHTML = "";
+    if (!DATA[type].length) {
+      box.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:6px 0">Список пуст</div>`;
+      return;
+    }
+    DATA[type].forEach(item => {
+      const div = document.createElement("div");
+      div.className = "list-item";
+      const img = item.cover || (item.appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg` : "");
+      div.innerHTML = `
+        <img src="${img}" alt="">
+        <div class="meta"><strong>${item.title}</strong><span>${item.sub || ""} ${item.score ? "· " + item.score : ""}</span></div>
+        <button class="secondary sm" onclick="editItem('${type}','${item.id}')">Изм.</button>
+        <button class="danger sm" onclick="deleteItem('${type}','${item.id}')">✕</button>
+      `;
+      box.appendChild(div);
+    });
+  }
+
+  function downloadJson() {
+    const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = $("targetFile").value.split("/").pop() || "data.json";
+    a.click();
+  }
+
+  restoreSettings();
+  renderAll();
+</script>
+</body>
+</html>
