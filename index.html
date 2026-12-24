@@ -22,11 +22,6 @@
       --border-bright: rgba(255, 255, 255, 0.24);
       --radius: 14px;
       --radius-sm: 9px;
-
-      --btn-top: 16px;
-      --btn-left: 16px;
-      --panel-top: 88px;
-      --panel-left: 16px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -47,13 +42,11 @@
       z-index: 9999;
     }
 
-    /* ================= ПЛАВАЮЩАЯ КНОПКА (только вне Twitch) ================= */
+    /* Плавающая кнопка (standalone-режим) */
     .launcher-btn {
       position: absolute;
-      top: var(--btn-top);
-      left: var(--btn-left);
-      width: 62px;
-      height: 70px;
+      top: 16px; left: 16px;
+      width: 62px; height: 70px;
       border-radius: 16px;
       background:
         radial-gradient(circle at 50% 35%, rgba(237, 227, 204, 0.14), transparent 65%),
@@ -61,9 +54,7 @@
       border: 1px solid rgba(237, 227, 204, 0.28);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
       backdrop-filter: blur(8px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: flex; align-items: center; justify-content: center;
       cursor: pointer;
       pointer-events: auto;
       opacity: 0.25;
@@ -80,11 +71,10 @@
     .overlay-root.panel-open .launcher-btn { opacity: 0.95; }
     .launcher-btn svg { width: 100%; height: 100%; display: block; }
 
-    /* ================= ПАНЕЛЬ (standalone режим) ================= */
+    /* Панель (standalone) */
     .panel {
       position: absolute;
-      top: var(--panel-top);
-      left: var(--panel-left);
+      top: 88px; left: 16px;
       width: 440px;
       max-width: calc(100vw - 24px);
       height: min(760px, calc(100vh - 104px));
@@ -111,14 +101,11 @@
       transform: translateY(0) scale(1);
     }
 
-    /* ================= РЕЖИМ TWITCH VIDEO COMPONENT =================
-       Заполняем весь iframe слота, убираем дублирующие кнопки */
-    body.twitch-mode .overlay-root {
-      pointer-events: auto;
-    }
-    body.twitch-mode .launcher-btn {
-      display: none !important;
-    }
+    /* Режим Twitch: на весь слот, без дублей */
+    body.twitch-mode .overlay-root { pointer-events: auto; }
+    body.twitch-mode .launcher-btn { display: none !important; }
+    body.twitch-mode .header { display: none; }
+    body.twitch-mode .collapse-btn { display: none; }
     body.twitch-mode .panel {
       position: relative;
       top: 0; left: 0;
@@ -133,19 +120,11 @@
       visibility: visible;
       pointer-events: auto;
       transform: none;
-      background: #131520;
-    }
-    body.twitch-mode .collapse-btn {
-      display: none;
-    }
-    body.twitch-mode .header {
-      padding: 12px 16px;
+      background: #141622;
     }
 
-    /* ================= ОБЩИЕ ЭЛЕМЕНТЫ ================= */
     .collapse-btn {
-      position: absolute;
-      right: 12px; top: 12px;
+      position: absolute; right: 12px; top: 12px;
       width: 30px; height: 30px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
@@ -156,46 +135,37 @@
       z-index: 30;
       border-radius: 8px;
     }
-    .collapse-btn:hover {
-      background: rgba(237, 227, 204, 0.16);
-      color: var(--text);
-    }
+    .collapse-btn:hover { background: rgba(237, 227, 204, 0.16); color: var(--text); }
 
     .header {
       padding: 14px 48px 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
     .header-brand { display: flex; align-items: center; gap: 11px; }
     .header-mini-skull { width: 24px; height: 27px; flex-shrink: 0; }
     .header-title {
-      font-weight: 800;
-      font-size: 21px;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: var(--text);
+      font-weight: 800; font-size: 21px;
+      letter-spacing: 0.6px; text-transform: uppercase; color: var(--text);
     }
 
     /* Вкладки */
     .tabs {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      display: grid; grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       background: rgba(0, 0, 0, 0.18);
       flex-shrink: 0;
     }
     .tab-btn {
       font-family: 'Inter', sans-serif;
-      font-weight: 700;
-      font-size: 15px;
+      font-weight: 800;
+      font-size: 16px;
       letter-spacing: 0.5px;
       text-transform: uppercase;
-      padding: 10px 8px;
+      padding: 11px 8px;
       background: transparent;
       color: var(--text-muted);
       border: 1px solid transparent;
@@ -207,35 +177,34 @@
     .tab-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
     .tab-btn.active {
       background: var(--accent-soft);
-      border-color: rgba(216, 199, 164, 0.5);
+      border-color: rgba(216, 199, 164, 0.55);
       color: var(--bone);
     }
 
     /* Поиск */
     .search-bar {
       position: relative;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       background: rgba(0, 0, 0, 0.12);
       flex-shrink: 0;
     }
     .search-icon {
-      position: absolute; left: 26px; top: 50%;
+      position: absolute; left: 24px; top: 50%;
       transform: translateY(-50%);
-      width: 17px; height: 17px;
+      width: 18px; height: 18px;
       color: var(--text-muted);
       pointer-events: none;
     }
     .search-input {
-      width: 100%;
-      height: 40px;
+      width: 100%; height: 42px;
       background: rgba(255, 255, 255, 0.055);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 0 36px 0 40px;
+      padding: 0 36px 0 42px;
       color: var(--text);
       font-family: 'Inter', sans-serif;
-      font-size: 14.5px;
+      font-size: 15px;
       outline: none;
       transition: 0.15s;
     }
@@ -245,15 +214,14 @@
       background: rgba(255, 255, 255, 0.08);
     }
     .search-clear {
-      position: absolute; right: 22px; top: 50%;
+      position: absolute; right: 20px; top: 50%;
       transform: translateY(-50%);
-      width: 24px; height: 24px;
+      width: 26px; height: 26px;
       border: none; background: transparent;
       color: var(--text-muted);
-      font-size: 15px;
+      font-size: 16px;
       cursor: pointer;
-      display: none;
-      align-items: center; justify-content: center;
+      display: none; align-items: center; justify-content: center;
       border-radius: 50%;
     }
     .search-clear:hover { color: var(--text); background: rgba(255, 255, 255, 0.12); }
@@ -261,47 +229,35 @@
 
     /* Список */
     .list-area {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 8px 12px 10px;
-      display: flex;
-      flex-direction: column;
+      flex: 1; min-height: 0;
+      overflow-y: auto; overflow-x: hidden;
+      padding: 8px 10px 10px;
+      display: flex; flex-direction: column;
       scrollbar-width: thin;
-      scrollbar-color: rgba(237, 227, 204, 0.28) transparent;
+      scrollbar-color: rgba(237, 227, 204, 0.30) transparent;
     }
     .list-area::-webkit-scrollbar { width: 6px; }
-    .list-area::-webkit-scrollbar-thumb { background: rgba(237, 227, 204, 0.28); border-radius: 3px; }
+    .list-area::-webkit-scrollbar-thumb { background: rgba(237, 227, 204, 0.30); border-radius: 3px; }
 
     .section-label {
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
       letter-spacing: 1px;
       color: var(--text-muted);
       padding: 4px 4px 8px;
-      display: flex;
-      justify-content: space-between;
+      display: flex; justify-content: space-between;
       text-transform: uppercase;
       flex-shrink: 0;
     }
 
-    .rows-wrap {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .rows-wrap { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 
-    /* 10 строк равномерно тянутся по высоте */
     .item-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      display: flex; align-items: center; gap: 12px;
       flex: 1 1 0;
-      min-height: 44px;
-      max-height: 60px;
-      padding: 4px 10px 4px 6px;
+      min-height: 50px;
+      max-height: 68px;
+      padding: 5px 10px 5px 6px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -315,27 +271,26 @@
     }
 
     .item-thumb {
-      width: 78px;
-      height: 40px;
+      width: 86px; height: 44px;
       border-radius: 7px;
       overflow: hidden;
       flex-shrink: 0;
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.10);
       display: flex; align-items: center; justify-content: center;
-      font-size: 18px;
+      font-size: 20px;
     }
     .item-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .item-main { flex: 1; min-width: 0; line-height: 1.2; }
     .item-title {
       font-weight: 700;
-      font-size: 16px;
+      font-size: 17px;
       color: var(--text);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .item-sub {
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 500;
       color: var(--text-muted);
       margin-top: 2px;
@@ -343,8 +298,7 @@
     }
 
     .item-cat {
-      font-size: 10px;
-      font-weight: 700;
+      font-size: 10.5px; font-weight: 700;
       text-transform: uppercase;
       padding: 3px 7px;
       border-radius: 5px;
@@ -354,15 +308,14 @@
     }
 
     .item-score {
-      min-width: 36px;
-      height: 32px;
+      min-width: 38px; height: 34px;
       padding: 0 8px;
       border-radius: 8px;
       background: var(--accent-soft);
-      border: 1px solid rgba(216, 199, 164, 0.28);
+      border: 1px solid rgba(216, 199, 164, 0.30);
       color: var(--bone);
       font-weight: 800;
-      font-size: 15px;
+      font-size: 16px;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
@@ -376,27 +329,23 @@
 
     /* Пагинация */
     .pagination {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px;
       border-top: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.22);
+      background: rgba(0, 0, 0, 0.24);
       flex-shrink: 0;
     }
-    .page-info { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .page-info { font-size: 13.5px; color: var(--text-muted); font-weight: 600; }
     .page-controls { display: flex; align-items: center; gap: 6px; }
     .page-btn {
-      min-width: 32px;
-      height: 30px;
+      min-width: 34px; height: 32px;
       padding: 0 8px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
       border-radius: 8px;
       color: var(--text);
       font-family: 'Inter', sans-serif;
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 15px; font-weight: 700;
       cursor: pointer;
       display: flex; align-items: center; justify-content: center;
       transition: 0.15s;
@@ -417,8 +366,7 @@
       position: absolute; inset: 0;
       background: rgba(11, 12, 19, 0.98);
       backdrop-filter: blur(6px);
-      display: none;
-      flex-direction: column;
+      display: none; flex-direction: column;
       z-index: 20;
       padding: 20px;
       color: var(--text);
@@ -433,28 +381,26 @@
       border-radius: 9px;
       padding: 8px 16px;
       font-family: 'Inter', sans-serif;
-      font-size: 14px;
-      font-weight: 600;
+      font-size: 14.5px; font-weight: 600;
       cursor: pointer;
       margin-bottom: 14px;
     }
     .detail-close:hover { background: rgba(255, 255, 255, 0.14); color: var(--text); }
 
     .detail-hero {
-      width: 100%;
-      height: 170px;
+      width: 100%; height: 175px;
       border-radius: 10px;
       overflow: hidden;
       margin-bottom: 16px;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center;
-      font-size: 40px;
+      font-size: 42px;
       flex-shrink: 0;
     }
     .detail-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .detail-title { font-weight: 800; font-size: 26px; line-height: 1.2; margin-bottom: 10px; }
+    .detail-title { font-weight: 800; font-size: 27px; line-height: 1.2; margin-bottom: 10px; }
     .detail-meta {
       display: inline-block;
       background: var(--accent-soft);
@@ -462,22 +408,18 @@
       color: var(--bone);
       padding: 5px 12px;
       border-radius: 7px;
-      font-size: 13.5px;
-      font-weight: 600;
+      font-size: 14px; font-weight: 600;
       margin-bottom: 14px;
       align-self: flex-start;
     }
     .detail-desc {
-      font-size: 16px;
-      line-height: 1.55;
+      font-size: 16.5px; line-height: 1.55;
       color: #c9c5bb;
-      overflow-y: auto;
-      flex: 1;
+      overflow-y: auto; flex: 1;
       margin-bottom: 14px;
     }
     .detail-rating {
-      font-weight: 800;
-      font-size: 22px;
+      font-weight: 800; font-size: 23px;
       color: var(--bone);
       margin-bottom: 14px;
     }
@@ -485,7 +427,7 @@
       display: inline-flex; align-items: center; gap: 8px;
       background: #2563eb;
       color: #fff; text-decoration: none;
-      font-weight: 700; font-size: 15px;
+      font-weight: 700; font-size: 15.5px;
       padding: 12px 18px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.2);
@@ -568,11 +510,8 @@
 </div>
 
 <script>
-  // Определяем, запущены ли мы внутри iframe Twitch Extension
   const IS_TWITCH_MODE = (window.self !== window.top) || (window.Twitch && Twitch.ext && Twitch.ext.onAuthorized);
-  if (IS_TWITCH_MODE) {
-    document.body.classList.add("twitch-mode");
-  }
+  if (IS_TWITCH_MODE) document.body.classList.add("twitch-mode");
 
   const CONFIG = {
     dataUrl: "data.json",
@@ -600,7 +539,7 @@
   let activeTab = "games";
   let currentPage = 1;
   let searchQuery = "";
-  let isPanelOpen = IS_TWITCH_MODE; // В Twitch-режиме панель открыта сразу при клике на вкладку расширения
+  let isPanelOpen = IS_TWITCH_MODE;
   let uiActiveTimer = null;
   let panelIdleTimer = null;
   let lastMoveTs = 0;
@@ -621,35 +560,29 @@
   const pageNumbers = document.getElementById("pageNumbers");
 
   if (IS_TWITCH_MODE) {
-    overlayRoot.classList.add("panel-open");
-    overlayRoot.classList.add("ui-active");
+    overlayRoot.classList.add("panel-open", "ui-active");
   }
 
-  /* ================= ЛОГИКА ПОЯВЛЕНИЯ КНОПКИ (standalone) ================= */
   function onActivity() {
     if (IS_TWITCH_MODE) return;
     const now = Date.now();
     if (now - lastMoveTs < 50) return;
     lastMoveTs = now;
-
     overlayRoot.classList.add("ui-active");
     clearTimeout(uiActiveTimer);
-
-    if (isPanelOpen) {
-      resetPanelIdle();
-    } else {
+    if (isPanelOpen) resetPanelIdle();
+    else {
       uiActiveTimer = setTimeout(() => {
         if (!isPanelOpen) overlayRoot.classList.remove("ui-active");
       }, CONFIG.idleHideMs);
     }
   }
-
   ["mousemove", "pointermove", "touchmove", "touchstart"].forEach(evt => {
     window.addEventListener(evt, onActivity, { passive: true });
   });
 
   function resetPanelIdle() {
-    if (IS_TWITCH_MODE) return; // в Twitch панель не должна сама закрываться
+    if (IS_TWITCH_MODE) return;
     clearTimeout(panelIdleTimer);
     if (!isPanelOpen || !CONFIG.panelIdleCloseMs) return;
     panelIdleTimer = setTimeout(() => closePanel(), CONFIG.panelIdleCloseMs);
@@ -664,8 +597,7 @@
   }
 
   function closePanel() {
-    if (IS_TWITCH_MODE) return;
-    if (!isPanelOpen) return;
+    if (IS_TWITCH_MODE || !isPanelOpen) return;
     isPanelOpen = false;
     closeDetail();
     overlayRoot.classList.remove("panel-open");
@@ -675,17 +607,11 @@
     }, CONFIG.idleHideMs);
   }
 
-  function togglePanel() {
-    if (IS_TWITCH_MODE) return;
-    if (isPanelOpen) closePanel();
-    else openPanel();
-  }
-
   launcherBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    togglePanel();
+    if (IS_TWITCH_MODE) return;
+    if (isPanelOpen) closePanel(); else openPanel();
   });
-
   collapseBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     closePanel();
@@ -698,7 +624,7 @@
     }
   });
 
-  /* ================= ПОИСК ================= */
+  /* Умный поиск */
   const TRANSLIT_MAP = {
     "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"e","ж":"zh","з":"z","и":"i","й":"y",
     "к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f",
@@ -803,7 +729,6 @@
     return total;
   }
 
-  /* ================= STEAM + РЕНДЕР ================= */
   function getSteamHeaderUrl(appid) {
     return appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg` : null;
   }
