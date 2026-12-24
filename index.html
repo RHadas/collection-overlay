@@ -42,7 +42,6 @@
       z-index: 9999;
     }
 
-    /* Плавающая кнопка (standalone) */
     .launcher-btn {
       position: absolute;
       top: 16px; left: 16px;
@@ -100,7 +99,6 @@
       transform: translateY(0) scale(1);
     }
 
-    /* Режим Twitch (внутри iframe) */
     body.twitch-mode .overlay-root { pointer-events: auto; }
     body.twitch-mode .launcher-btn { display: none !important; }
     body.twitch-mode .header { display: none; }
@@ -250,15 +248,14 @@
 
     .item-row {
       display: flex; align-items: center; gap: 12px;
-      flex: 1 1 0;
-      min-height: 50px;
-      max-height: 68px;
+      min-height: 54px;
       padding: 5px 10px 5px 6px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
       cursor: pointer;
       transition: background 0.14s, border-color 0.14s, transform 0.12s;
+      flex-shrink: 0;
     }
     .item-row:hover {
       background: var(--card-hover);
@@ -268,7 +265,7 @@
 
     .item-thumb {
       position: relative;
-      width: 86px; height: 44px;
+      width: 86px; height: 46px;
       border-radius: 7px;
       overflow: hidden;
       flex-shrink: 0;
@@ -282,7 +279,7 @@
     .thumb-cat {
       position: absolute;
       left: 0; bottom: 0;
-      background: rgba(10, 11, 16, 0.88);
+      background: rgba(10, 11, 16, 0.90);
       color: var(--bone);
       font-size: 8px;
       font-weight: 800;
@@ -297,12 +294,12 @@
     .item-main { flex: 1; min-width: 0; line-height: 1.2; }
     .item-title {
       font-weight: 700;
-      font-size: 17px;
+      font-size: 16px;
       color: var(--text);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .item-sub {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
       margin-top: 2px;
@@ -310,44 +307,50 @@
     }
 
     .item-score {
-      min-width: 38px; height: 34px;
-      padding: 0 8px;
+      min-width: 36px; height: 32px;
+      padding: 0 7px;
       border-radius: 8px;
       background: var(--accent-soft);
       border: 1px solid rgba(216, 199, 164, 0.30);
       color: var(--bone);
       font-weight: 800;
-      font-size: 16px;
+      font-size: 15px;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
 
-    /* Компактные размеры для узкого дока Twitch */
+    /* Узкий док Twitch: полноценные названия в 2 строки, без колонки оценки */
     body.twitch-mode .item-row {
       gap: 8px;
-      min-height: 44px;
-      max-height: 52px;
+      min-height: 50px;
       padding: 4px 8px 4px 5px;
+      align-items: center;
     }
     body.twitch-mode .item-thumb {
-      width: 62px; height: 36px;
-      font-size: 16px;
-    }
-    body.twitch-mode .thumb-cat {
-      font-size: 7px;
-      padding: 1px 3px;
-    }
-    body.twitch-mode .item-title {
+      width: 52px; height: 34px;
       font-size: 15px;
     }
+    body.twitch-mode .thumb-cat {
+      font-size: 6.5px;
+      padding: 1px 3px;
+    }
+    body.twitch-mode .item-main {
+      line-height: 1.15;
+    }
+    body.twitch-mode .item-title {
+      font-size: 13.5px;
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
     body.twitch-mode .item-sub {
-      font-size: 11px;
-      margin-top: 1px;
+      font-size: 10.5px;
+      margin-top: 2px;
     }
     body.twitch-mode .item-score {
-      min-width: 30px; height: 28px;
-      padding: 0 5px;
-      font-size: 13px;
+      display: none;
     }
 
     .empty-state {
@@ -430,7 +433,7 @@
     }
     .detail-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .detail-title { font-weight: 800; font-size: 27px; line-height: 1.2; margin-bottom: 10px; }
+    .detail-title { font-weight: 800; font-size: 24px; line-height: 1.2; margin-bottom: 10px; }
     .detail-meta {
       display: inline-block;
       background: var(--accent-soft);
@@ -438,19 +441,19 @@
       color: var(--bone);
       padding: 5px 12px;
       border-radius: 7px;
-      font-size: 14px; font-weight: 600;
+      font-size: 13.5px; font-weight: 600;
       margin-bottom: 14px;
       align-self: flex-start;
     }
     .detail-desc {
-      font-size: 16.5px; line-height: 1.55;
+      font-size: 15px; line-height: 1.5;
       color: #c9c5bb;
       overflow-y: auto; flex: 1;
       margin-bottom: 14px;
       white-space: pre-line;
     }
     .detail-rating {
-      font-weight: 800; font-size: 23px;
+      font-weight: 800; font-size: 21px;
       color: var(--bone);
       margin-bottom: 14px;
     }
@@ -458,8 +461,8 @@
       display: inline-flex; align-items: center; gap: 8px;
       background: #2563eb;
       color: #fff; text-decoration: none;
-      font-weight: 700; font-size: 15.5px;
-      padding: 12px 18px;
+      font-weight: 700; font-size: 15px;
+      padding: 11px 16px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.2);
       align-self: flex-start;
@@ -840,7 +843,18 @@
           : tabMeta.icon;
 
         const catBadge = entry.isSearch ? `<span class="thumb-cat">${entry.tabShort}</span>` : "";
-        const subPrefix = entry.isSearch && item.sub ? `${entry.tabShort} · ` : "";
+
+        // В Twitch-режиме оценка и категория уходят в подзаголовок
+        let subText = item.sub || "";
+        if (IS_TWITCH_MODE) {
+          const parts = [];
+          if (entry.isSearch) parts.push(entry.tabShort);
+          if (subText) parts.push(subText);
+          if (item.score && item.score !== "—") parts.push(`★ ${item.score}`);
+          subText = parts.join(" · ");
+        } else {
+          if (entry.isSearch && subText) subText = `${entry.tabShort} · ${subText}`;
+        }
 
         row.innerHTML = `
           <div class="item-thumb">
@@ -849,7 +863,7 @@
           </div>
           <div class="item-main">
             <div class="item-title">${escapeHtml(item.title)}</div>
-            <div class="item-sub">${escapeHtml(subPrefix + (item.sub || ""))}</div>
+            <div class="item-sub">${escapeHtml(subText)}</div>
           </div>
           <div class="item-score">${escapeHtml(String(item.score ?? "—"))}</div>
         `;
