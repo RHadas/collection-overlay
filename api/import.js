@@ -1,4 +1,4 @@
-const { supabase, send, requireUser, method } = require("./_lib");
+const { supabase, send, requireUser, method } = require("../lib/server");
 async function resolveLine(line, type) {
   if (type === "game") {
     if (!process.env.RAWG_API_KEY) return { title: line, item_type: "game", external_source: "manual" };
