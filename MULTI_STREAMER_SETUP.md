@@ -9,17 +9,24 @@ Vercel Node.js serverless functions under /api. Existing Twitch Extension pages 
 - SESSION_SECRET (random 32+ byte secret)
 - TWITCH_CLIENT_ID
 - TWITCH_CLIENT_SECRET (server-only)
-- TWITCH_REDIRECT_URI = https://YOUR-VERCEL-DOMAIN/api/auth-callback
+- TWITCH_REDIRECT_URI = the stable Vercel Preview branch domain + /api/auth-callback
 - OWNER_TWITCH_ID = 461390249
 - RAWG_API_KEY (server-only)
 - TMDB_API_KEY (server-only)
 
-Register the exact Twitch OAuth Redirect URL in the Twitch Developer Console. Use the same Twitch application Client ID and secret in Vercel. OAuth uses authorization-code flow and validates the returned profile against Twitch Helix.
+### Twitch OAuth domain rule
+Do not use a deployment-specific Vercel URL (the random URL that changes on each redeploy) for OAuth. Use the stable branch-assigned Preview domain:
+
+`https://collection-overlay-git-feature-multi-s-7e930e-mrnovgorodov-2382.vercel.app/api/auth-callback`
+
+Set this exact value in Vercel Preview as `TWITCH_REDIRECT_URI` and register the same exact URL in the Twitch Developer Console OAuth Redirect URLs.
+
+The OAuth start route automatically redirects requests from deployment-specific Preview URLs to the callback host before creating the state cookie. This keeps the OAuth state cookie and callback on the same host. Always open the creator dashboard through the stable branch domain when testing.
 
 ## Routes
 - /streamers.html — creator sign-in and dashboard
 - /platform-admin.html — owner-only approvals and streamer access
-- GET /api/auth-twitch — starts Twitch OAuth
+- GET /api/auth-twitch — starts Twitch OAuth on the canonical callback host
 - GET /api/auth-callback — verifies OAuth state, exchanges code and reads Twitch profile
 - GET /api/me, POST /api/logout
 - GET/POST/PUT/DELETE /api/collection
@@ -27,6 +34,6 @@ Register the exact Twitch OAuth Redirect URL in the Twitch Developer Console. Us
 - GET/POST /api/admin — owner-only application review and access management
 
 ## Security notes
-All collection reads/writes go through server functions using the Supabase service-role key. Public browser roles have no grants on the platform tables. The server verifies its signed HttpOnly session cookie on every protected request and checks the approved status on every collection request. The service-role key, Twitch client secret and RAWG/TMDB keys must only exist in Vercel environment variables.
+All collection reads/writes go through server functions using the Supabase service-role key. Public browser roles have no grants on the platform tables. The server verifies its signed HttpOnly session cookie on every protected request and checks the approved status on every collection request. The service-role key, Twitch client secret and RAWG/TMDB keys must only exist in Vercel environment variables. Supabase clients are created inside API request handlers rather than at module load.
 
 Before enabling public sign-ups, configure the environment variables and deploy a Preview. Then test owner login, a second Twitch account application, approval, per-account data isolation, import and suspend/revoke flows. Do not point the Twitch Extension at these pages; the existing Extension stays separate.
