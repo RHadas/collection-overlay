@@ -27,6 +27,6 @@ module.exports = async function handler(req, res) {
       title: x.title, external_source: "tmdb", external_id: String(x.id), item_type: "movie",
       cover_url: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : null,
       metadata: { release_date: x.release_date, overview: x.overview }
-    })) }));
+    })) });
   } catch (e) { console.error("Search API:", e.message); return send(res, 502, { error: "SEARCH_FAILED" }); }
 };
