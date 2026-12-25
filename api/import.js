@@ -46,17 +46,17 @@ module.exports = async function handler(req, res) {
   const text = String((req.body || {}).text || "");
   const mode = (req.body || {}).duplicate_mode === "update" ? "update" : "skip";
   if (!text.trim() || text.length > 200000) return send(res, 400, { error: "TEXT_REQUIRED_OR_TOO_LARGE" });
-  const lines = text.split(/\\r?\\n/).map(x => x.trim()).filter(x => x && !x.startsWith("//"));
+  const lines = text.split(/\r?\n/).map(x => x.trim()).filter(x => x && !x.startsWith("//"));
   if (lines.length > 40) return send(res, 413, { error: "TOO_MANY_LINES", max_lines: 40 });
   let section = "game";
   const jobs = [];
   for (const raw of lines) {
-    if (/^#\\s*(movies|films)/i.test(raw)) { section = "movie"; continue; }
-    if (/^#\\s*games/i.test(raw)) { section = "game"; continue; }
+    if (/^#\s*(movies|films)/i.test(raw)) { section = "movie"; continue; }
+    if (/^#\s*games/i.test(raw)) { section = "game"; continue; }
     let type = section, name = raw;
-    const prefix = raw.match(/^(game|games|movie|film|films)\\s*:\\s*(.+)$/i);
+    const prefix = raw.match(/^(game|games|movie|film|films)\s*:\s*(.+)$/i);
     if (prefix) { type = /movie|film/i.test(prefix[1]) ? "movie" : "game"; name = prefix[2].trim(); }
-    const csv = raw.match(/^(game|movie|film)\\s*,\\s*(.+)$/i);
+    const csv = raw.match(/^(game|movie|film)\s*,\s*(.+)$/i);
     if (csv) { type = /movie|film/i.test(csv[1]) ? "movie" : "game"; name = csv[2].trim(); }
     if (name) jobs.push({ name, type });
   }
