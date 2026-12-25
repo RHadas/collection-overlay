@@ -12,11 +12,11 @@
 <section id="blocked" class="card hidden"><div class="eyebrow">ACCESS CONTROL</div><h2 id="blockedTitle">Доступ ограничен</h2><p class="hint" id="blockedText"></p><button class="secondary" onclick="logout()">Выйти</button></section>
 <section id="dashboard" class="hidden"><div class="stats"><div class="stat" id="identity">CHANNEL // —</div><div class="stat" id="counts">0 GAMES · 0 FILMS</div></div>
 <div class="layout"><div class="card"><h2>01 // COLLECTION RECORDS</h2><div class="row"><button id="gamesTab">Игры</button><button class="secondary" id="moviesTab">Фильмы</button></div><div id="items" style="margin-top:10px"></div>
-<h2 style="margin-top:22px">02 // RECORD BUILDER</h2><input id="editId" type="hidden"><label>Название</label><input id="title" placeholder="Название игры или фильма"><label>Тип записи</label><select id="type"><option value="game">Игра</option><option value="movie">Фильм</option></select><label>Обложка URL (необязательно)</label><input id="cover" placeholder="https://..."><div class="row" style="margin-top:12px"><button id="saveItem">Сохранить запись</button><button class="secondary" id="clearForm">Очистить</button></div><div id="itemStatus" class="status"></div></div>
+<h2 style="margin-top:22px">02 // RECORD BUILDER</h2><input id="editId" type="hidden"><label>Название</label><input id="title" placeholder="Название игры или фильма"><label>Тип записи</label><select id="type"><option value="game">Игра</option><option value="movie">Фильм</option></select><label>Обложка URL (необязательно)</label><input id="cover" placeholder="https://..."><label>Поиск в каталоге RAWG / TMDB</label><div class="row"><input id="catalogQuery" placeholder="Название игры или фильма"><button id="catalogSearch">Найти</button></div><div id="catalogResults" style="margin-top:8px"></div><div class="row" style="margin-top:12px"><button id="saveItem">Сохранить запись</button><button class="secondary" id="clearForm">Очистить</button></div><div id="itemStatus" class="status"></div></div>
 <div class="card"><h2>03 // BULK INGEST // TXT</h2><p class="hint">Загрузи .txt или вставь список. Поддерживаются строки <b>game: Hades</b>, <b>movie: The Matrix</b>, секции <b># games</b> и <b># movies</b>. Без префикса строка считается игрой.</p><label>Текстовый файл</label><input type="file" id="txtFile" accept=".txt,text/plain"><label>Или вставь список</label><textarea id="bulkText" placeholder="game: Hades&#10;movie: The Matrix"></textarea><label>Дубликаты</label><select id="dupMode"><option value="skip">Пропускать существующие</option><option value="update">Обновлять данные</option></select><button id="importBtn" style="margin-top:12px">Обработать список</button><div id="importStatus" class="status"></div></div></div>
 <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="secondary" onclick="logout()">Выйти из аккаунта</button></div></section>
 </main><script>
-let allItems=[],activeType="game";
+let allItems=[],activeType="game",catalogResults=[];
 const $=id=>document.getElementById(id);
 async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json"},...opts});const j=await r.json();if(!r.ok)throw new Error(j.error||"REQUEST_FAILED");return j}
 function status(id,msg,kind){$(id).textContent=msg;$(id).className="status "+(kind||"")}
@@ -24,10 +24,24 @@ async function boot(){const p=new URLSearchParams(location.search);if(p.has("aut
 async function loadItems(){const d=await api("/api/collection");allItems=d.items||[];render()}
 function render(){const items=allItems.filter(x=>x.item_type===activeType);$("items").innerHTML=items.length?items.map(x=>'<div class="item"><img src="'+(x.cover_url||"")+'" onerror="this.style.visibility=\'hidden\'"><div class="meta"><strong>'+esc(x.title)+'</strong><small>'+(x.external_source||"manual").toUpperCase()+'</small></div><button class="secondary" onclick="editItem(\''+x.id+'\')">Изм.</button><button class="danger" onclick="deleteItem(\''+x.id+'\')">✕</button></div>').join(""):'<p class="hint">Записей пока нет.</p>';$("counts").textContent=allItems.filter(x=>x.item_type==="game").length+" GAMES · "+allItems.filter(x=>x.item_type==="movie").length+" FILMS";$("gamesTab").className=activeType==="game"?"":"secondary";$("moviesTab").className=activeType==="movie"?"":"secondary"}
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+window.addCatalogItem=async i=>{const x=catalogResults[i];if(!x)return;try{await api("/api/collection",{method:"POST",body:JSON.stringify(x)});status("itemStatus","ADDED // "+x.title,"ok");await loadItems()}catch(e){status("itemStatus",e.message,"err")}};
+async function searchCatalog(){
+ const q=$("catalogQuery").value.trim();
+ if(q.length<2){$("catalogResults").textContent="Введите минимум 2 символа";return}
+ try{
+  $("catalogResults").textContent="SEARCHING...";
+  const d=await api("/api/search?type="+encodeURIComponent($("type").value)+"&q="+encodeURIComponent(q));
+  catalogResults=d.results||[];
+  $("catalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="item"><img src="'+(x.cover_url||'')+'" onerror="this.style.visibility=\\'hidden\\'"><div class="meta"><strong>'+esc(x.title)+'</strong><small>'+x.external_source.toUpperCase()+' · '+esc((x.metadata&&(x.metadata.released||x.metadata.release_date))||"")+'</small></div><button onclick="addCatalogItem('+i+')">Добавить</button></div>').join("")||'<p class="hint">Ничего не найдено</p>';
+ }catch(e){$("catalogResults").textContent=e.message}
+}
+
 window.editItem=id=>{const x=allItems.find(y=>y.id===id);if(!x)return;$("editId").value=x.id;$("title").value=x.title;$("type").value=x.item_type;$("cover").value=x.cover_url||"";window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
 window.deleteItem=async id=>{if(!confirm("Удалить запись?"))return;try{await api("/api/collection?id="+encodeURIComponent(id),{method:"DELETE"});await loadItems()}catch(e){status("itemStatus",e.message,"err")}};
 window.logout=async()=>{await api("/api/logout",{method:"POST"});location.href="/streamers.html"};
 $("loginBtn").onclick=()=>location.href="/api/auth-twitch";$("gamesTab").onclick=()=>{activeType="game";render()};$("moviesTab").onclick=()=>{activeType="movie";render()};
+$("catalogSearch").onclick=searchCatalog;$("catalogQuery").onkeydown=e=>{if(e.key==="Enter")searchCatalog()};
 $("clearForm").onclick=()=>{$("editId").value="";$("title").value="";$("cover").value=""};
 $("saveItem").onclick=async()=>{const id=$("editId").value;const b={title:$("title").value,item_type:$("type").value,cover_url:$("cover").value||null};try{if(id)await api("/api/collection",{method:"PUT",body:JSON.stringify({...b,id})});else await api("/api/collection",{method:"POST",body:JSON.stringify(b)});$("clearForm").click();status("itemStatus","SAVED // запись сохранена","ok");await loadItems()}catch(e){status("itemStatus",e.message,"err")}};
 $("txtFile").onchange=async e=>{const f=e.target.files[0];if(f)$("bulkText").value=await f.text()};
