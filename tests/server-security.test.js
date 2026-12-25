@@ -100,7 +100,7 @@ test("requireUser allows only a registered approved streamer", async () => {
   try {
     const req = { headers: { cookie: signedCookie({ sub: "12345", exp: Math.floor(Date.now() / 1000) + 60 }, secret) } };
     const res = response();
-    const result = await require("../lib/server").requireUser(req, res, authDatabase({
+    const result = await requireUser(req, res, authDatabase({
       twitch_user_id: "12345", access_status: "approved", account_role: "streamer"
     }));
     assert.equal(result.streamer.access_status, "approved");
@@ -137,12 +137,31 @@ test("requireOwner rejects an approved non-owner account", async () => {
   try {
     const req = { headers: { cookie: signedCookie({ sub: "12345", exp: Math.floor(Date.now() / 1000) + 60 }, secret) } };
     const res = response();
-    const result = await require("../lib/server").requireOwner(req, res, authDatabase({
+    const result = await requireOwner(req, res, authDatabase({
       twitch_user_id: "12345", access_status: "approved", account_role: "streamer"
     }));
     assert.equal(result, null);
     assert.equal(res.statusCode, 403);
     assert.equal(JSON.parse(res.body).error, "OWNER_ONLY");
+  } finally {
+    if (previous === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = previous;
+  }
+});
+
+
+test("requireOwner allows the configured owner with owner role", async () => {
+  const previous = process.env.SESSION_SECRET;
+  const secret = "server-security-test-secret-at-least-32-characters";
+  process.env.SESSION_SECRET = secret;
+  try {
+    const req = { headers: { cookie: signedCookie({ sub: "461390249", exp: Math.floor(Date.now() / 1000) + 60 }, secret) } };
+    const res = response();
+    const result = await requireOwner(req, res, authDatabase({
+      twitch_user_id: "461390249", access_status: "approved", account_role: "owner"
+    }));
+    assert.equal(result.streamer.account_role, "owner");
+    assert.equal(res.statusCode, 200);
   } finally {
     if (previous === undefined) delete process.env.SESSION_SECRET;
     else process.env.SESSION_SECRET = previous;
