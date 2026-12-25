@@ -1,7 +1,8 @@
-const { supabase, send, requireOwner, method } = require("../lib/server");
+const { getSupabase, send, requireOwner, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
-  const auth = await requireOwner(req, res); if (!auth) return;
+  const supabase = getSupabase();
+  const auth = await requireOwner(req, res, supabase); if (!auth) return;
   if (req.method === "GET") {
     const [apps, streamers] = await Promise.all([
       supabase.from("connection_applications").select("*").order("submitted_at", { ascending: false }),
