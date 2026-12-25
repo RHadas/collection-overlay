@@ -68,7 +68,7 @@ test("same-origin guard rejects missing, foreign, downgraded and port-mismatched
   const cases = [
     { headers: { host: "collection-overlay.example" } },
     { headers: { origin: "https://evil.example", host: "collection-overlay.example", "x-forwarded-proto": "https" } },
-    { headers: { origin: "http://collection-overlay.example", host: "collection-overlay.example", "x-forwarded-proto": "http" } },
+    { headers: { origin: "http://collection-overlay.example", host: "collection-overlay.example", "x-forwarded-proto": "https" } },
     { headers: { origin: "https://collection-overlay.example:444", host: "collection-overlay.example", "x-forwarded-proto": "https" } }
   ];
   for (const req of cases) {
