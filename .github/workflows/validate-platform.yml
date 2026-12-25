@@ -1,17 +1,25 @@
 name: Validate multi-streamer platform
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/multi-streamer-platform]
   push:
-    branches: [feature/multi-streamer-platform]
+    branches: [feature/multi-streamer-platform, security/harden-multistreamer-preview]
+permissions:
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install dependencies and audit production packages
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
       - name: Syntax check server functions

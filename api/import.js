@@ -1,4 +1,5 @@
 const { getSupabase, send, requireUser, requireSameOrigin, method } = require("../lib/server");
+const { normalizeCoverUrl, normalizeTitle, normalizeMetadata } = require("../lib/security");
 async function resolveLine(line, type) {
   if (type === "game") {
     if (!process.env.RAWG_API_KEY) return { title: line, item_type: "game", external_source: "manual" };
@@ -45,6 +46,10 @@ module.exports = async function handler(req, res) {
       const job = jobs[index];
       try {
         const item = await resolveLine(job.name, job.type);
+        item.title = normalizeTitle(item.title || job.name);
+        item.cover_url = normalizeCoverUrl(item.cover_url);
+        item.metadata = normalizeMetadata(item.metadata);
+        if (item.external_id != null) item.external_id = String(item.external_id).slice(0, 128);
         const { data: existing, error: lookupError } = await supabase.from("collection_items").select("id")
           .eq("twitch_user_id", auth.session.sub).eq("item_type", item.item_type).ilike("title", item.title).maybeSingle();
         if (lookupError) throw lookupError;

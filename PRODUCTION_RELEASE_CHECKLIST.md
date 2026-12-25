@@ -13,6 +13,15 @@ Status: NOT READY FOR PRODUCTION. Preview only. Do not merge PR #6 or change Twi
 - [x] Same-origin Origin validation added to state-changing API routes.
 - [x] Vercel Preview deployment and GitHub Actions validation pass, including automated mapping and channel-approval/isolation tests.
 
+## Preview security hardening added
+- [x] Validate collection titles, cover URLs (HTTPS only), and bounded metadata on create/update.
+- [x] Apply the same validation to catalog imports before database writes.
+- [x] Escape cover URL attributes in Creator Console and overlay rendering; sanitize legacy cover metadata.
+- [x] Escape viewer search text before HTML rendering.
+- [x] Add baseline Vercel security headers and Content Security Policy.
+- [x] Add regression tests for malicious image URLs, title/metadata limits and unsafe legacy covers.
+- [x] Add production dependency audit to GitHub Actions.
+
 ## Production blockers
 
 The owner collection migration was applied to Supabase: 12 games and 11 movies imported from `lists/461390249.json`. The two Preview test records (Hades and The Matrix) were preserved, not deleted. Current owner total in Supabase is therefore 13 games and 12 movies.
@@ -27,7 +36,8 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [ ] Set Production TWITCH_REDIRECT_URI to https://collection-overlay.vercel.app/api/auth-callback and register that exact callback in Twitch Developer Console. Keep the Preview callback separately registered.
 - [ ] Verify RAWG/TMDB and Supabase secrets exist in Vercel Production scope, not only Preview.
 - [x] Add a draft privacy notice and link it from sign-in.
-- [ ] Owner review of privacy/legal wording and configure Vercel Firewall/rate-limit controls before public sign-ups.
+- [ ] Configure Vercel Firewall/rate limits for authentication, search, import, collection mutations and the public extension API before public sign-ups. Application-level rate limiting is not yet implemented; the CI audit is not a substitute for this control.
+- [ ] Owner review of privacy/legal wording.
 
 ## Release sequence (only after approval)
 1. Complete the remaining manual second-account, Production environment, callback, privacy and rate-limit checks.
