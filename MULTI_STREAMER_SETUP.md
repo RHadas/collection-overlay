@@ -49,3 +49,9 @@ All state-changing API routes (`POST`, `PUT`, `DELETE`) validate the browser `Or
 - Confirm every required server-only environment variable is present in the Production scope before deploying. Never paste secrets into chat or commit them to GitHub.
 - Configure suitable Vercel Firewall/rate-limit protection for public API routes before broad public launch. The extension collection endpoint exposes only public collection content for approved channel IDs; it never exposes account or administrative records.
 - Review `/privacy.html` and the public launch/legal wording before enabling open sign-ups.
+
+
+## Preview security hardening
+Collection create/update and catalog import validate titles, HTTPS cover URLs and metadata size. The Creator Console and Twitch overlay escape image URL attributes and legacy cover values are sanitized before mapping. Vercel adds baseline security headers and a CSP compatible with the current inline-script UI; because the current pages still use inline scripts, this CSP is not a strict nonce-based policy.
+
+The GitHub Actions workflow runs a production dependency audit. Before public launch, configure Vercel Firewall rate limits for authentication, catalog search, imports, collection mutations and the public read-only extension endpoint. The app does not yet have a distributed application-level rate limiter, so do not treat in-process throttling or this checklist as a replacement.
