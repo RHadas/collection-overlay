@@ -1,4 +1,4 @@
-const { supabase, send, cookie, setSession } = require("./_lib");
+const { supabase, send, cookie, setSession } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "METHOD_NOT_ALLOWED" });
   if (!process.env.TWITCH_CLIENT_SECRET || !process.env.SESSION_SECRET) return res.redirect("/streamers.html?auth_error=server_config_missing");
