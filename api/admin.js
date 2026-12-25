@@ -1,8 +1,10 @@
-const { getSupabase, send, requireOwner, requireSameOrigin, method } = require("../lib/server");
+const { getSupabase, send, getSession, requireOwner, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
   if (req.method === "POST" && !requireSameOrigin(req, res)) return;
   const supabase = getSupabase();
+  const session = getSession(req);
+  if (!(await checkRateLimit(req, res, supabase, "platform_admin", req.method === "GET" ? 60 : 20, 60, session && session.sub))) return;
   const auth = await requireOwner(req, res, supabase); if (!auth) return;
   if (req.method === "GET") {
     const [apps, streamers] = await Promise.all([

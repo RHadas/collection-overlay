@@ -1,4 +1,4 @@
-const { getSupabase, send, method } = require("../lib/server");
+const { getSupabase, send, method, checkRateLimit } = require("../lib/server");
 const { toOverlayItem } = require("../lib/overlay-mapper");
 const { createExtensionCollectionHandler } = require("../lib/public-collection-handler");
 
@@ -16,6 +16,7 @@ module.exports = createExtensionCollectionHandler({
   getSupabase,
   send,
   method,
+  checkRateLimit,
   toOverlayItem,
   setCors
 });

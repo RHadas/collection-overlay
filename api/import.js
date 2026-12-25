@@ -1,16 +1,16 @@
-const { getSupabase, send, requireUser, requireSameOrigin, method } = require("../lib/server");
+const { getSupabase, send, getSession, requireUser, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
 const { normalizeCoverUrl, normalizeTitle, normalizeMetadata } = require("../lib/security");
 async function resolveLine(line, type) {
   if (type === "game") {
     if (!process.env.RAWG_API_KEY) return { title: line, item_type: "game", external_source: "manual" };
     const u = new URL("https://api.rawg.io/api/games"); u.searchParams.set("key", process.env.RAWG_API_KEY); u.searchParams.set("search", line); u.searchParams.set("page_size", "1");
-    const r = await fetch(u); if (!r.ok) throw new Error("RAWG_HTTP_" + r.status);
+    const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("RAWG_HTTP_" + r.status);
     const j = await r.json(); const x = j.results && j.results[0];
     return x ? { title: x.name, item_type: "game", external_source: "rawg", external_id: String(x.id), cover_url: x.background_image || null, metadata: { released: x.released, rating: x.rating, genres: (x.genres || []).map(g => g.name) } } : { title: line, item_type: "game", external_source: "manual" };
   }
   if (!process.env.TMDB_API_KEY) return { title: line, item_type: "movie", external_source: "manual" };
   const u = new URL("https://api.themoviedb.org/3/search/movie"); u.searchParams.set("api_key", process.env.TMDB_API_KEY); u.searchParams.set("query", line);
-  const r = await fetch(u); if (!r.ok) throw new Error("TMDB_HTTP_" + r.status);
+  const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("TMDB_HTTP_" + r.status);
   const j = await r.json(); const x = j.results && j.results[0];
   return x ? { title: x.title, item_type: "movie", external_source: "tmdb", external_id: String(x.id), cover_url: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : null, metadata: { release_date: x.release_date, overview: x.overview } } : { title: line, item_type: "movie", external_source: "manual" };
 }
@@ -18,6 +18,8 @@ module.exports = async function handler(req, res) {
   if (!method(req, res, ["POST"])) return;
   if (req.method === "POST" && !requireSameOrigin(req, res)) return;
   const supabase = getSupabase();
+  const session = getSession(req);
+  if (!(await checkRateLimit(req, res, supabase, "collection_import", 3, 60, session && session.sub))) return;
   const auth = await requireUser(req, res, supabase); if (!auth) return;
   const text = String((req.body || {}).text || "");
   const mode = (req.body || {}).duplicate_mode === "update" ? "update" : "skip";

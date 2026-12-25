@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { getSupabase, send, cookie, setSession } = require("../lib/server");
+const { getSupabase, send, cookie, setSession, checkRateLimit } = require("../lib/server");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "METHOD_NOT_ALLOWED" });
@@ -42,6 +42,8 @@ module.exports = async function handler(req, res) {
   if (!code || !stateMatches) return res.redirect("/streamers.html?auth_error=invalid_state");
 
   try {
+    const supabase = getSupabase();
+    if (!(await checkRateLimit(req, res, supabase, "oauth_callback", 10, 600))) return;
     const tokenResponse = await fetch("https://id.twitch.tv/oauth2/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -51,7 +53,8 @@ module.exports = async function handler(req, res) {
         code,
         grant_type: "authorization_code",
         redirect_uri: callbackUrl.toString()
-      })
+      }),
+      signal: AbortSignal.timeout(10000)
     });
     const token = await tokenResponse.json();
     if (!tokenResponse.ok || !token.access_token) throw new Error("TWITCH_TOKEN_EXCHANGE_FAILED");
@@ -60,13 +63,13 @@ module.exports = async function handler(req, res) {
       headers: {
         "Client-Id": process.env.TWITCH_CLIENT_ID,
         "Authorization": "Bearer " + token.access_token
-      }
+      },
+      signal: AbortSignal.timeout(10000)
     });
     const profile = await verify.json();
     const user = profile.data && profile.data[0];
     if (!verify.ok || !user || !user.id) throw new Error("TWITCH_PROFILE_FAILED");
 
-    const supabase = getSupabase();
     const { data: existing, error: lookupError } = await supabase.from("streamers")
       .select("twitch_user_id,access_status,account_role")
       .eq("twitch_user_id", user.id)
