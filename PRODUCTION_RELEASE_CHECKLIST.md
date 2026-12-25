@@ -26,7 +26,8 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [ ] Verify Production Vercel environment variables without exposing secrets. Use a unique random SESSION_SECRET of at least 32 characters.
 - [ ] Set Production TWITCH_REDIRECT_URI to https://collection-overlay.vercel.app/api/auth-callback and register that exact callback in Twitch Developer Console. Keep the Preview callback separately registered.
 - [ ] Verify RAWG/TMDB and Supabase secrets exist in Vercel Production scope, not only Preview.
-- [ ] Review public-launch privacy notice, data retention, and API abuse/rate-limit controls.
+- [x] Add a draft privacy notice and link it from sign-in.
+- [ ] Owner review of privacy/legal wording and configure Vercel Firewall/rate-limit controls before public sign-ups.
 
 ## Release sequence (only after approval)
 1. Finish blockers and test on Preview.
