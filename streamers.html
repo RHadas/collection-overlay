@@ -33,7 +33,7 @@ async function searchCatalog(){
   $("catalogResults").textContent="SEARCHING...";
   const d=await api("/api/search?type="+encodeURIComponent($("type").value)+"&q="+encodeURIComponent(q));
   catalogResults=d.results||[];
-  $("catalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="item"><img src="'+(x.cover_url||'')+'" onerror="this.style.visibility=\\'hidden\\'"><div class="meta"><strong>'+esc(x.title)+'</strong><small>'+x.external_source.toUpperCase()+' · '+esc((x.metadata&&(x.metadata.released||x.metadata.release_date))||"")+'</small></div><button onclick="addCatalogItem('+i+')">Добавить</button></div>').join("")||'<p class="hint">Ничего не найдено</p>';
+  $("catalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="item"><img src="'+(x.cover_url||'')+'" onerror="this.remove()"><div class="meta"><strong>'+esc(x.title)+'</strong><small>'+x.external_source.toUpperCase()+' · '+esc((x.metadata&&(x.metadata.released||x.metadata.release_date))||"")+'</small></div><button onclick="addCatalogItem('+i+')">Добавить</button></div>').join("")||'<p class="hint">Ничего не найдено</p>';
  }catch(e){$("catalogResults").textContent=e.message}
 }
 
