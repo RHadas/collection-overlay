@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { send } = require("../lib/server");
+const { getSupabase, send, checkRateLimit } = require("../lib/server");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "METHOD_NOT_ALLOWED" });
@@ -30,6 +30,9 @@ module.exports = async function handler(req, res) {
     res.setHeader("Location", callbackUrl.origin + "/api/auth-twitch");
     return res.end();
   }
+
+  const supabase = getSupabase();
+  if (!(await checkRateLimit(req, res, supabase, "oauth_start", 10, 600))) return;
 
   const state = crypto.randomBytes(24).toString("hex");
   res.setHeader("Cache-Control", "no-store");
