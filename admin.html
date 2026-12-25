@@ -45,7 +45,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .wrap { width: 100%; max-width: 1320px; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
     .hud-head {
       display: flex; align-items: center; gap: 12px;
@@ -54,7 +54,7 @@
       border: 1px solid var(--border-mid);
       border-radius: 2px;
     }
-    .hud-skull { width: 20px; height: 20px; flex-shrink: 0; }
+    .hud-logo { width: 24px; height: 24px; flex: 0 0 24px; display: block; }
     .hud-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
     .hud-title {
       font-family: var(--font-mono); font-weight: 600;
@@ -102,7 +102,10 @@
       text-transform: uppercase; margin-bottom: 10px;
     }
 
-    .grid { display: grid; grid-template-columns: 400px 1fr; gap: 12px; align-items: start; }
+    .grid { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 12px; align-items: start; min-width: 0; }
+    .grid > *, .card, .col-stack { min-width: 0; max-width: 100%; }
+    .row > *, .card-head > * { min-width: 0; }
+    .row > input { width: auto; min-width: 0; flex: 1 1 160px; }
     @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
 
     .row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
@@ -177,11 +180,11 @@
     .preview-hero img { width: 100%; height: 100%; object-fit: cover; }
 
     .list-items { display: flex; flex-direction: column; gap: 4px; max-height: 520px; overflow-y: auto; margin-top: 8px; }
-    .list-item { display: flex; gap: 9px; align-items: center; background: var(--bg-row); border: 1px solid var(--border-dim); border-radius: 2px; padding: 5px 8px; }
+    .list-item { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; width: 100%; min-width: 0; background: var(--bg-row); border: 1px solid var(--border-dim); border-radius: 2px; padding: 6px 8px; }
     .list-item:hover { border-color: var(--border-mid); }
     .list-item img { width: 58px; height: 34px; object-fit: cover; border-radius: 1px; background: var(--bg-void); border: 1px solid var(--border-mid); flex-shrink: 0; }
     .list-item .meta { flex: 1; min-width: 0; }
-    .list-item .meta strong { font-family: var(--font-sans); font-size: 13px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-item .meta strong { font-family: var(--font-sans); font-size: 13px; font-weight: 600; display: block; white-space: normal; overflow-wrap: anywhere; }
     .list-item .meta span { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
 
     .status { font-family: var(--font-mono); font-size: 11px; margin-top: 8px; min-height: 16px; }
@@ -204,10 +207,26 @@
     .hint code { font-family: var(--font-mono); background: var(--bg-void); padding: 1px 5px; border-radius: 2px; font-size: 11px; color: var(--accent-blue); border: 1px solid var(--border-dim); }
 
     @media (max-width: 720px) {
-      body { padding: 10px; }
+      body { padding: 10px; overflow-x: hidden; }
       .card { padding: 10px 10px 12px; }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .card > .grid[style*="repeat(3,1fr)"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .list-item { grid-template-columns: 48px minmax(0, 1fr) auto auto; gap: 6px; padding: 6px; }
+      .list-item img { width: 48px; height: 30px; }
+      .list-item button { padding: 6px 7px; font-size: 9px; }
+      .list-item .meta strong { font-size: 12px; }
+      .hud-pill { max-width: 38%; overflow: hidden; text-overflow: ellipsis; }
       button { padding: 10px 12px; font-size: 11px; }
       input, select, textarea { font-size: 16px; }
+    }
+    @media (max-width: 480px) {
+      .card > .grid[style*="repeat(3,1fr)"] { grid-template-columns: minmax(0, 1fr) !important; }
+      .list-item { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 5px; }
+      .list-item img { width: 44px; height: 28px; }
+      .list-item button { padding: 6px 5px; }
+      .hud-head { gap: 8px; padding: 10px; }
+      .hud-title { font-size: 10px; letter-spacing: 0.8px; }
+      .hud-sub { font-size: 8px; letter-spacing: 0.4px; }
     }
   </style>
 </head>
@@ -215,12 +234,15 @@
 <div class="wrap">
 
   <div class="hud-head">
-    <!-- НОВЫЙ ГЕОМЕТРИЧЕСКИЙ ЧЕРЕП -->
-    <svg class="hud-skull" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <path d="M32 6 L44 10 L52 20 L52 34 L46 44 L46 54 L38 58 L38 50 L26 50 L26 58 L18 54 L18 44 L12 34 L12 20 L20 10 Z" stroke="#E6EDF3" stroke-width="2.4" stroke-linejoin="round"/>
-      <rect x="20" y="24" width="8" height="10" rx="1" fill="#E6EDF3"/>
-      <rect x="36" y="24" width="8" height="10" rx="1" fill="#E6EDF3"/>
-      <path d="M29 38 L35 38 L32 44 Z" fill="#E6EDF3"/>
+    <!-- STREAMER COLLECTION // SC MONOGRAM -->
+    <svg class="hud-logo" viewBox="0 0 100 100" role="img" aria-label="SC">
+      <rect x="1" y="1" width="98" height="98" fill="#0A0C10"/>
+      <rect x="3" y="3" width="94" height="94" fill="none" stroke="#303A4B" stroke-width="2"/>
+      <path d="M3 13 V3 H13 M87 3 H97 V13 M3 87 V97 H13 M97 87 V97 H87"
+            fill="none" stroke="#4F8FF7" stroke-width="3" stroke-linecap="square"/>
+      <text x="50" y="58" text-anchor="middle" font-family="IBM Plex Mono, monospace"
+            font-weight="700" font-size="38" fill="#E6EDF3">SC</text>
+      <rect x="38" y="68" width="24" height="2" fill="#4F8FF7"/>
     </svg>
     <div class="hud-text">
       <div class="hud-title">STREAMER COLLECTION // ADMIN</div>
