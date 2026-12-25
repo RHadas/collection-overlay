@@ -1,4 +1,4 @@
-const { supabase, send, requireUser, method } = require("../lib/server");
+const { getSupabase, send, requireUser, method } = require("../lib/server");
 async function resolveLine(line, type) {
   if (type === "game") {
     if (!process.env.RAWG_API_KEY) return { title: line, item_type: "game", external_source: "manual" };
@@ -15,7 +15,8 @@ async function resolveLine(line, type) {
 }
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["POST"])) return;
-  const auth = await requireUser(req, res); if (!auth) return;
+  const supabase = getSupabase();
+  const auth = await requireUser(req, res, supabase); if (!auth) return;
   const text = String((req.body || {}).text || "");
   const mode = (req.body || {}).duplicate_mode === "update" ? "update" : "skip";
   if (!text.trim() || text.length > 200000) return send(res, 400, { error: "TEXT_REQUIRED_OR_TOO_LARGE" });
