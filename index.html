@@ -1033,20 +1033,36 @@
   async function loadData() {
     let loaded = false;
 
-    if (IS_TWITCH_MODE && twitchChannelId) {
-      try {
-        const res = await fetch(CONFIG.listsBaseUrl + twitchChannelId + ".json?t=" + Date.now(), { cache: "no-store" });
-        if (res.ok) {
-          const fetched = await res.json();
-          if (fetched && (fetched.games || fetched.movies)) {
-            DATA = fetched;
-            loaded = true;
+    if (IS_TWITCH_MODE) {
+      if (twitchChannelId) {
+        try {
+          const apiBase = location.hostname.endsWith(".vercel.app")
+            ? location.origin
+            : "https://collection-overlay.vercel.app";
+          const response = await fetch(apiBase + "/api/extension-collection?channel_id=" + encodeURIComponent(twitchChannelId), {
+            cache: "no-store",
+            mode: "cors"
+          });
+          if (response.status === 403) {
+            window.__EMPTY_TEXT = "ACCESS_LOCKED // INVITATION REQUIRED\\nCHANNEL_ID: " + twitchChannelId;
+          } else if (!response.ok) {
+            throw new Error("COLLECTION_API_" + response.status);
+          } else {
+            const fetched = await response.json();
+            if (fetched && Array.isArray(fetched.games) && Array.isArray(fetched.movies)) {
+              DATA = { games: fetched.games, movies: fetched.movies };
+              loaded = true;
+            }
           }
+        } catch (error) {
+          console.error("Platform collection API:", error);
+          window.__EMPTY_TEXT = "SYNC_ERROR // COLLECTION UNAVAILABLE\\nPLEASE TRY AGAIN LATER";
         }
-      } catch (e) {}
-    }
-
-    if (!loaded && !IS_TWITCH_MODE) {
+      } else {
+        window.__EMPTY_TEXT = "SYNCING...";
+      }
+      if (!loaded) DATA = { games: [], movies: [] };
+    } else {
       try {
         const res = await fetch(CONFIG.defaultDataUrl + "?t=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
@@ -1057,18 +1073,7 @@
           }
         }
       } catch (e) { console.warn("data.json fallback:", e); }
-      if (!loaded) {
-        DATA = structuredClone(FALLBACK_DATA);
-        loaded = true;
-      }
-    }
-
-    if (!loaded && IS_TWITCH_MODE) {
-      DATA = { games: [], movies: [] };
-      window.__EMPTY_TEXT = twitchChannelId
-        ? "ACCESS_LOCKED // INVITATION REQUIRED\nCHANNEL_ID: " + twitchChannelId
-        : "SYNCING...";
-    } else {
+      if (!loaded) DATA = structuredClone(FALLBACK_DATA);
       window.__EMPTY_TEXT = "NO RECORDS MATCH QUERY";
     }
 
