@@ -14,13 +14,15 @@ Status: NOT READY FOR PRODUCTION. Preview only. Do not merge PR #6 or change Twi
 - [x] Vercel Preview deployment and GitHub syntax workflow pass.
 
 ## Production blockers
-- [ ] Add a public, read-only collection API for approved Twitch channel IDs.
-- [ ] Connect the Twitch Extension viewer (index.html) to that API; preserve the current empty/denied state for channels without approved access.
-- [ ] Map Supabase records to the existing Extension item shape (title, cover, tags, rating, description, metadata) without losing search/detail behavior.
-- [ ] Migrate the current owner collection from lists/461390249.json (12 games and 11 films) into Supabase, preserving all existing metadata.
+
+The owner collection migration was applied to Supabase: 12 games and 11 movies imported from `lists/461390249.json`. The two Preview test records (Hades and The Matrix) were preserved, not deleted. Current owner total in Supabase is therefore 14 games and 12 movies.
+- [x] Add a public, read-only collection API for approved Twitch channel IDs.
+- [x] Connect the Twitch Extension viewer (index.html) to that API; preserve the current empty/denied state for channels without approved access.
+- [x] Map Supabase records to the existing Extension item shape (title, cover, tags, rating, description, metadata) without losing search/detail behavior.
+- [x] Migrate the current owner collection from lists/461390249.json (12 games and 11 films) into Supabase, preserving all existing metadata.
 - [ ] Reconcile the two Preview test records (Hades and The Matrix) before migration so test entries do not accidentally appear in the live collection.
 - [ ] Test a second Twitch account end-to-end: application, owner approval, isolated collection, add/edit/delete, refresh, import, suspend, revoke, and re-application.
-- [ ] Add functional tests for authorization, tenant isolation, duplicate handling, and same-origin protection; current CI primarily checks syntax.
+- [ ] Complete end-to-end authorization and tenant-isolation tests with a second Twitch account. Automated overlay mapping tests are now in CI; live multi-account checks remain manual.
 - [ ] Verify Production Vercel environment variables without exposing secrets. Use a unique random SESSION_SECRET of at least 32 characters.
 - [ ] Set Production TWITCH_REDIRECT_URI to https://collection-overlay.vercel.app/api/auth-callback and register that exact callback in Twitch Developer Console. Keep the Preview callback separately registered.
 - [ ] Verify RAWG/TMDB and Supabase secrets exist in Vercel Production scope, not only Preview.
