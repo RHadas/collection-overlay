@@ -1,7 +1,9 @@
-const { send, requireUser, method } = require("../lib/server");
+const { getSupabase, send, requireUser, checkRateLimit, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET"])) return;
-  const auth = await requireUser(req, res); if (!auth) return;
+  const supabase = getSupabase();
+  const auth = await requireUser(req, res, supabase); if (!auth) return;
+  if (!(await checkRateLimit(req, res, supabase, "search", 30, 60, auth.session.sub))) return;
   const type = req.query.type === "movie" ? "movie" : "game";
   const q = String(req.query.q || "").trim();
   if (q.length < 2) return send(res, 400, { error: "QUERY_TOO_SHORT" });
@@ -21,7 +23,7 @@ module.exports = async function handler(req, res) {
     if (!process.env.TMDB_API_KEY) return send(res, 503, { error: "TMDB_NOT_CONFIGURED" });
     const url = new URL("https://api.themoviedb.org/3/search/movie");
     url.searchParams.set("api_key", process.env.TMDB_API_KEY); url.searchParams.set("query", q); url.searchParams.set("include_adult", "false");
-    const r = await fetch(url); if (!r.ok) return send(res, 502, { error: "TMDB_UPSTREAM_ERROR" });
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) return send(res, 502, { error: "TMDB_UPSTREAM_ERROR" });
     const data = await r.json();
     return send(res, 200, { results: (data.results || []).slice(0,8).map(x => ({
       title: x.title, external_source: "tmdb", external_id: String(x.id), item_type: "movie",
