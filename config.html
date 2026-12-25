@@ -2,100 +2,333 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arcann Collection — Настройки</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Streamer Collection // Config</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js"></script>
   <style>
     :root {
-      --card: rgba(255, 255, 255, 0.045);
-      --border: rgba(255, 255, 255, 0.10);
-      --bone: #ede3cc;
-      --bone-dim: #b8ad93;
-      --accent-soft: rgba(216, 199, 164, 0.15);
-      --text: #f3f1ea;
-      --text-muted: #9c9990;
+      --bg-void: #0A0C10;
+      --bg-panel: #10141B;
+      --bg-surface: #151A23;
+      --bg-row: #12161E;
+
+      --border-dim: #222936;
+      --border-mid: #303A4B;
+
+      --text-primary: #E6EDF3;
+      --text-secondary: #8B949E;
+      --text-muted: #596373;
+
+      --accent-blue: #4F8FF7;
+      --accent-blue-soft: rgba(79, 143, 247, 0.14);
+      --accent-amber: #D29922;
+      --accent-amber-soft: rgba(210, 153, 34, 0.14);
+      --accent-green: #2EA043;
+      --accent-red: #F85149;
+
+      --font-sans: 'IBM Plex Sans', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; min-height: 100%; background: transparent; font-family: 'Inter', sans-serif; color: var(--text); }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 20px 22px 28px; display: flex; flex-direction: column; gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
-    .head { display: flex; align-items: center; gap: 14px; }
-    .skull { width: 44px; height: 50px; flex-shrink: 0; }
-    .title-block h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
-    .title-block p { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .stat-box { background: rgba(0, 0, 0, 0.22); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-    .stat-box .num { font-size: 24px; font-weight: 800; color: var(--bone); line-height: 1.1; }
-    .stat-box .lbl { font-size: 12px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; }
-    h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--bone-dim); margin-bottom: 10px; }
-    .note { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
-    code { background: rgba(255, 255, 255, 0.08); padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--bone); }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+    html, body {
+      width: 100%; min-height: 100%;
+      background: transparent;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 18px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* HUD-шапка */
+    .hud-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #131822 0%, var(--bg-panel) 100%);
+      border: 1px solid var(--border-mid);
+      border-radius: 2px;
+    }
+    .hud-skull { width: 22px; height: 25px; flex-shrink: 0; opacity: 0.9; }
+    .hud-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+    .hud-title {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .hud-sub {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.9px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .hud-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.8px;
+      padding: 3px 7px;
+      border-radius: 2px;
+      border: 1px solid var(--border-dim);
+      color: var(--text-secondary);
+      background: var(--bg-void);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Карточки */
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-mid);
+      border-radius: 2px;
+      padding: 14px 16px 16px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 9px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .card-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+    .card-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.8px;
+      color: var(--accent-blue);
+      padding: 2px 6px;
+      border: 1px solid rgba(79, 143, 247, 0.4);
+      background: var(--accent-blue-soft);
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+
+    .hint {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    /* ID канала */
+    .id-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .id-value {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      height: 40px;
+      background: var(--bg-void);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--accent-blue);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Кнопки */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 700;
-      text-decoration: none; border: 1px solid rgba(216, 199, 164, 0.35);
-      background: var(--accent-soft); color: var(--bone); cursor: pointer; transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 16px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      border-radius: 2px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
     }
-    .btn:hover { background: rgba(216, 199, 164, 0.26); border-color: rgba(216, 199, 164, 0.65); }
+    .btn.primary {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+      border: 1px solid var(--accent-blue);
+    }
+    .btn.primary:hover { background: var(--accent-blue); color: var(--bg-void); }
+    .btn.secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-mid);
+    }
+    .btn.secondary:hover { border-color: var(--accent-blue); }
+
+    /* Статистика */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .stat {
+      background: var(--bg-void);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      padding: 12px 14px;
+      position: relative;
+    }
+    .stat::before {
+      content: "";
+      position: absolute;
+      top: 4px; left: 4px;
+      width: 5px; height: 5px;
+      border-top: 1px solid var(--accent-blue);
+      border-left: 1px solid var(--accent-blue);
+    }
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 6px;
+    }
+    .stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .status-row { margin-top: 12px; }
     .status-pill {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
-      padding: 4px 10px; border-radius: 999px;
-      background: rgba(46, 204, 158, 0.14); color: #6ee7b7; border: 1px solid rgba(46, 204, 158, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      padding: 4px 9px;
+      border-radius: 2px;
+      border: 1px solid rgba(46, 160, 67, 0.4);
+      background: rgba(46, 160, 67, 0.12);
+      color: #56d364;
+      text-transform: uppercase;
     }
-    .status-pill.err { background: rgba(242, 92, 120, 0.14); color: #fda4af; border-color: rgba(242, 92, 120, 0.3); }
-    #channelId { font-size: 18px; padding: 8px 12px; }
+    .status-pill::before {
+      content: "";
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 6px currentColor;
+    }
+    .status-pill.err {
+      border-color: rgba(248, 81, 73, 0.4);
+      background: rgba(248, 81, 73, 0.12);
+      color: #ff7b72;
+    }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    @media (max-width: 520px) {
+      .wrap { padding: 10px 10px 20px; gap: 10px; }
+      .stat-num { font-size: 24px; }
+      .id-value { font-size: 16px; height: 44px; }
+      .btn { height: 44px; font-size: 12px; flex: 1; }
+      .hud-title { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="card head">
-      <svg class="skull" viewBox="0 0 120 140" aria-hidden="true">
-        <path d="M60 7 C54 9 48 11 43 15 C43 17 46 18 49 18 C44 21 34 20 26 28 C22 28 21 31 23 35 C18 41 13 49 16 56 C21 64 29 73 35 85 C39 95 40 100 40 100 C39 110 38 118 41 122 C45 124 48 108 49 98 C51 107 55 108 60 109 C65 108 69 107 71 98 C72 108 75 124 79 122 C82 118 81 110 80 100 C81 95 83 90 85 85 C91 73 99 64 104 56 C107 49 102 41 97 35 C99 31 98 28 94 28 C86 20 76 21 71 18 C74 18 77 17 77 15 C72 11 66 9 60 7 Z" fill="rgba(237,227,204,0.9)"/>
-        <path d="M60 46 C52 50 48 59 50 69 C52 76 56 80 60 84 C64 80 68 76 70 69 C72 59 68 50 60 46 Z" fill="#131520"/>
+
+    <div class="hud-head">
+      <svg class="hud-skull" viewBox="0 0 120 140" aria-hidden="true">
+        <path d="M60 8 C56 8 53 10 51 12 C47 12 43 13 42 16 C42 18 45 19 48 19 C46 22 40 22 36 21 C33 20 32 22 33 26 C34 29 38 31 42 31 C38 32 30 29 25 29 C21 29 20 32 22 36 C24 40 17 42 14 47 C12 50 12 54 15 57 C18 61 20 65 24 69 C28 74 31 80 34 86 C36 91 38 96 39 101 C38 108 37 116 40 123 C42 126 45 123 45 117 C46 111 47 105 48 99 C49 104 50 108 52 109 C53 109 54 107 55 105 C56 108 57 110 59 110 C61 110 62 108 63 105 C64 107 65 109 66 109 C68 108 69 104 70 99 C71 105 72 111 73 117 C73 123 76 126 78 123 C81 116 80 108 79 101 C80 96 82 91 84 86 C87 80 90 74 94 69 C98 65 100 61 103 57 C106 54 106 50 104 47 C101 42 94 40 96 36 C98 32 97 29 93 29 C88 29 80 32 76 31 C80 31 84 29 85 26 C86 22 85 20 82 21 C78 22 72 22 70 19 C73 19 76 18 76 16 C75 13 71 12 67 12 C65 10 64 8 60 8 Z" fill="none" stroke="#E6EDF3" stroke-width="3.2" stroke-linejoin="round"/>
+        <ellipse cx="42" cy="57" rx="7.5" ry="11" fill="#0A0C10" stroke="#E6EDF3" stroke-width="1.5"/>
+        <ellipse cx="82" cy="57" rx="7.5" ry="11" fill="#0A0C10" stroke="#E6EDF3" stroke-width="1.5"/>
+        <ellipse cx="60" cy="67" rx="9" ry="16" fill="#0A0C10" stroke="#E6EDF3" stroke-width="1.5"/>
       </svg>
-      <div class="title-block">
-        <h1>Arcann Collection</h1>
-        <p>Интерактивный список пройденных игр и просмотренных фильмов на трансляции.</p>
+      <div class="hud-text">
+        <div class="hud-title">STREAMER COLLECTION</div>
+        <div class="hud-sub">CONFIG // CHANNEL IDENTITY</div>
+      </div>
+      <span class="hud-pill">EXTENSION</span>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-code">01 // CHANNEL IDENTITY</span>
+        <span class="card-tag">TWITCH</span>
+      </div>
+      <p class="hint">Скопируйте этот ID и отправьте разработчику — по нему активируется ваш персональный список.</p>
+      <div class="id-row">
+        <code id="channelId" class="id-value">—</code>
+        <button class="btn primary" onclick="copyId()">Скопировать ID</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>Ваш ID канала</h2>
-      <p class="note">Скопируйте этот ID и отправьте разработчику — по нему активируется ваш персональный список.</p>
-      <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
-        <code id="channelId">—</code>
-        <button class="btn" onclick="copyId()">Скопировать ID</button>
+      <div class="card-head">
+        <span class="card-code">02 // DATASET SUMMARY</span>
+        <span class="card-tag">LIVE</span>
       </div>
-    </div>
-
-    <div class="card">
-      <h2>Текущий список</h2>
       <div class="stats">
-        <div class="stat-box">
-          <div class="num" id="gamesCount">—</div>
-          <div class="lbl">Игр</div>
+        <div class="stat">
+          <div class="stat-num" id="gamesCount">—</div>
+          <div class="stat-lbl">GAMES // ИГРЫ</div>
         </div>
-        <div class="stat-box">
-          <div class="num" id="moviesCount">—</div>
-          <div class="lbl">Фильмов</div>
+        <div class="stat">
+          <div class="stat-num" id="moviesCount">—</div>
+          <div class="stat-lbl">FILMS // ФИЛЬМЫ</div>
         </div>
       </div>
-      <div style="margin-top:12px">
-        <span class="status-pill" id="statusPill">Проверка списка...</span>
+      <div class="status-row">
+        <span class="status-pill" id="statusPill">SYNCING...</span>
       </div>
     </div>
 
     <div class="card">
-      <p class="note">
+      <div class="card-head">
+        <span class="card-code">03 // OPERATIONS</span>
+        <span class="card-tag">ADMIN</span>
+      </div>
+      <p class="hint">
         Управление списком происходит на стороне разработчика через админ-панель.
         Если нужно добавить или изменить игру/фильм — отправьте заявку автору расширения.
       </p>
       <div class="actions">
-        <a class="btn" href="https://github.com/RHadas/collection-overlay" target="_blank" rel="noopener">Открыть репозиторий</a>
+        <a class="btn secondary" href="https://github.com/RHadas/collection-overlay" target="_blank" rel="noopener">Открыть репозиторий</a>
       </div>
     </div>
   </div>
@@ -139,14 +372,14 @@
       }
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      gEl.textContent = Array.isArray(data.games) ? data.games.length : 0;
-      mEl.textContent = Array.isArray(data.movies) ? data.movies.length : 0;
-      pill.textContent = "Список успешно загружен";
+      gEl.textContent = Array.isArray(data.games) ? String(data.games.length).padStart(2, "0") : "00";
+      mEl.textContent = Array.isArray(data.movies) ? String(data.movies.length).padStart(2, "0") : "00";
+      pill.textContent = "DATASET SYNCED";
       pill.classList.remove("err");
     } catch (e) {
-      gEl.textContent = "0";
-      mEl.textContent = "0";
-      pill.textContent = "Список не активирован";
+      gEl.textContent = "00";
+      mEl.textContent = "00";
+      pill.textContent = "ACCESS_LOCKED";
       pill.classList.add("err");
     }
   }
