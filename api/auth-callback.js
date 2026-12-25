@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
         twitch_user_id: u.id, twitch_login: u.login, display_name: u.display_name, status: "pending"
       });
       if (error && error.code !== "23505") throw error;
-      if (existing && existing.access_status === "rejected") {
+      if (existing && ["rejected", "revoked"].includes(existing.access_status)) {
         const { error: resetError } = await supabase.from("streamers").update({ access_status: "pending", updated_at: new Date().toISOString() }).eq("twitch_user_id", u.id);
         if (resetError) throw resetError;
       }
