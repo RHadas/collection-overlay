@@ -39,6 +39,7 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [x] Add shared Postgres-backed application rate limits for OAuth, catalog search, import, collection reads/writes, owner administration, session probes and public Extension reads; fail closed if the limiter is unavailable.
 - [x] Store only HMACed rate-limit bucket keys in a private Supabase schema; restrict function execution to service_role and add regression tests.
 - [ ] Configure Vercel Firewall/rate limits as a second perimeter layer for authentication, search, import, collection mutations and public Extension reads before public sign-ups. Application limits do not replace volumetric DDoS protection.
+- [ ] Enable GitHub branch protection for `main` and `feature/multi-streamer-platform` (PR required, `validate` check required, branch up-to-date, conversations resolved, no force-push/deletion). See `BRANCH_PROTECTION_SETUP.md`; the connected GitHub tool can read but not write repository rules.
 - [ ] Owner review of privacy/legal wording.
 
 ## Release sequence (only after approval)
