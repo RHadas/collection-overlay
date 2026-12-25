@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feature/multi-streamer-platform]
   push:
-    branches: [feature/multi-streamer-platform, security/harden-multistreamer-preview, security/rate-limit-hardening]
+    branches: [feature/multi-streamer-platform, security/harden-multistreamer-preview, security/rate-limit-hardening, security/server-auth-regression-tests]
 permissions:
   contents: read
 jobs:
