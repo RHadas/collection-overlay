@@ -10,7 +10,7 @@ async function resolveLine(line, type) {
   }
   if (!process.env.TMDB_API_KEY) return { title: line, item_type: "movie", external_source: "manual" };
   const u = new URL("https://api.themoviedb.org/3/search/movie"); u.searchParams.set("api_key", process.env.TMDB_API_KEY); u.searchParams.set("query", line);
-  const r = await fetch(u); if (!r.ok) throw new Error("TMDB_HTTP_" + r.status);
+  const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("TMDB_HTTP_" + r.status);
   const j = await r.json(); const x = j.results && j.results[0];
   return x ? { title: x.title, item_type: "movie", external_source: "tmdb", external_id: String(x.id), cover_url: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : null, metadata: { release_date: x.release_date, overview: x.overview } } : { title: line, item_type: "movie", external_source: "manual" };
 }
