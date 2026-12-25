@@ -1,17 +1,19 @@
 # Repository protection settings
 
-Apply these settings in GitHub repository Settings → Branches (or Rulesets). The connected GitHub integration can inspect branch protection but does not expose a write action for changing these repository-level settings.
+The repository ruleset **SC // Protected Branches** is active and targets both `main` and `feature/multi-streamer-platform`.
 
-Create rules for both `main` and `feature/multi-streamer-platform`:
-
-- Require a pull request before merging.
+Verified configuration:
+- Require a pull request before merging (0 required approvals; appropriate for a solo owner).
 - Require the `validate` GitHub Actions status check.
 - Require branches to be up to date before merging.
 - Require conversation resolution.
-- Block force pushes and branch deletion.
-- Do not require signed commits until the repository's commit workflow is configured to sign them.
-- Keep administrator enforcement enabled.
+- Block force pushes.
+- No bypass actors; the connected owner cannot bypass the ruleset.
+- Merge commits are the only allowed merge method.
+- Signed commits, Code Owner approval, and automated code scanning/coverage requirements are not enabled.
 
-The repository now includes `.github/CODEOWNERS`. If another maintainer is added later, enable required Code Owner review and assign that maintainer. A solo owner cannot approve their own pull request, so do not enable mandatory Code Owner approval while the owner is the only reviewer.
+**Remaining optional hardening:** enable the Ruleset's `Restrict deletions` rule for both protected branches. It was not enabled in the current ruleset, so branch deletion is not currently blocked by this ruleset.
 
-After saving, verify both branch rules show as active. Do not merge the multi-streamer platform until the required checks pass.
+The repository includes `.github/CODEOWNERS`. If another maintainer is added later, enable required Code Owner review and assign that maintainer. Do not require Code Owner approval while the owner is the only reviewer.
+
+Do not merge the multi-streamer platform until the production blockers in `PRODUCTION_RELEASE_CHECKLIST.md` are resolved and the owner explicitly approves release.
