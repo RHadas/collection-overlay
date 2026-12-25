@@ -1,9 +1,9 @@
 name: Validate multi-streamer platform
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/multi-streamer-platform]
   push:
-    branches: [feature/multi-streamer-platform]
+    branches: [feature/multi-streamer-platform, security/harden-multistreamer-preview]
 permissions:
   contents: read
 jobs:
