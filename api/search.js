@@ -1,8 +1,7 @@
-const { send, requireUser, checkRateLimit, method } = require("../lib/server");
+const { send, requireUser, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET"])) return;
   const auth = await requireUser(req, res); if (!auth) return;
-  if (!(await checkRateLimit(req, res, auth.db || require("../lib/server").getSupabase(), "search", 30, 60, auth.session.sub))) return;
   const type = req.query.type === "movie" ? "movie" : "game";
   const q = String(req.query.q || "").trim();
   if (q.length < 2) return send(res, 400, { error: "QUERY_TOO_SHORT" });
@@ -12,7 +11,7 @@ module.exports = async function handler(req, res) {
       if (!process.env.RAWG_API_KEY) return send(res, 503, { error: "RAWG_NOT_CONFIGURED" });
       const url = new URL("https://api.rawg.io/api/games");
       url.searchParams.set("key", process.env.RAWG_API_KEY); url.searchParams.set("search", q); url.searchParams.set("page_size", "8");
-      const r = await fetch(url); if (!r.ok) return send(res, 502, { error: "RAWG_UPSTREAM_ERROR" });
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) return send(res, 502, { error: "RAWG_UPSTREAM_ERROR" });
       const data = await r.json();
       return send(res, 200, { results: (data.results || []).map(x => ({
         title: x.name, external_source: "rawg", external_id: String(x.id), item_type: "game",
