@@ -1,0 +1,30 @@
+const { getSupabase, send, getSession, requireOwner, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
+module.exports = async function handler(req, res) {
+  if (!method(req, res, ["GET", "POST"])) return;
+  if (req.method === "POST" && !requireSameOrigin(req, res)) return;
+  const supabase = getSupabase();
+  const session = getSession(req);
+  if (!(await checkRateLimit(req, res, supabase, "platform_admin", req.method === "GET" ? 60 : 20, 60, session && session.sub))) return;
+  const auth = await requireOwner(req, res, supabase); if (!auth) return;
+  if (req.method === "GET") {
+    const [apps, streamers] = await Promise.all([
+      supabase.from("connection_applications").select("*").order("submitted_at", { ascending: false }),
+      supabase.from("streamers").select("twitch_user_id,twitch_login,display_name,access_status,account_role,created_at").order("created_at", { ascending: false })
+    ]);
+    if (apps.error || streamers.error) return send(res, 500, { error: "DATABASE_ERROR" });
+    return send(res, 200, { applications: apps.data || [], streamers: streamers.data || [] });
+  }
+  const b = req.body || {};
+  if (!b.twitch_user_id || !["approve","reject","suspend","revoke"].includes(b.action)) return send(res, 400, { error: "INVALID_ACTION" });
+  if (String(b.twitch_user_id) === auth.session.sub) return send(res, 400, { error: "CANNOT_CHANGE_OWNER" });
+  const status = b.action === "approve" ? "approved" : b.action === "reject" ? "rejected" : b.action === "revoke" ? "revoked" : "suspended";
+  const { error: streamError } = await supabase.from("streamers").update({ access_status: status, updated_at: new Date().toISOString() })
+    .eq("twitch_user_id", String(b.twitch_user_id));
+  if (streamError) return send(res, 500, { error: "DATABASE_ERROR" });
+  const { error: appError } = await supabase.from("connection_applications").update({
+    status, reviewed_at: new Date().toISOString(), reviewed_by_twitch_id: auth.session.sub,
+    review_note: b.note || null
+  }).eq("twitch_user_id", String(b.twitch_user_id)).eq("status", "pending");
+  if (appError) return send(res, 500, { error: "DATABASE_ERROR" });
+  return send(res, 200, { ok: true, status });
+};
