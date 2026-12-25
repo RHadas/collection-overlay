@@ -63,8 +63,8 @@ module.exports = async function handler(req, res) {
       headers: {
         "Client-Id": process.env.TWITCH_CLIENT_ID,
         "Authorization": "Bearer " + token.access_token
-      }
-      , signal: AbortSignal.timeout(10000)
+      },
+      signal: AbortSignal.timeout(10000)
     });
     const profile = await verify.json();
     const user = profile.data && profile.data[0];
