@@ -1,4 +1,4 @@
-const { supabase, send, requireOwner, method } = require("./_lib");
+const { supabase, send, requireOwner, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
   const auth = await requireOwner(req, res); if (!auth) return;
