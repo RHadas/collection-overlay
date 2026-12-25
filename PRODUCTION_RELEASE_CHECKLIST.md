@@ -15,7 +15,7 @@ Status: NOT READY FOR PRODUCTION. Preview only. Do not merge PR #6 or change Twi
 
 ## Production blockers
 
-The owner collection migration was applied to Supabase: 12 games and 11 movies imported from `lists/461390249.json`. The two Preview test records (Hades and The Matrix) were preserved, not deleted. Current owner total in Supabase is therefore 14 games and 12 movies.
+The owner collection migration was applied to Supabase: 12 games and 11 movies imported from `lists/461390249.json`. The two Preview test records (Hades and The Matrix) were preserved, not deleted. Current owner total in Supabase is therefore 13 games and 12 movies.
 - [x] Add a public, read-only collection API for approved Twitch channel IDs.
 - [x] Connect the Twitch Extension viewer (index.html) to that API; preserve the current empty/denied state for channels without approved access.
 - [x] Map Supabase records to the existing Extension item shape (title, cover, tags, rating, description, metadata) without losing search/detail behavior.
