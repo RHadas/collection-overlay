@@ -26,20 +26,9 @@ async function findExistingItem(supabase, ownerId, item) {
     if (byIdentity.error || byIdentity.data) return byIdentity;
   }
 
-  // The current database also enforces one normalized title per streamer/type.
+  // The database enforces one normalized title per streamer and item type.
   // Escape LIKE metacharacters so titles containing '%' or '_' are literal.
-  const literalTitle = item.title.replace(/[\\%_]/g, "\\function findExistingItem(supabase, ownerId, item) {
-  let query = supabase.from("collection_items").select("id")
-    .eq("twitch_user_id", ownerId).eq("item_type", item.item_type);
-  if (item.external_id != null) {
-    query = query.eq("external_source", item.external_source).eq("external_id", item.external_id);
-  } else {
-    // Escape LIKE metacharacters so titles containing '%' or '_' are literal.
-    const literalTitle = item.title.replace(/[\\%_]/g, "\\$&");
-    query = query.ilike("title", literalTitle);
-  }
-  return query.maybeSingle();
-}");
+  const literalTitle = item.title.replace(/[\\%_]/g, "\\$&");
   return base().ilike("title", literalTitle).maybeSingle();
 }
 
@@ -106,9 +95,8 @@ module.exports = async function handler(req, res) {
           added++; results[index] = { title: item.title, status: "ADDED" }; continue;
         }
 
-        // A concurrent import may have inserted the same catalog identity after
-        // the lookup. The database unique index is authoritative; re-read and
-        // apply the requested duplicate mode instead of reporting a false failure.
+        // A concurrent import may have inserted the same identity after the lookup.
+        // The database unique index is authoritative; re-read and apply duplicate mode.
         if (insertError.code === "23505") {
           const { data: raced, error: raceLookupError } = await findExistingItem(supabase, auth.session.sub, item);
           if (raceLookupError) throw raceLookupError;
