@@ -1,4 +1,4 @@
-const { getSupabase, send, requireUser, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
+const { getSupabase, send, getSession, requireUser, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
 const { normalizeCoverUrl, normalizeTitle, normalizeMetadata } = require("../lib/security");
 
 function invalidField(error) {
@@ -9,10 +9,11 @@ module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET", "POST", "PUT", "DELETE"])) return;
   if (req.method !== "GET" && !requireSameOrigin(req, res)) return;
   const supabase = getSupabase();
+  const session = getSession(req);
+  const requestLimit = req.method === "GET" ? 120 : 40;
+  if (!(await checkRateLimit(req, res, supabase, "collection_" + req.method.toLowerCase(), requestLimit, 60, session && session.sub))) return;
   const auth = await requireUser(req, res, supabase); if (!auth) return;
   const owner = auth.session.sub;
-  const requestLimit = req.method === "GET" ? 120 : 40;
-  if (!(await checkRateLimit(req, res, supabase, "collection_" + req.method.toLowerCase(), requestLimit, 60, owner))) return;
 
   if (req.method === "GET") {
     const { data, error } = await supabase.from("collection_items").select("*")
