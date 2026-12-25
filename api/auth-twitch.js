@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { send } = require("./_lib");
+const { send } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "METHOD_NOT_ALLOWED" });
   const required = ["TWITCH_CLIENT_ID", "TWITCH_REDIRECT_URI"];
