@@ -1011,6 +1011,7 @@
 
   function openDetail(item, tabId) {
     const headerUrl = getItemImageUrl(item);
+    const safeHeaderUrl = headerUrl && /^https:\/\//i.test(headerUrl) ? headerUrl : null;
     const storeUrl = getSteamStoreUrl(item.appid);
     document.getElementById("detailHero").innerHTML = safeHeaderUrl
       ? `<img src="${escapeHtml(safeHeaderUrl)}" alt="" onerror="this.parentElement.textContent='NO_IMG';">`
