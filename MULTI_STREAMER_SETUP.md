@@ -25,6 +25,7 @@ The OAuth start route automatically redirects requests from deployment-specific 
 
 ## Routes
 - /streamers.html — creator sign-in and dashboard
+- /privacy.html — creator privacy notice
 - /platform-admin.html — owner-only approvals and streamer access
 - GET /api/auth-twitch — starts Twitch OAuth on the canonical callback host
 - GET /api/auth-callback — verifies OAuth state, exchanges code and reads Twitch profile
@@ -41,3 +42,10 @@ Before enabling public sign-ups, configure the environment variables and deploy 
 
 ## Request protection
 All state-changing API routes (`POST`, `PUT`, `DELETE`) validate the browser `Origin` against the request host and forwarded protocol. Requests with a missing or mismatched origin are rejected. Keep the creator console and API on the same origin; do not proxy these routes through an unrelated domain.
+
+
+## Production cutover requirements
+- Set `TWITCH_REDIRECT_URI=https://collection-overlay.vercel.app/api/auth-callback` in the Vercel Production environment and register that exact callback in the Twitch Developer Console. Keep the stable Preview callback registered separately.
+- Confirm every required server-only environment variable is present in the Production scope before deploying. Never paste secrets into chat or commit them to GitHub.
+- Configure suitable Vercel Firewall/rate-limit protection for public API routes before broad public launch. The extension collection endpoint exposes only public collection content for approved channel IDs; it never exposes account or administrative records.
+- Review `/privacy.html` and the public launch/legal wording before enabling open sign-ups.
