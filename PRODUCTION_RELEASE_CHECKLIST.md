@@ -20,7 +20,7 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [x] Connect the Twitch Extension viewer (index.html) to that API; preserve the current empty/denied state for channels without approved access.
 - [x] Map Supabase records to the existing Extension item shape (title, cover, tags, rating, description, metadata) without losing search/detail behavior.
 - [x] Migrate the current owner collection from lists/461390249.json (12 games and 11 films) into Supabase, preserving all existing metadata.
-- [ ] Reconcile the two Preview test records (Hades and The Matrix) before migration so test entries do not accidentally appear in the live collection.
+- [x] Reconcile the two Preview test records: retained Hades and The Matrix as owner collection entries; both are included in the verified Supabase totals.
 - [ ] Test a second Twitch account end-to-end: application, owner approval, isolated collection, add/edit/delete, refresh, import, suspend, revoke, and re-application.
 - [ ] Complete end-to-end authorization and tenant-isolation tests with a second Twitch account. Automated overlay mapping tests are now in CI; live multi-account checks remain manual.
 - [ ] Verify Production Vercel environment variables without exposing secrets. Use a unique random SESSION_SECRET of at least 32 characters.
