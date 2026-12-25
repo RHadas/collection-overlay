@@ -1,7 +1,7 @@
 # Streamer Collection — multi-streamer platform setup
 
 ## Runtime
-Vercel Node.js serverless functions under /api. Existing Twitch Extension pages and JSON lists remain untouched.
+Vercel Node.js serverless functions under /api. The Twitch Extension viewer reads approved-channel collections from Supabase through a public read-only Vercel API. The GitHub JSON lists remain as a rollback backup until Production cutover is approved.
 
 ## Required Vercel environment variables
 - SUPABASE_URL
@@ -9,7 +9,7 @@ Vercel Node.js serverless functions under /api. Existing Twitch Extension pages 
 - SESSION_SECRET (random 32+ byte secret)
 - TWITCH_CLIENT_ID
 - TWITCH_CLIENT_SECRET (server-only)
-- TWITCH_REDIRECT_URI = the stable Vercel Preview branch domain + /api/auth-callback
+- TWITCH_REDIRECT_URI = the exact callback host for the current environment + /api/auth-callback
 - OWNER_TWITCH_ID = 461390249
 - RAWG_API_KEY (server-only)
 - TMDB_API_KEY (server-only)
@@ -36,7 +36,7 @@ The OAuth start route automatically redirects requests from deployment-specific 
 ## Security notes
 All collection reads/writes go through server functions using the Supabase service-role key. Public browser roles have no grants on the platform tables. The server verifies its signed HttpOnly session cookie on every protected request and checks the approved status on every collection request. The service-role key, Twitch client secret and RAWG/TMDB keys must only exist in Vercel environment variables. Supabase clients are created inside API request handlers rather than at module load.
 
-Before enabling public sign-ups, configure the environment variables and deploy a Preview. Then test owner login, a second Twitch account application, approval, per-account data isolation, import and suspend/revoke flows. Do not point the Twitch Extension at these pages; the existing Extension stays separate.
+Before enabling public sign-ups, configure the environment variables and deploy a Preview. Test owner login, a second Twitch account application, approval, per-account data isolation, import and suspend/revoke flows. The Twitch Extension viewer (`index.html`) uses the read-only `/api/extension-collection` endpoint. On the GitHub Pages-hosted Extension it calls `https://collection-overlay.vercel.app`; when the viewer is opened on a Vercel Preview domain it calls that same Preview origin. The endpoint returns data only for a channel whose access status is `approved`.
 
 
 ## Request protection
