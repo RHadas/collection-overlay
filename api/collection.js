@@ -1,6 +1,7 @@
-const { getSupabase, send, requireUser, method } = require("../lib/server");
+const { getSupabase, send, requireUser, requireSameOrigin, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET", "POST", "PUT", "DELETE"])) return;
+  if (req.method !== "GET" && !requireSameOrigin(req, res)) return;
   const supabase = getSupabase();
   const auth = await requireUser(req, res, supabase); if (!auth) return;
   const owner = auth.session.sub;
