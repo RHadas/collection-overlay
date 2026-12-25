@@ -105,15 +105,16 @@
       pointer-events: none;
       opacity: 0;
       visibility: hidden;
-      transform: translateY(-4px);
-      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+      transform: translateX(calc(-100% - 24px));
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
       z-index: 1;
     }
     .overlay-root.panel-open .panel {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      transform: translateY(0);
+      transform: translateX(0);
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
     }
 
     body.twitch-mode .overlay-root { pointer-events: auto; }
