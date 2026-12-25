@@ -4,7 +4,7 @@ async function resolveLine(line, type) {
   if (type === "game") {
     if (!process.env.RAWG_API_KEY) return { title: line, item_type: "game", external_source: "manual" };
     const u = new URL("https://api.rawg.io/api/games"); u.searchParams.set("key", process.env.RAWG_API_KEY); u.searchParams.set("search", line); u.searchParams.set("page_size", "1");
-    const r = await fetch(u); if (!r.ok) throw new Error("RAWG_HTTP_" + r.status);
+    const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("RAWG_HTTP_" + r.status);
     const j = await r.json(); const x = j.results && j.results[0];
     return x ? { title: x.name, item_type: "game", external_source: "rawg", external_id: String(x.id), cover_url: x.background_image || null, metadata: { released: x.released, rating: x.rating, genres: (x.genres || []).map(g => g.name) } } : { title: line, item_type: "game", external_source: "manual" };
   }
