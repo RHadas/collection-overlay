@@ -1,7 +1,8 @@
-const { supabase, send, requireUser, method } = require("../lib/server");
+const { getSupabase, send, requireUser, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET", "POST", "PUT", "DELETE"])) return;
-  const auth = await requireUser(req, res); if (!auth) return;
+  const supabase = getSupabase();
+  const auth = await requireUser(req, res, supabase); if (!auth) return;
   const owner = auth.session.sub;
   if (req.method === "GET") {
     const { data, error } = await supabase.from("collection_items").select("*")
