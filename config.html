@@ -59,7 +59,7 @@
       border: 1px solid var(--border-mid);
       border-radius: 2px;
     }
-    .hud-skull { width: 22px; height: 22px; flex-shrink: 0; }
+    .hud-logo { width: 22px; height: 22px; flex-shrink: 0; }
     .hud-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
     .hud-title {
       font-family: var(--font-mono);
@@ -233,13 +233,16 @@
   <div class="wrap">
 
     <div class="hud-head">
-      <!-- НОВЫЙ ГЕОМЕТРИЧЕСКИЙ ЧЕРЕП -->
-      <svg class="hud-skull" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <path d="M32 6 L44 10 L52 20 L52 34 L46 44 L46 54 L38 58 L38 50 L26 50 L26 58 L18 54 L18 44 L12 34 L12 20 L20 10 Z" stroke="#E6EDF3" stroke-width="2.4" stroke-linejoin="round"/>
-        <rect x="20" y="24" width="8" height="10" rx="1" fill="#E6EDF3"/>
-        <rect x="36" y="24" width="8" height="10" rx="1" fill="#E6EDF3"/>
-        <path d="M29 38 L35 38 L32 44 Z" fill="#E6EDF3"/>
-      </svg>
+      <!-- SC MONOGRAM -->
+      <svg class="hud-logo" viewBox="0 0 100 100" role="img" aria-label="SC">
+              <rect x="1" y="1" width="98" height="98" fill="#0A0C10"/>
+              <rect x="3" y="3" width="94" height="94" fill="none" stroke="#303A4B" stroke-width="2"/>
+              <path d="M3 13 V3 H13 M87 3 H97 V13 M3 87 V97 H13 M97 87 V97 H87"
+                    fill="none" stroke="#4F8FF7" stroke-width="3" stroke-linecap="square"/>
+              <text x="50" y="58" text-anchor="middle" font-family="IBM Plex Mono, monospace"
+                    font-weight="700" font-size="38" fill="#E6EDF3">SC</text>
+              <rect x="38" y="68" width="24" height="2" fill="#4F8FF7"/>
+            </svg>
       <div class="hud-text">
         <div class="hud-title">STREAMER COLLECTION</div>
         <div class="hud-sub">CONFIG // CHANNEL IDENTITY</div>
