@@ -11,7 +11,7 @@ Status: NOT READY FOR PRODUCTION. Preview only. Do not merge PR #6 or change Twi
 - [x] TXT bulk import with skip/update handling.
 - [x] Owner application/streamer control UI and API routes are implemented.
 - [x] Same-origin Origin validation added to state-changing API routes.
-- [x] Vercel Preview deployment and GitHub syntax workflow pass.
+- [x] Vercel Preview deployment and GitHub Actions validation pass, including automated mapping and channel-approval/isolation tests.
 
 ## Production blockers
 
@@ -21,8 +21,7 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [x] Map Supabase records to the existing Extension item shape (title, cover, tags, rating, description, metadata) without losing search/detail behavior.
 - [x] Migrate the current owner collection from lists/461390249.json (12 games and 11 films) into Supabase, preserving all existing metadata.
 - [x] Reconcile the two Preview test records: retained Hades and The Matrix as owner collection entries; both are included in the verified Supabase totals.
-- [ ] Test a second Twitch account end-to-end: application, owner approval, isolated collection, add/edit/delete, refresh, import, suspend, revoke, and re-application.
-- [ ] Complete end-to-end authorization and tenant-isolation tests with a second Twitch account. Automated overlay mapping tests are now in CI; live multi-account checks remain manual.
+- [ ] Complete one real second-account OAuth/approval lifecycle on Preview. Automated tests already cover approval gating and channel-scoped reads; a real second Twitch login is still required to validate the external OAuth and owner-review flow.
 - [ ] Verify Production Vercel environment variables without exposing secrets. Use a unique random SESSION_SECRET of at least 32 characters.
 - [ ] Set Production TWITCH_REDIRECT_URI to https://collection-overlay.vercel.app/api/auth-callback and register that exact callback in Twitch Developer Console. Keep the Preview callback separately registered.
 - [ ] Verify RAWG/TMDB and Supabase secrets exist in Vercel Production scope, not only Preview.
@@ -30,7 +29,7 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [ ] Owner review of privacy/legal wording and configure Vercel Firewall/rate-limit controls before public sign-ups.
 
 ## Release sequence (only after approval)
-1. Finish blockers and test on Preview.
+1. Complete the remaining manual second-account, Production environment, callback, privacy and rate-limit checks.
 2. Back up the current GitHub JSON lists and verify the Supabase migration counts and content.
 3. Configure Production environment variables and Twitch OAuth callback.
 4. Obtain explicit owner approval to merge PR #6.
