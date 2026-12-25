@@ -926,8 +926,9 @@
         row.className = "item-row";
         const tabMeta = TABS.find(t => t.id === entry.tabId);
         const headerUrl = getItemImageUrl(item);
-        const thumbHtml = headerUrl
-          ? `<img src="${headerUrl}" alt="" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${tabMeta.short}';">`
+    const safeHeaderUrl = headerUrl && /^https:\/\//i.test(headerUrl) ? headerUrl : null;
+        const thumbHtml = safeHeaderUrl
+          ? `<img src="${escapeHtml(safeHeaderUrl)}" alt="" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${tabMeta.short}';">`
           : tabMeta.short;
 
         const catBadge = `<span class="thumb-cat">${entry.tabShort}</span>`;
@@ -1011,8 +1012,8 @@
   function openDetail(item, tabId) {
     const headerUrl = getItemImageUrl(item);
     const storeUrl = getSteamStoreUrl(item.appid);
-    document.getElementById("detailHero").innerHTML = headerUrl
-      ? `<img src="${headerUrl}" alt="" onerror="this.parentElement.textContent='NO_IMG';">`
+    document.getElementById("detailHero").innerHTML = safeHeaderUrl
+      ? `<img src="${escapeHtml(safeHeaderUrl)}" alt="" onerror="this.parentElement.textContent='NO_IMG';">`
       : (tabId === "movies" ? "FILM" : "GAME");
     document.getElementById("detailTitle").textContent = item.title;
     document.getElementById("detailMeta").textContent = item.meta || "METADATA_UNAVAILABLE";
