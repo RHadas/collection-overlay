@@ -36,7 +36,9 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [ ] Set Production TWITCH_REDIRECT_URI to https://collection-overlay.vercel.app/api/auth-callback and register that exact callback in Twitch Developer Console. Keep the Preview callback separately registered.
 - [ ] Verify RAWG/TMDB and Supabase secrets exist in Vercel Production scope, not only Preview.
 - [x] Add a draft privacy notice and link it from sign-in.
-- [ ] Configure Vercel Firewall/rate limits for authentication, search, import, collection mutations and the public extension API before public sign-ups. Application-level rate limiting is not yet implemented; the CI audit is not a substitute for this control.
+- [x] Add shared Postgres-backed application rate limits for OAuth, catalog search, import, collection reads/writes, owner administration, session probes and public Extension reads; fail closed if the limiter is unavailable.
+- [x] Store only HMACed rate-limit bucket keys in a private Supabase schema; restrict function execution to service_role and add regression tests.
+- [ ] Configure Vercel Firewall/rate limits as a second perimeter layer for authentication, search, import, collection mutations and public Extension reads before public sign-ups. Application limits do not replace volumetric DDoS protection.
 - [ ] Owner review of privacy/legal wording.
 
 ## Release sequence (only after approval)
