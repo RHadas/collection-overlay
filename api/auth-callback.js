@@ -1,6 +1,7 @@
 const { supabase, send, cookie, setSession } = require("./_lib");
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "METHOD_NOT_ALLOWED" });
+  if (!process.env.TWITCH_CLIENT_SECRET || !process.env.SESSION_SECRET) return res.redirect("/streamers.html?auth_error=server_config_missing");
   const code = req.query.code, state = req.query.state;
   const expected = cookie(req, "sc_oauth_state");
   res.setHeader("Set-Cookie", "sc_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
@@ -46,6 +47,10 @@ module.exports = async function handler(req, res) {
         twitch_user_id: u.id, twitch_login: u.login, display_name: u.display_name, status: "pending"
       });
       if (error && error.code !== "23505") throw error;
+      if (existing && existing.access_status === "rejected") {
+        const { error: resetError } = await supabase.from("streamers").update({ access_status: "pending", updated_at: new Date().toISOString() }).eq("twitch_user_id", u.id);
+        if (resetError) throw resetError;
+      }
     }
     if (existing && existing.access_status === "approved") {
       setSession(res, u); return res.redirect("/streamers.html");
