@@ -37,3 +37,7 @@ The OAuth start route automatically redirects requests from deployment-specific 
 All collection reads/writes go through server functions using the Supabase service-role key. Public browser roles have no grants on the platform tables. The server verifies its signed HttpOnly session cookie on every protected request and checks the approved status on every collection request. The service-role key, Twitch client secret and RAWG/TMDB keys must only exist in Vercel environment variables. Supabase clients are created inside API request handlers rather than at module load.
 
 Before enabling public sign-ups, configure the environment variables and deploy a Preview. Then test owner login, a second Twitch account application, approval, per-account data isolation, import and suspend/revoke flows. Do not point the Twitch Extension at these pages; the existing Extension stays separate.
+
+
+## Request protection
+All state-changing API routes (`POST`, `PUT`, `DELETE`) validate the browser `Origin` against the request host and forwarded protocol. Requests with a missing or mismatched origin are rejected. Keep the creator console and API on the same origin; do not proxy these routes through an unrelated domain.
