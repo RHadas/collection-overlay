@@ -64,10 +64,13 @@ module.exports = async function handler(req, res) {
     if (name) jobs.push({ name, type });
   }
   if (jobs.length > 40) return send(res, 413, { error: "TOO_MANY_ITEMS", max_items: 40 });
-  let added = 0, updated = 0, skipped = 0, failed = 0, cursor = 0;
-  const results = new Array(jobs.length);
+  const { applyResolvedItems } = require("../lib/import-batch");
+  const resolved = new Array(jobs.length);
+  let cursor = 0;
 
-  async function worker() {
+  // Keep external catalog lookups concurrent for speed, but do not write to the
+  // database from these workers. Persistence below is deliberately sequential.
+  async function resolverWorker() {
     while (true) {
       const index = cursor++;
       if (index >= jobs.length) return;
@@ -78,44 +81,20 @@ module.exports = async function handler(req, res) {
         item.cover_url = normalizeCoverUrl(item.cover_url);
         item.metadata = normalizeMetadata(item.metadata);
         if (item.external_id != null) item.external_id = String(item.external_id).slice(0, 128);
-
-        const { data: existing, error: lookupError } = await findExistingItem(supabase, auth.session.sub, item);
-        if (lookupError) throw lookupError;
-        if (existing && mode === "skip") {
-          skipped++; results[index] = { title: item.title, status: "SKIPPED" }; continue;
-        }
-        if (existing) {
-          await updateExistingItem(supabase, auth.session.sub, existing.id, item);
-          updated++; results[index] = { title: item.title, status: "UPDATED" }; continue;
-        }
-
-        const { error: insertError } = await supabase.from("collection_items")
-          .insert({ ...item, twitch_user_id: auth.session.sub });
-        if (!insertError) {
-          added++; results[index] = { title: item.title, status: "ADDED" }; continue;
-        }
-
-        // A concurrent import may have inserted the same identity after the lookup.
-        // The database unique index is authoritative; re-read and apply duplicate mode.
-        if (insertError.code === "23505") {
-          const { data: raced, error: raceLookupError } = await findExistingItem(supabase, auth.session.sub, item);
-          if (raceLookupError) throw raceLookupError;
-          if (raced && mode === "skip") {
-            skipped++; results[index] = { title: item.title, status: "SKIPPED" }; continue;
-          }
-          if (raced && mode === "update") {
-            await updateExistingItem(supabase, auth.session.sub, raced.id, item);
-            updated++; results[index] = { title: item.title, status: "UPDATED" }; continue;
-          }
-        }
-        throw insertError;
-      } catch (e) {
-        failed++;
-        results[index] = { title: job.name, status: "FAILED", reason: e.code || e.message || "IMPORT_ERROR" };
+        resolved[index] = { job, item };
+      } catch (error) {
+        resolved[index] = { job, error: error.code || error.message || "IMPORT_ERROR" };
       }
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(5, jobs.length) }, worker));
-  return send(res, 200, { added, updated, skipped, failed, results });
+  await Promise.all(Array.from({ length: Math.min(5, jobs.length) }, resolverWorker));
+
+  const counts = await applyResolvedItems(resolved, mode, {
+    findExisting: item => findExistingItem(supabase, auth.session.sub, item),
+    update: (id, item) => updateExistingItem(supabase, auth.session.sub, id, item),
+    insert: item => supabase.from("collection_items")
+      .insert({ ...item, twitch_user_id: auth.session.sub })
+  });
+  return send(res, 200, counts);
 };
