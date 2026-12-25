@@ -741,15 +741,237 @@
   });
 
   function parseImport(raw) {
-    raw = raw.replace(/^\uFEFF/, '').trim();
-    if (raw.startsWith('{') || raw.startsWith('[')) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed && (Array.isArray(parsed.games) || Array.isArray(parsed.movies))) {
-          return {
-            games: (parsed.games || []).map(g => ({ item: g, _full: true })),
-            movies: (parsed.movies || []).map(m => ({ item: m, _full: true }))
-          };
+    raw = String(raw || "").replace(/^\uFEFF/, "").trim();
+    if (!raw) throw new Error("Пустой файл импорта");
+    const full = value => ({ item: value, _full: true });
+    const titleEntry = (title, type = "auto") => ({ title: String(title || "").trim(), type });
+
+    if (raw.startsWith("{") || raw.startsWith("[")) {
+      const parsed = JSON.parse(raw);
+      if (parsed && !Array.isArray(parsed) && (Array.isArray(parsed.games) || Array.isArray(parsed.movies))) {
+        return {
+          games: (parsed.games || []).filter(Boolean).map(full),
+          movies: (parsed.movies || []).filter(Boolean).map(full),
+          auto: []
+        };
+      }
+      if (Array.isArray(parsed)) {
+        const result = { games: [], movies: [], auto: [] };
+        parsed.forEach(value => {
+          if (typeof value === "string") { result.auto.push(titleEntry(value)); return; }
+          if (!value || typeof value !== "object") return;
+          const kind = String(value.type || value.kind || value.category || "").toLowerCase();
+          const title = value.title || value.name || value.game || value.movie || "";
+          if (GAME_KEYS.includes(kind)) result.games.push(full(value));
+          else if (MOVIE_KEYS.includes(kind)) result.movies.push(full(value));
+          else if (title && Object.keys(value).some(k => ["id","cover","appid","desc","meta","tags"].includes(k))) result.auto.push(full(value));
+          else if (title) result.auto.push(titleEntry(title));
+        });
+        return result;
+      }
+      throw new Error("JSON должен содержать games/movies или быть массивом записей");
+    }
+
+    const result = { games: [], movies: [], auto: [] };
+    const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    let section = "auto";
+    let header = null;
+    function add(value, forcedType = section) {
+      if (!value) return;
+      const type = GAME_KEYS.includes(forcedType) ? "games" :
+        MOVIE_KEYS.includes(forcedType) ? "movies" : "auto";
+      result[type].push(titleEntry(value, type));
+    }
+    function csvCells(line) {
+      const delimiter = line.includes("\t") ? "\t" : (line.includes(";") && !line.includes(",") ? ";" : ",");
+      const cells = [];
+      let cell = "", quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"' && quoted) { cell += '"'; i++; }
+        else if (ch === '"') quoted = !quoted;
+        else if (ch === delimiter && !quoted) { cells.push(cell.trim()); cell = ""; }
+        else cell += ch;
+      }
+      cells.push(cell.trim());
+      return cells;
+    }
+
+    for (const line of lines) {
+      const heading = line.match(/^#\s*(games?|игры?|movies?|films?|фильмы?)\s*$/i);
+      if (heading) {
+        section = /movie|film|фильм/.test(heading[1].toLowerCase()) ? "movies" : "games";
+        continue;
+      }
+      if (/^#/.test(line)) continue;
+      const prefixed = line.match(/^(game|games|игра|игры|movie|movies|film|films|фильм|фильмы)\s*[:=]\s*(.+)$/i);
+      if (prefixed) {
+        const kind = prefixed[1].toLowerCase();
+        add(prefixed[2], /movie|film|фильм/.test(kind) ? "movies" : "games");
+        continue;
+      }
+      if (line.includes(",") || line.includes(";") || line.includes("\t")) {
+        const cells = csvCells(line);
+        const first = (cells[0] || "").toLowerCase();
+        const isHeader = /^(type|kind|category|тип|название|title|name)$/.test(first) ||
+          cells.some(c => /^(title|name|название|тип|type|kind|category)$/.test(c.toLowerCase()));
+        if (isHeader) { header = cells.map(c => c.toLowerCase()); continue; }
+        if (header) {
+          const typeIndex = header.findIndex(c => /^(type|kind|category|тип)$/.test(c));
+          const titleIndex = header.findIndex(c => /^(title|name|название)$/.test(c));
+          const kind = String(typeIndex >= 0 ? cells[typeIndex] : "").toLowerCase();
+          add(titleIndex >= 0 ? cells[titleIndex] : cells[0],
+            /movie|film|фильм/.test(kind) || MOVIE_KEYS.includes(kind) ? "movies" :
+            GAME_KEYS.includes(kind) ? "games" : section);
+        } else if (GAME_KEYS.includes(first) || MOVIE_KEYS.includes(first)) {
+          add(cells.slice(1).join(", "), MOVIE_KEYS.includes(first) ? "movies" : "games");
+        } else add(cells.join(", "), section);
+      } else {
+        const plain = line.match(/^(game|games|игра|игры|movie|movies|film|films|фильм|фильмы)\s+(.+)$/i);
+        if (plain) {
+          const kind = plain[1].toLowerCase();
+          add(plain[2], /movie|film|фильм/.test(kind) ? "movies" : "games");
+        } else add(line, section);
+      }
+    }
+    return result;
+  }
+
+  function importDuplicateIndex(type, item) {
+    return DATA[type].findIndex(existing =>
+      normalizeForDedup(existing.title) === normalizeForDedup(item.title) ||
+      titleSimilarity(existing.title, item.title) >= 0.94
+    );
+  }
+
+  function applyImportedItem(type, item, mode) {
+    if (!item || !item.title) return "invalid";
+    const list = DATA[type];
+    const index = importDuplicateIndex(type, item);
+    if (index >= 0) {
+      if (mode === "update") {
+        item.id = list[index].id || item.id;
+        list[index] = item;
+        return "updated";
+      }
+      return "skipped";
+    }
+    list.push(item);
+    return "added";
+  }
+
+  async function resolveImportTitle(entry) {
+    if (entry._full) return { type: entry.type || "games", item: entry.item };
+    const title = entry.title;
+    const type = entry.type || "auto";
+    const rawgKey = $("rawgKey").value.trim();
+    const tmdbKey = $("tmdbKey").value.trim();
+
+    async function gameLookup() {
+      if (!rawgKey) return null;
+      const search = await fetch("https://api.rawg.io/api/games?key=" + encodeURIComponent(rawgKey) + "&search=" + encodeURIComponent(title) + "&page_size=1");
+      if (!search.ok) throw new Error("RAWG HTTP " + search.status);
+      const results = (await search.json()).results || [];
+      if (!results.length) return null;
+      const detail = await fetch("https://api.rawg.io/api/games/" + results[0].id + "?key=" + encodeURIComponent(rawgKey));
+      if (!detail.ok) throw new Error("RAWG details HTTP " + detail.status);
+      return { type: "games", item: buildGameItem(await detail.json()) };
+    }
+    async function movieLookup() {
+      if (!tmdbKey) return null;
+      const search = await fetch("https://api.themoviedb.org/3/search/movie?api_key=" + encodeURIComponent(tmdbKey) + "&query=" + encodeURIComponent(title) + "&language=ru-RU&page=1");
+      if (!search.ok) throw new Error("TMDB HTTP " + search.status);
+      const results = (await search.json()).results || [];
+      if (!results.length) return null;
+      const detail = await fetch("https://api.themoviedb.org/3/movie/" + results[0].id + "?api_key=" + encodeURIComponent(tmdbKey) + "&language=ru-RU");
+      if (!detail.ok) throw new Error("TMDB details HTTP " + detail.status);
+      return { type: "movies", item: buildMovieItem(await detail.json()) };
+    }
+    if (type === "games") return await gameLookup();
+    if (type === "movies") return await movieLookup();
+    return (await gameLookup()) || (await movieLookup());
+  }
+
+  async function startImport() {
+    const button = document.querySelector('button[onclick="startImport()"]');
+    const mode = $("importDupMode").value;
+    const status = $("importStatus");
+    const preview = $("importPreview");
+    if (!$("importText").value.trim()) return setStatus(status, "IMPORT_ERR // add text or choose a file", false);
+    let parsed;
+    try { parsed = parseImport($("importText").value); }
+    catch (e) { return setStatus(status, "PARSE_ERR: " + e.message, false); }
+
+    const entries = [
+      ...parsed.games.map(x => ({ ...x, type: "games" })),
+      ...parsed.movies.map(x => ({ ...x, type: "movies" })),
+      ...parsed.auto
+    ];
+    if (!entries.length) return setStatus(status, "IMPORT_ERR // no records found", false);
+
+    const counts = { added: 0, updated: 0, skipped: 0, failed: 0 };
+    const messages = [];
+    if (button) button.disabled = true;
+    preview.innerHTML = "";
+    try {
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        const label = (entry.item && entry.item.title) || entry.title || ("Record " + (i + 1));
+        setStatus(status, "PROCESSING " + (i + 1) + "/" + entries.length + " // " + label, true);
+        try {
+          const resolved = await resolveImportTitle(entry);
+          if (!resolved || !resolved.item) {
+            counts.failed++;
+            messages.push({ title: label, result: "NOT_FOUND" });
+          } else {
+            const outcome = applyImportedItem(resolved.type, resolved.item, mode);
+            counts[outcome] = (counts[outcome] || 0) + 1;
+            messages.push({ title: resolved.item.title, result: outcome.toUpperCase() });
+          }
+        } catch (e) {
+          counts.failed++;
+          messages.push({ title: label, result: "ERROR: " + e.message });
         }
-        if (Array.isArray(parsed)) {
-          return { games: parsed.map(g
+        if (i < entries.length - 1) await new Promise(resolve => setTimeout(resolve, 180));
+      }
+      renderAll();
+      preview.innerHTML = "";
+      messages.forEach(message => {
+        const row = document.createElement("div");
+        row.className = "status";
+        row.textContent = message.result + " // " + message.title;
+        preview.appendChild(row);
+      });
+      setStatus(status, "IMPORT_DONE // +" + counts.added + " added · " + counts.updated +
+        " updated · " + counts.skipped + " skipped · " + counts.failed + " failed", counts.failed === 0);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  function cleanDuplicatesInData() {
+    const removed = { games: 0, movies: 0 };
+    for (const type of ["games", "movies"]) {
+      const unique = [];
+      for (const item of DATA[type]) {
+        const duplicate = unique.some(existing =>
+          normalizeForDedup(existing.title) === normalizeForDedup(item.title) ||
+          titleSimilarity(existing.title, item.title) >= 0.94
+        );
+        if (duplicate) removed[type]++;
+        else unique.push(item);
+      }
+      DATA[type] = unique;
+    }
+    renderAll();
+    const total = removed.games + removed.movies;
+    setStatus($("saveStatus"), total ?
+      "DEDUP_DONE // removed " + total + " (" + removed.games + " games, " + removed.movies + " films)" :
+      "DEDUP_DONE // no duplicates", true);
+  }
+
+  restoreSettings();
+  renderAll();
+</script>
+</body>
+</html>
