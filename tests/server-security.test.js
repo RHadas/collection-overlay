@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { getSession, requireSameOrigin } = require("../lib/server");
+const { getSession, requireSameOrigin, requireUser, requireOwner } = require("../lib/server");
 
 function response() {
   return {
@@ -76,5 +76,75 @@ test("same-origin guard rejects missing, foreign, downgraded and port-mismatched
     assert.equal(requireSameOrigin(req, res), false);
     assert.equal(res.statusCode, 403);
     assert.equal(JSON.parse(res.body).error, "ORIGIN_NOT_ALLOWED");
+  }
+});
+
+
+function authDatabase(streamer) {
+  return {
+    from(table) {
+      assert.equal(table, "streamers");
+      return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle() { return Promise.resolve({ data: streamer, error: null }); }
+      };
+    }
+  };
+}
+
+test("requireUser allows only a registered approved streamer", async () => {
+  const previous = process.env.SESSION_SECRET;
+  const secret = "server-security-test-secret-at-least-32-characters";
+  process.env.SESSION_SECRET = secret;
+  try {
+    const req = { headers: { cookie: signedCookie({ sub: "12345", exp: Math.floor(Date.now() / 1000) + 60 }, secret) } };
+    const res = response();
+    const result = await require("../lib/server").requireUser(req, res, authDatabase({
+      twitch_user_id: "12345", access_status: "approved", account_role: "streamer"
+    }));
+    assert.equal(result.streamer.access_status, "approved");
+    assert.equal(res.statusCode, 200);
+  } finally {
+    if (previous === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = previous;
+  }
+});
+
+test("requireUser denies pending accounts without returning streamer data", async () => {
+  const previous = process.env.SESSION_SECRET;
+  const secret = "server-security-test-secret-at-least-32-characters";
+  process.env.SESSION_SECRET = secret;
+  try {
+    const req = { headers: { cookie: signedCookie({ sub: "12345", exp: Math.floor(Date.now() / 1000) + 60 }, secret) } };
+    const res = response();
+    const result = await require("../lib/server").requireUser(req, res, authDatabase({
+      twitch_user_id: "12345", access_status: "pending", account_role: "streamer"
+    }));
+    assert.equal(result, null);
+    assert.equal(res.statusCode, 403);
+    assert.equal(JSON.parse(res.body).error, "ACCESS_PENDING");
+  } finally {
+    if (previous === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = previous;
+  }
+});
+
+test("requireOwner rejects an approved non-owner account", async () => {
+  const previous = process.env.SESSION_SECRET;
+  const secret = "server-security-test-secret-at-least-32-characters";
+  process.env.SESSION_SECRET = secret;
+  try {
+    const req = { headers: { cookie: signedCookie({ sub: "12345", exp: Math.floor(Date.now() / 1000) + 60 }, secret) } };
+    const res = response();
+    const result = await require("../lib/server").requireOwner(req, res, authDatabase({
+      twitch_user_id: "12345", access_status: "approved", account_role: "streamer"
+    }));
+    assert.equal(result, null);
+    assert.equal(res.statusCode, 403);
+    assert.equal(JSON.parse(res.body).error, "OWNER_ONLY");
+  } finally {
+    if (previous === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = previous;
   }
 });
