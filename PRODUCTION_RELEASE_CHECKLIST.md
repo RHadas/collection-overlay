@@ -21,10 +21,12 @@ Status: NOT READY FOR PRODUCTION. Preview only. Do not merge PR #6 or change Twi
 - [x] Add baseline Vercel security headers and Content Security Policy.
 - [x] Add regression tests for malicious image URLs, title/metadata limits and unsafe legacy covers.
 - [x] Add production dependency audit to GitHub Actions.
+- [x] Enable GitHub Ruleset protection for `main` and `feature/multi-streamer-platform`: PR required, `validate` required, up-to-date branch required, conversation resolution required, and force pushes blocked.
+- [ ] Optionally enable branch deletion restriction for the two protected branches; it is not part of the current ruleset.
 
 ## Production blockers
 
-The owner collection migration was applied to Supabase: 12 games and 11 movies imported from `lists/461390249.json`. The two Preview test records (Hades and The Matrix) were preserved, not deleted. Current owner total in Supabase is therefore 13 games and 12 movies.
+The original owner collection contained 12 games and 11 movies. The two Preview test entries (Hades and The Matrix) were retained. The live Supabase inventory was rechecked on 25 December 2026 and currently contains **14 games and 12 movies** for the owner. The second streamer account currently has 0 games and 0 movies.
 - [x] Add a public, read-only collection API for approved Twitch channel IDs.
 - [x] Connect the Twitch Extension viewer (index.html) to that API; preserve the current empty/denied state for channels without approved access.
 - [x] Map Supabase records to the existing Extension item shape (title, cover, tags, rating, description, metadata) without losing search/detail behavior.
@@ -39,7 +41,6 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [x] Add shared Postgres-backed application rate limits for OAuth, catalog search, import, collection reads/writes, owner administration, session probes and public Extension reads; fail closed if the limiter is unavailable.
 - [x] Store only HMACed rate-limit bucket keys in a private Supabase schema; restrict function execution to service_role and add regression tests.
 - [ ] Configure Vercel Firewall/rate limits as a second perimeter layer for authentication, search, import, collection mutations and public Extension reads before public sign-ups. Application limits do not replace volumetric DDoS protection.
-- [ ] Enable GitHub branch protection for `main` and `feature/multi-streamer-platform` (PR required, `validate` check required, branch up-to-date, conversations resolved, no force-push/deletion). See `BRANCH_PROTECTION_SETUP.md`; the connected GitHub tool can read but not write repository rules.
 - [ ] Owner review of privacy/legal wording.
 
 ## Release sequence (only after approval)
