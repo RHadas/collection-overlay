@@ -13,7 +13,7 @@ module.exports = async function handler(req, res) {
   const b = req.body || {};
   if (!b.twitch_user_id || !["approve","reject","suspend","revoke"].includes(b.action)) return send(res, 400, { error: "INVALID_ACTION" });
   if (String(b.twitch_user_id) === auth.session.sub) return send(res, 400, { error: "CANNOT_CHANGE_OWNER" });
-  const status = b.action === "approve" ? "approved" : b.action === "reject" ? "rejected" : "suspended";
+  const status = b.action === "approve" ? "approved" : b.action === "reject" ? "rejected" : b.action === "revoke" ? "revoked" : "suspended";
   const { error: streamError } = await supabase.from("streamers").update({ access_status: status, updated_at: new Date().toISOString() })
     .eq("twitch_user_id", String(b.twitch_user_id));
   if (streamError) return send(res, 500, { error: "DATABASE_ERROR" });
