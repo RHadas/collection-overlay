@@ -1,9 +1,10 @@
-const { getSupabase, send, requireUser, checkRateLimit, method } = require("../lib/server");
+const { getSupabase, send, getSession, requireUser, checkRateLimit, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET"])) return;
   const supabase = getSupabase();
+  const session = getSession(req);
+  if (!(await checkRateLimit(req, res, supabase, "search", 30, 60, session && session.sub))) return;
   const auth = await requireUser(req, res, supabase); if (!auth) return;
-  if (!(await checkRateLimit(req, res, supabase, "search", 30, 60, auth.session.sub))) return;
   const type = req.query.type === "movie" ? "movie" : "game";
   const q = String(req.query.q || "").trim();
   if (q.length < 2) return send(res, 400, { error: "QUERY_TOO_SHORT" });
