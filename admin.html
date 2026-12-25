@@ -228,7 +228,40 @@
       .hud-title { font-size: 10px; letter-spacing: 0.8px; }
       .hud-sub { font-size: 8px; letter-spacing: 0.4px; }
     }
-  </style>
+  
+/* PLATFORM CONTROL // integrated owner workspace */
+.pc-panel{margin-bottom:12px;border:1px solid var(--border-mid);background:var(--bg-panel);border-radius:2px;min-width:0}
+.pc-panel>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;background:linear-gradient(180deg,#131822 0%,var(--bg-panel) 100%)}
+.pc-panel>summary::-webkit-details-marker,.pc-sub>summary::-webkit-details-marker{display:none}
+.pc-panel>summary:after,.pc-sub>summary:after{content:'＋';margin-left:auto;color:var(--text-muted);font:16px var(--font-mono)}
+.pc-panel[open]>summary:after,.pc-sub[open]>summary:after{content:'−'}
+.pc-title{min-width:0}.pc-title strong{display:block;font:600 11px var(--font-mono);letter-spacing:1px}.pc-title small{display:block;color:var(--text-secondary);font-size:11px;margin-top:3px}
+.pc-body{padding:12px 14px 14px;border-top:1px solid var(--border-dim)}
+.pc-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.pc-kpi{background:var(--bg-void);border:1px solid var(--border-dim);padding:10px;min-width:0}
+.pc-kpi span{display:block;color:var(--text-muted);font:9px var(--font-mono);letter-spacing:.6px}
+.pc-kpi strong{display:block;font:600 22px var(--font-mono);margin-top:5px}
+.pc-sub{border:1px solid var(--border-dim);margin-top:8px;background:var(--bg-row)}
+.pc-sub>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px;cursor:pointer;font:600 10px var(--font-mono);letter-spacing:.7px}
+.pc-sub-body{padding:0 10px 10px;border-top:1px solid var(--border-dim)}
+.pc-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0}
+.pc-toolbar input{flex:1 1 220px;min-width:0}
+.pc-record{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border-dim);min-width:0}
+.pc-record:first-child{border-top:0}
+.pc-record-main{flex:1;min-width:0}
+.pc-record-main strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.pc-record-main small{display:block;color:var(--text-secondary);font:9px var(--font-mono);margin-top:4px;overflow-wrap:anywhere}
+.pc-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.pc-actions button{padding:5px 7px;font-size:9px}
+.pc-pill{display:inline-flex;align-items:center;padding:3px 6px;border:1px solid var(--border-mid);font:9px var(--font-mono);color:var(--text-secondary);white-space:nowrap}
+.pc-pill.ok{border-color:#285c38;color:#56d364}.pc-pill.wait{border-color:#755a24;color:var(--accent-amber)}.pc-pill.bad{border-color:#713b40;color:#ff7b72}.pc-pill.info{border-color:#345d99;color:var(--accent-blue)}
+.pc-empty{padding:12px 0;color:var(--text-muted);font:10px var(--font-mono)}
+.pc-status{font:10px var(--font-mono);padding:8px 0;color:var(--text-secondary)}
+.pc-status.ok{color:#56d364}.pc-status.err{color:#ff7b72}
+.pc-ops{display:grid;grid-template-columns:1fr 1fr;gap:12px;color:var(--text-secondary);font-size:11px;line-height:1.5;padding-top:10px}
+@media(max-width:720px){.pc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-record{align-items:flex-start;flex-wrap:wrap}.pc-record-main{flex-basis:100%}.pc-actions{width:100%;justify-content:flex-start}.pc-ops{grid-template-columns:1fr}}
+
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -270,6 +303,45 @@
       <span id="cfgStatus" class="status"></span>
     </div>
   </div>
+
+
+<details class="pc-panel" id="platformControl" open>
+  <summary>
+    <div class="pc-title"><strong>00 // PLATFORM CONTROL · MASTER NODE</strong><small>Управление платформой, заявками и всеми подключёнными каналами — в одном кабинете</small></div>
+    <span class="pc-pill info" id="pcAuth">ПРОВЕРКА ДОСТУПА</span>
+  </summary>
+  <div class="pc-body">
+    <div class="row" style="justify-content:space-between">
+      <span class="card-code">OWNER WORKSPACE // ACCESS GOVERNANCE</span>
+      <button class="secondary sm" id="pcRefresh">Обновить</button>
+    </div>
+    <div id="pcStatus" class="pc-status">CONNECTING TO MASTER NODE...</div>
+    <div class="pc-kpis">
+      <div class="pc-kpi"><span>ВСЕГО КАНАЛОВ</span><strong id="pcTotal">—</strong></div>
+      <div class="pc-kpi"><span>АКТИВНЫЕ</span><strong id="pcActive">—</strong></div>
+      <div class="pc-kpi"><span>НОВЫЕ ЗАЯВКИ</span><strong id="pcPending">—</strong></div>
+      <div class="pc-kpi"><span>ПАУЗА / ОТЗЫВ</span><strong id="pcPaused">—</strong></div>
+    </div>
+    <details class="pc-sub" open>
+      <summary>01 // ЗАЯВКИ НА ПОДКЛЮЧЕНИЕ <span class="pc-pill wait" id="pcAppCount">0</span></summary>
+      <div class="pc-sub-body"><div id="pcApplications" class="pc-empty">ЗАГРУЗКА...</div></div>
+    </details>
+    <details class="pc-sub" open>
+      <summary>02 // ПОДКЛЮЧЁННЫЕ СТРИМЕРЫ <span class="pc-pill info" id="pcStreamerCount">0</span></summary>
+      <div class="pc-sub-body">
+        <div class="pc-toolbar"><input id="pcSearch" type="search" placeholder="Поиск по имени, Twitch login или ID..."><span class="pc-pill" id="pcFilterCount">0 / 0</span></div>
+        <div id="pcStreamers" class="pc-empty">ЗАГРУЗКА...</div>
+      </div>
+    </details>
+    <details class="pc-sub">
+      <summary>03 // СЛУЖЕБНАЯ ИНФОРМАЦИЯ И БЕЗОПАСНОСТЬ</summary>
+      <div class="pc-sub-body"><div class="pc-ops">
+        <div><b>СЕКРЕТЫ И API-КЛЮЧИ</b><br>RAWG / TMDB, Supabase service-role и Twitch OAuth secrets остаются на сервере и не отображаются в панели.</div>
+        <div><b>УПРАВЛЕНИЕ ДОСТУПОМ</b><br>Одобрение открывает доступ. Пауза временно приостанавливает его. Отзыв отключает подключение. Учётная запись владельца защищена.</div>
+      </div><div class="pc-status" id="pcOwnerIdentity">OWNER SESSION —</div></div>
+    </details>
+  </div>
+</details>
 
   <div class="grid">
     <div class="col-stack">
@@ -331,15 +403,7 @@
         <input type="file" id="importFile" accept=".txt,.csv,.json,text/plain" />
         <label>Или вставьте текст вручную</label>
         <textarea id="importText" rows="4" placeholder="game: Elden Ring&#10;movie: Дюна: Часть вторая&#10;..."></textarea>
-        <label>Режим при дубликатах</label>
-        <select id="importDupMode">
-          <option value="skip">Пропускать (оставить существующие)</option>
-          <option value="update">Обновлять (заменить данные)</option>
-        </select>
-        <div class="row" style="margin-top:12px">
-          <button class="bone" onclick="startImport()">Обработать</button>
-          <button class="secondary" onclick="cleanDuplicatesInData()">Удалить дубликаты</button>
-        </div>
+        <p class="hint">Импорт запускается автоматически после выбора файла или вставки списка. Система определяет тип и совпадения: готовые записи пропускает, неполные дополняет данными каталога.</p>
         <div id="importStatus" class="status"></div>
         <div id="importPreview" style="margin-top:10px"></div>
       </div>
@@ -750,17 +814,14 @@
   const GAME_KEYS = ["game","games","игра","игры"];
   const MOVIE_KEYS = ["movie","movies","фильм","фильмы","film","films"];
 
-  $("importFile").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      $("importText").value = text;
-      setStatus($("importStatus"), `FILE_LOADED: ${file.name} (${text.length} chars) // нажмите «Обработать»`, true);
-    } catch (err) {
-      setStatus($("importStatus"), "FILE_ERR: " + err.message, false);
-    }
+  let importRunning = false;
+  $("importFile").addEventListener("change", async e => {
+    const file=e.target.files[0];if(!file)return;
+    try{$("importText").value=await file.text();await startImport()}
+    catch(err){setStatus($("importStatus"),"FILE_ERR: "+err.message,false)}
   });
+  $("importText").addEventListener("paste",()=>setTimeout(startImport,0));
+  $("importText").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();startImport()}});
 
   function parseImport(raw) {
     raw = String(raw || "").replace(/^\uFEFF/, "").trim();
@@ -866,135 +927,130 @@
     );
   }
 
-  function applyImportedItem(type, item, mode) {
-    if (!item || !item.title) return "invalid";
-    const list = DATA[type];
-    const index = importDuplicateIndex(type, item);
-    if (index >= 0) {
-      if (mode === "update") {
-        item.id = list[index].id || item.id;
-        list[index] = item;
-        return "updated";
-      }
-      return "skipped";
+  function applyImportedItem(type,item){
+    if(!item||!item.title)return "invalid";
+    const list=DATA[type],index=importDuplicateIndex(type,item);
+    if(index>=0){
+      const existing=list[index],enriched=!!(existing.cover&&existing.sub&&existing.tags&&existing.tags.length);
+      if(enriched)return "skipped";
+      const merged={...item,...existing,id:existing.id||item.id,title:existing.title||item.title};
+      ["sub","tags","score","meta","desc","rating","cover","appid"].forEach(key=>{
+        const empty=merged[key]==null||merged[key]===""||(Array.isArray(merged[key])&&!merged[key].length);
+        if(empty&&item[key]!=null)merged[key]=item[key];
+      });
+      list[index]=merged;return "updated";
     }
-    list.push(item);
-    return "added";
+    list.push(item);return "added";
   }
 
   async function resolveImportTitle(entry) {
-    if (entry._full) return { type: entry.type || "games", item: entry.item };
-    const title = entry.title;
-    const type = entry.type || "auto";
-    const rawgKey = $("rawgKey").value.trim();
-    const tmdbKey = $("tmdbKey").value.trim();
-
-    async function gameLookup() {
-      if (!rawgKey) return null;
-      const search = await fetch("https://api.rawg.io/api/games?key=" + encodeURIComponent(rawgKey) + "&search=" + encodeURIComponent(title) + "&page_size=1");
-      if (!search.ok) throw new Error("RAWG HTTP " + search.status);
-      const results = (await search.json()).results || [];
-      if (!results.length) return null;
-      const detail = await fetch("https://api.rawg.io/api/games/" + results[0].id + "?key=" + encodeURIComponent(rawgKey));
-      if (!detail.ok) throw new Error("RAWG details HTTP " + detail.status);
-      return { type: "games", item: buildGameItem(await detail.json()) };
+    if(entry._full)return{type:entry.type||"games",item:entry.item};
+    const title=entry.title,type=entry.type||"auto",rawgKey=$("rawgKey").value.trim(),tmdbKey=$("tmdbKey").value.trim();
+    async function gameLookup(){
+      if(!rawgKey)throw new Error("RAWG_KEY_NOT_CONFIGURED");
+      const r=await fetch("https://api.rawg.io/api/games?key="+encodeURIComponent(rawgKey)+"&search="+encodeURIComponent(title)+"&page_size=5");
+      if(!r.ok)throw new Error("RAWG HTTP "+r.status);
+      const rows=(await r.json()).results||[];if(!rows.length)return null;
+      rows.sort((a,b)=>titleSimilarity(title,b.name)-titleSimilarity(title,a.name));
+      const d=await fetch("https://api.rawg.io/api/games/"+rows[0].id+"?key="+encodeURIComponent(rawgKey));
+      if(!d.ok)throw new Error("RAWG details HTTP "+d.status);
+      const item=buildGameItem(await d.json());return{type:"games",item,score:titleSimilarity(title,item.title)};
     }
-    async function movieLookup() {
-      if (!tmdbKey) return null;
-      const search = await fetch("https://api.themoviedb.org/3/search/movie?api_key=" + encodeURIComponent(tmdbKey) + "&query=" + encodeURIComponent(title) + "&language=ru-RU&page=1");
-      if (!search.ok) throw new Error("TMDB HTTP " + search.status);
-      const results = (await search.json()).results || [];
-      if (!results.length) return null;
-      const detail = await fetch("https://api.themoviedb.org/3/movie/" + results[0].id + "?api_key=" + encodeURIComponent(tmdbKey) + "&language=ru-RU");
-      if (!detail.ok) throw new Error("TMDB details HTTP " + detail.status);
-      return { type: "movies", item: buildMovieItem(await detail.json()) };
+    async function movieLookup(){
+      if(!tmdbKey)throw new Error("TMDB_KEY_NOT_CONFIGURED");
+      const r=await fetch("https://api.themoviedb.org/3/search/movie?api_key="+encodeURIComponent(tmdbKey)+"&query="+encodeURIComponent(title)+"&language=ru-RU&page=1");
+      if(!r.ok)throw new Error("TMDB HTTP "+r.status);
+      const rows=(await r.json()).results||[];if(!rows.length)return null;
+      rows.sort((a,b)=>titleSimilarity(title,b.title)-titleSimilarity(title,a.title));
+      const d=await fetch("https://api.themoviedb.org/3/movie/"+rows[0].id+"?api_key="+encodeURIComponent(tmdbKey)+"&language=ru-RU");
+      if(!d.ok)throw new Error("TMDB details HTTP "+d.status);
+      const item=buildMovieItem(await d.json());return{type:"movies",item,score:titleSimilarity(title,item.title)};
     }
-    if (type === "games") return await gameLookup();
-    if (type === "movies") return await movieLookup();
-    return (await gameLookup()) || (await movieLookup());
+    if(type==="games")return gameLookup();if(type==="movies")return movieLookup();
+    if(!rawgKey||!tmdbKey)throw new Error("RAWG_AND_TMDB_KEYS_REQUIRED_FOR_AUTO_TYPE");
+    const outcomes=await Promise.allSettled([gameLookup(),movieLookup()]);
+    const candidates=outcomes.filter(x=>x.status==="fulfilled"&&x.value).map(x=>x.value).sort((a,b)=>b.score-a.score);
+    if(!candidates.length){const failure=outcomes.find(x=>x.status==="rejected");if(failure)throw failure.reason;throw new Error("NOT_FOUND_IN_RAWG_OR_TMDB")}
+    if(candidates[0].score<0.72||(candidates[1]&&candidates[0].score-candidates[1].score<0.08))throw new Error("TYPE_OR_TITLE_AMBIGUOUS // add game: or movie: prefix");
+    return candidates[0];
   }
 
-  async function startImport() {
-    const button = document.querySelector('button[onclick="startImport()"]');
-    const mode = $("importDupMode").value;
-    const status = $("importStatus");
-    const preview = $("importPreview");
-    if (!$("importText").value.trim()) return setStatus(status, "IMPORT_ERR // add text or choose a file", false);
-    let parsed;
-    try { parsed = parseImport($("importText").value); }
-    catch (e) { return setStatus(status, "PARSE_ERR: " + e.message, false); }
-
-    const entries = [
-      ...parsed.games.map(x => ({ ...x, type: "games" })),
-      ...parsed.movies.map(x => ({ ...x, type: "movies" })),
-      ...parsed.auto
-    ];
-    if (!entries.length) return setStatus(status, "IMPORT_ERR // no records found", false);
-
-    const counts = { added: 0, updated: 0, skipped: 0, failed: 0 };
-    const messages = [];
-    if (button) button.disabled = true;
-    preview.innerHTML = "";
-    try {
-      for (let i = 0; i < entries.length; i++) {
-        const entry = entries[i];
-        const label = (entry.item && entry.item.title) || entry.title || ("Record " + (i + 1));
-        setStatus(status, "PROCESSING " + (i + 1) + "/" + entries.length + " // " + label, true);
-        try {
-          const resolved = await resolveImportTitle(entry);
-          if (!resolved || !resolved.item) {
-            counts.failed++;
-            messages.push({ title: label, result: "NOT_FOUND" });
-          } else {
-            const outcome = applyImportedItem(resolved.type, resolved.item, mode);
-            counts[outcome] = (counts[outcome] || 0) + 1;
-            messages.push({ title: resolved.item.title, result: outcome.toUpperCase() });
-          }
-        } catch (e) {
-          counts.failed++;
-          messages.push({ title: label, result: "ERROR: " + e.message });
-        }
-        if (i < entries.length - 1) await new Promise(resolve => setTimeout(resolve, 180));
+  async function startImport(){
+    if(importRunning)return;const status=$("importStatus"),preview=$("importPreview"),raw=$("importText").value.trim();if(!raw)return;
+    importRunning=true;preview.innerHTML="";
+    try{
+      let parsed;try{parsed=parseImport(raw)}catch(e){setStatus(status,"PARSE_ERR: "+e.message,false);return}
+      const entries=[...parsed.games.map(x=>({...x,type:"games"})),...parsed.movies.map(x=>({...x,type:"movies"})),...parsed.auto];
+      if(!entries.length){setStatus(status,"IMPORT_ERR // no records found",false);return}
+      const counts={added:0,updated:0,skipped:0,failed:0},messages=[];
+      for(let i=0;i<entries.length;i++){
+        const entry=entries[i],label=(entry.item&&entry.item.title)||entry.title||("Record "+(i+1));
+        setStatus(status,"PROCESSING "+(i+1)+"/"+entries.length+" // "+label,true);
+        try{const resolved=await resolveImportTitle(entry);if(!resolved||!resolved.item){counts.failed++;messages.push({title:label,result:"NOT_FOUND"})}
+          else{const outcome=applyImportedItem(resolved.type,resolved.item);counts[outcome]=(counts[outcome]||0)+1;messages.push({title:resolved.item.title,result:outcome.toUpperCase()})}
+        }catch(e){counts.failed++;messages.push({title:label,result:"ERROR: "+e.message})}
+        if(i<entries.length-1)await new Promise(resolve=>setTimeout(resolve,180));
       }
-      renderAll();
-      preview.innerHTML = "";
-      messages.forEach(message => {
-        const row = document.createElement("div");
-        row.className = "status";
-        row.textContent = message.result + " // " + message.title;
-        preview.appendChild(row);
-      });
-      setStatus(status, "IMPORT_DONE // +" + counts.added + " added · " + counts.updated +
-        " updated · " + counts.skipped + " skipped · " + counts.failed + " failed", counts.failed === 0);
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }
-
-  function cleanDuplicatesInData() {
-    const removed = { games: 0, movies: 0 };
-    for (const type of ["games", "movies"]) {
-      const unique = [];
-      for (const item of DATA[type]) {
-        const duplicate = unique.some(existing =>
-          normalizeForDedup(existing.title) === normalizeForDedup(item.title) ||
-          titleSimilarity(existing.title, item.title) >= 0.94
-        );
-        if (duplicate) removed[type]++;
-        else unique.push(item);
-      }
-      DATA[type] = unique;
-    }
-    renderAll();
-    const total = removed.games + removed.movies;
-    setStatus($("saveStatus"), total ?
-      "DEDUP_DONE // removed " + total + " (" + removed.games + " games, " + removed.movies + " films)" :
-      "DEDUP_DONE // no duplicates", true);
+      renderAll();messages.forEach(m=>{const row=document.createElement("div");row.className="status";row.textContent=m.result+" // "+m.title;preview.appendChild(row)});
+      setStatus(status,"IMPORT_DONE // +"+counts.added+" added · "+counts.updated+" updated · "+counts.skipped+" skipped · "+counts.failed+" failed",counts.failed===0);
+    }finally{importRunning=false}
   }
 
   restoreSettings();
   renderAll();
+
+  // PLATFORM CONTROL // integrated owner workspace
+  (function(){
+    const el=id=>document.getElementById(id);
+    let snapshot={applications:[],streamers:[]};
+    const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const label=s=>({approved:"Активен",pending:"Ожидает",suspended:"На паузе",paused:"На паузе",revoked:"Отозван",rejected:"Отклонён"})[s]||s||"—";
+    const cls=s=>s==="approved"?"ok":s==="pending"?"wait":["revoked","rejected"].includes(s)?"bad":"info";
+    function status(message,kind){el("pcStatus").textContent=message;el("pcStatus").className="pc-status"+(kind?" "+kind:"")}
+    async function request(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json"},...opts});let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw new Error(j.error||"REQUEST_FAILED");return j}
+    function record(x,kind){
+      const id=esc(x.twitch_user_id),name=esc(x.display_name||x.twitch_login||"Без имени"),login=esc(x.twitch_login||"—"),state=x.access_status||x.status,owner=x.account_role==="owner";
+      let actions="";
+      if(kind==="application") actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">Одобрить</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="reject">Отклонить</button></div>';
+      else if(!owner){
+        if(state==="approved")actions='<div class="pc-actions"><button class="secondary sm" data-pc-id="'+id+'" data-pc-action="suspend">Пауза</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="revoke">Отозвать</button></div>';
+        else if(state==="suspended"||state==="paused")actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">Возобновить</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="revoke">Отозвать</button></div>';
+        else if(state==="revoked"||state==="rejected")actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">Разрешить доступ</button></div>';
+      }
+      return '<div class="pc-record"><div class="pc-record-main"><strong>'+name+(owner?' <span class="pc-pill info">OWNER</span>':'')+'</strong><small>@'+login+' · TWITCH ID '+id+'</small></div><span class="pc-pill '+cls(state)+'">'+esc(label(state))+'</span>'+actions+'</div>';
+    }
+    function render(){
+      const apps=snapshot.applications||[],users=snapshot.streamers||[],pending=apps.filter(x=>x.status==="pending");
+      el("pcTotal").textContent=users.length;el("pcActive").textContent=users.filter(x=>x.access_status==="approved").length;
+      el("pcPending").textContent=pending.length;el("pcPaused").textContent=users.filter(x=>["suspended","paused","revoked","rejected"].includes(x.access_status)).length;
+      el("pcAppCount").textContent=pending.length;el("pcStreamerCount").textContent=users.length;
+      el("pcApplications").innerHTML=pending.length?pending.map(x=>record(x,"application")).join(""):'<div class="pc-empty">NO_PENDING_APPLICATIONS // Новых заявок нет</div>';
+      const owner=users.find(x=>x.account_role==="owner");el("pcOwnerIdentity").textContent="OWNER SESSION // "+(owner?esc(owner.twitch_user_id):"VERIFIED");
+      renderStreamers();
+    }
+    function renderStreamers(){
+      const q=el("pcSearch").value.trim().toLowerCase(),all=snapshot.streamers||[];
+      const rows=all.filter(x=>[x.display_name,x.twitch_login,x.twitch_user_id,x.access_status].some(v=>String(v||"").toLowerCase().includes(q)));
+      el("pcFilterCount").textContent=rows.length+" / "+all.length;
+      el("pcStreamers").innerHTML=rows.length?rows.map(x=>record(x,"streamer")).join(""):'<div class="pc-empty">Совпадений нет</div>';
+    }
+    async function load(){
+      el("pcRefresh").disabled=true;status("SYNC // ЗАГРУЖАЕМ ДАННЫЕ МАСТЕР-ПАНЕЛИ...");
+      try{const d=await request("/api/admin");snapshot={applications:d.applications||[],streamers:d.streamers||[]};el("pcAuth").textContent="OWNER AUTHENTICATED";el("pcAuth").className="pc-pill ok";status("CONNECTED // Данные платформы успешно обновлены.","ok");render()}
+      catch(e){el("pcAuth").textContent="ACCESS ERROR";el("pcAuth").className="pc-pill bad";status("ACCESS_ERROR // "+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?" · войди через Twitch как владелец через Creator Console":""),"err")}
+      finally{el("pcRefresh").disabled=false}
+    }
+    async function act(id,action){
+      const destructive=["reject","revoke"].includes(action),name=({approve:"одобрить подключение",reject:"отклонить заявку",suspend:"приостановить доступ",revoke:"отозвать доступ"})[action]||action;
+      if(destructive&&!confirm("Подтверди действие: "+name+"?"))return;
+      try{status("ACTION // "+name.toUpperCase()+"...");await request("/api/admin",{method:"POST",body:JSON.stringify({twitch_user_id:id,action})});status("SUCCESS // "+name,"ok");await load()}
+      catch(e){status("ACTION_FAILED // "+e.message,"err")}
+    }
+    el("pcRefresh").addEventListener("click",load);el("pcSearch").addEventListener("input",renderStreamers);
+    el("platformControl").addEventListener("click",e=>{const b=e.target.closest("button[data-pc-action]");if(b)act(b.dataset.pcId,b.dataset.pcAction)});
+    load();
+  })();
+
 </script>
-<a href="/platform-admin.html" style="position:fixed;right:14px;bottom:14px;z-index:9999;padding:9px 12px;background:#151a23;border:1px solid #4f8ff7;color:#4f8ff7;text-decoration:none;font:600 10px IBM Plex Mono,monospace;letter-spacing:.6px">PLATFORM CONTROL // ЗАЯВКИ</a>
 </body>
 </html>
