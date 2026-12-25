@@ -21,7 +21,8 @@ The owner collection migration was applied to Supabase: 12 games and 11 movies i
 - [x] Map Supabase records to the existing Extension item shape (title, cover, tags, rating, description, metadata) without losing search/detail behavior.
 - [x] Migrate the current owner collection from lists/461390249.json (12 games and 11 films) into Supabase, preserving all existing metadata.
 - [x] Reconcile the two Preview test records: retained Hades and The Matrix as owner collection entries; both are included in the verified Supabase totals.
-- [ ] Complete one real second-account OAuth/approval lifecycle on Preview. Automated tests already cover approval gating and channel-scoped reads; a real second Twitch login is still required to validate the external OAuth and owner-review flow.
+- [x] Complete one real second-account Twitch OAuth + owner approval lifecycle on Preview (LEV_BRITVAAA, Twitch ID 261668726; owner approved; pending application cleared).
+- [ ] Complete the second-account CRUD smoke test: add/edit/delete a game and film, verify persistence after refresh, TXT import and duplicate handling, suspend/revoke access, and confirm overlay visibility. This requires the second streamer to return.
 - [ ] Verify Production Vercel environment variables without exposing secrets. Use a unique random SESSION_SECRET of at least 32 characters.
 - [ ] Set Production TWITCH_REDIRECT_URI to https://collection-overlay.vercel.app/api/auth-callback and register that exact callback in Twitch Developer Console. Keep the Preview callback separately registered.
 - [ ] Verify RAWG/TMDB and Supabase secrets exist in Vercel Production scope, not only Preview.
