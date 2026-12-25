@@ -37,10 +37,10 @@ async function searchCatalog(){
  }catch(e){$("catalogResults").textContent=e.message}
 }
 
-window.editItem=id=>{const x=allItems.find(y=>y.id===id);if(!x)return;$("editId").value=x.id;$("title").value=x.title;$("type").value=x.item_type;$("cover").value=x.cover_url||"";window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
+window.editItem=id=>{const x=allItems.find(y=>y.id===id);if(!x)return;setActiveType(x.item_type);$("editId").value=x.id;$("title").value=x.title;$("type").value=x.item_type;$("cover").value=x.cover_url||"";window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
 window.deleteItem=async id=>{if(!confirm("Удалить запись?"))return;try{await api("/api/collection?id="+encodeURIComponent(id),{method:"DELETE"});await loadItems()}catch(e){status("itemStatus",e.message,"err")}};
 window.logout=async()=>{await api("/api/logout",{method:"POST"});location.href="/streamers.html"};
-$("loginBtn").onclick=()=>location.href="/api/auth-twitch";$("gamesTab").onclick=()=>{activeType="game";render()};$("moviesTab").onclick=()=>{activeType="movie";render()};
+function setActiveType(type){activeType=type==="movie"?"movie":"game";$("type").value=activeType;render()}\n$("loginBtn").onclick=()=>location.href="/api/auth-twitch";$("gamesTab").onclick=()=>setActiveType("game");$("moviesTab").onclick=()=>setActiveType("movie");$("type").onchange=()=>setActiveType($("type").value);
 $("catalogSearch").onclick=searchCatalog;$("catalogQuery").onkeydown=e=>{if(e.key==="Enter")searchCatalog()};
 $("clearForm").onclick=()=>{$("editId").value="";$("title").value="";$("cover").value=""};
 $("saveItem").onclick=async()=>{const id=$("editId").value;const b={title:$("title").value,item_type:$("type").value,cover_url:$("cover").value||null};try{if(id)await api("/api/collection",{method:"PUT",body:JSON.stringify({...b,id})});else await api("/api/collection",{method:"POST",body:JSON.stringify(b)});$("clearForm").click();status("itemStatus","SAVED // запись сохранена","ok");await loadItems()}catch(e){status("itemStatus",e.message,"err")}};
