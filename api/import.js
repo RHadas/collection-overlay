@@ -16,7 +16,19 @@ async function resolveLine(line, type) {
   return x ? { title: x.title, item_type: "movie", external_source: "tmdb", external_id: String(x.id), cover_url: x.poster_path ? "https://image.tmdb.org/t/p/w500" + x.poster_path : null, metadata: { release_date: x.release_date, overview: x.overview } } : { title: line, item_type: "movie", external_source: "manual" };
 }
 
-function findExistingItem(supabase, ownerId, item) {
+async function findExistingItem(supabase, ownerId, item) {
+  const base = () => supabase.from("collection_items").select("id")
+    .eq("twitch_user_id", ownerId).eq("item_type", item.item_type);
+
+  if (item.external_id != null) {
+    const byIdentity = await base().eq("external_source", item.external_source)
+      .eq("external_id", item.external_id).maybeSingle();
+    if (byIdentity.error || byIdentity.data) return byIdentity;
+  }
+
+  // The current database also enforces one normalized title per streamer/type.
+  // Escape LIKE metacharacters so titles containing '%' or '_' are literal.
+  const literalTitle = item.title.replace(/[\\%_]/g, "\\function findExistingItem(supabase, ownerId, item) {
   let query = supabase.from("collection_items").select("id")
     .eq("twitch_user_id", ownerId).eq("item_type", item.item_type);
   if (item.external_id != null) {
@@ -27,6 +39,8 @@ function findExistingItem(supabase, ownerId, item) {
     query = query.ilike("title", literalTitle);
   }
   return query.maybeSingle();
+}");
+  return base().ilike("title", literalTitle).maybeSingle();
 }
 
 async function updateExistingItem(supabase, ownerId, id, item) {
