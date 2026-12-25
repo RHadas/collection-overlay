@@ -43,3 +43,12 @@ test("maps new RAWG records without legacy metadata", () => {
   assert.equal(item.score, "4.4");
   assert.equal(item.rating, "Оценка: 4.4");
 });
+
+test("does not pass through unsafe legacy image URLs", () => {
+  const item = toOverlayItem({
+    id: "legacy-unsafe", item_type: "game", title: "Unsafe",
+    cover_url: null,
+    metadata: { legacy: { cover: "javascript:alert(1)", title: "Unsafe" } }
+  });
+  assert.equal(item.cover, null);
+});
