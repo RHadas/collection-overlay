@@ -2,76 +2,470 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Админ-панель — Arcann Collection</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Streamer Collection // Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #10121b; --card: #181b28; --card2: #202436; --border: #2d334a;
-      --text: #f3f1ea; --muted: #9c9990; --bone: #ede3cc; --accent: #2d5cff; --danger: #e5484d; --ok: #2ecc9e;
+      --bg-void: #0A0C10;
+      --bg-panel: #10141B;
+      --bg-surface: #151A23;
+      --bg-row: #12161E;
+      --bg-row-hover: #1A212D;
+
+      --border-dim: #222936;
+      --border-mid: #303A4B;
+
+      --text-primary: #E6EDF3;
+      --text-secondary: #8B949E;
+      --text-muted: #596373;
+
+      --accent-blue: #4F8FF7;
+      --accent-blue-soft: rgba(79, 143, 247, 0.14);
+      --accent-amber: #D29922;
+      --accent-amber-soft: rgba(210, 153, 34, 0.14);
+      --accent-green: #2EA043;
+      --accent-red: #F85149;
+      --accent-red-soft: rgba(248, 81, 73, 0.14);
+
+      --font-sans: 'IBM Plex Sans', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; padding: 22px; line-height: 1.4; }
-    .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-    h1 { font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
-    h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; color: var(--bone); margin-bottom: 10px; letter-spacing: .5px; }
-    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
-    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    input, select, textarea {
-      width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
-      color: var(--text); font-family: 'Inter', sans-serif; font-size: 13.5px; padding: 9px 10px; outline: none;
+
+    body {
+      background: #0E1116;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.4;
+      padding: 18px;
+      -webkit-font-smoothing: antialiased;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--bone); }
-    label { display: block; font-size: 11.5px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
-    button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 9px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: .15s; }
-    button:hover { filter: brightness(1.1); }
-    button.secondary { background: #2b3147; border: 1px solid var(--border); }
-    button.bone { background: var(--bone); color: #12141f; }
-    button.danger { background: var(--danger); }
-    button.sm { padding: 5px 9px; font-size: 12px; }
-    .search-result { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-top: 6px; background: var(--card2); }
-    .search-result:hover { border-color: var(--bone); }
-    .search-result img { width: 64px; height: 40px; object-fit: cover; border-radius: 5px; background: #000; flex-shrink: 0; }
+
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* HUD-шапка */
+    .hud-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #131822 0%, var(--bg-panel) 100%);
+      border: 1px solid var(--border-mid);
+      border-radius: 2px;
+    }
+    .hud-skull { width: 20px; height: 23px; flex-shrink: 0; opacity: 0.9; }
+    .hud-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+    .hud-title {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .hud-sub {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.9px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .hud-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.8px;
+      padding: 3px 7px;
+      border-radius: 2px;
+      border: 1px solid var(--border-dim);
+      color: var(--text-secondary);
+      background: var(--bg-void);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Карточки */
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-mid);
+      border-radius: 2px;
+      padding: 12px 14px 14px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 11px;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .card-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+    .card-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.8px;
+      color: var(--accent-blue);
+      padding: 2px 6px;
+      border: 1px solid rgba(79, 143, 247, 0.4);
+      background: var(--accent-blue-soft);
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.1px;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+
+    .row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .col-stack { display: flex; flex-direction: column; gap: 12px; }
+
+    /* Поля ввода */
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg-void);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent-blue);
+      background: #0D1016;
+    }
+    textarea { resize: vertical; min-height: 64px; }
+    input[type="file"] { padding: 6px; font-size: 11px; }
+
+    label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      margin: 9px 0 4px;
+      font-weight: 500;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    /* Кнопки */
+    button {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+      border: 1px solid var(--accent-blue);
+      border-radius: 2px;
+      padding: 8px 13px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--accent-blue); color: var(--bg-void); }
+    button.secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-mid);
+    }
+    button.secondary:hover { border-color: var(--accent-blue); background: var(--bg-row-hover); }
+    button.bone {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid rgba(210, 153, 34, 0.5);
+    }
+    button.bone:hover { background: var(--accent-amber); color: var(--bg-void); }
+    button.danger {
+      background: var(--accent-red-soft);
+      color: var(--accent-red);
+      border: 1px solid rgba(248, 81, 73, 0.5);
+    }
+    button.danger:hover { background: var(--accent-red); color: var(--bg-void); }
+    button.sm { padding: 4px 8px; font-size: 10px; }
+
+    /* Вкладки */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: var(--bg-void);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      margin-bottom: 12px;
+    }
+    .tabs button {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 10px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .tabs button + button { border-left: 1px solid var(--border-dim); }
+    .tabs button:hover { background: var(--bg-surface); color: var(--text-primary); }
+    .tabs button.active {
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      border-bottom-color: var(--accent-blue);
+    }
+
+    /* Результаты поиска */
+    .search-result {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 7px 8px;
+      border-radius: 2px;
+      cursor: pointer;
+      border: 1px solid var(--border-dim);
+      margin-top: 5px;
+      background: var(--bg-row);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .search-result:hover { border-color: var(--accent-blue); background: var(--bg-row-hover); }
+    .search-result img {
+      width: 64px; height: 38px; object-fit: cover;
+      border-radius: 1px; background: var(--bg-void);
+      border: 1px solid var(--border-mid);
+      flex-shrink: 0;
+    }
     .search-result .info { min-width: 0; }
-    .search-result .info strong { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .search-result .info small { color: var(--muted); font-size: 11.5px; }
-    .list-items { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow-y: auto; margin-top: 10px; }
-    .list-item { display: flex; gap: 10px; align-items: center; background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
-    .list-item img { width: 62px; height: 36px; object-fit: cover; border-radius: 5px; background: #000; }
-    .list-item .meta { flex: 1; min-width: 0; }
-    .list-item .meta strong { font-size: 13.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .list-item .meta span { font-size: 11.5px; color: var(--muted); }
-    .preview-hero { width: 100%; height: 145px; border-radius: 8px; overflow: hidden; background: #0b0c12; border: 1px solid var(--border); margin-bottom: 10px; display: flex; align-items: center; justify-content: center; }
+    .search-result .info strong {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .search-result .info small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Превью обложки в форме */
+    .preview-hero {
+      width: 100%; height: 148px;
+      border-radius: 2px;
+      overflow: hidden;
+      background: var(--bg-void);
+      border: 1px solid var(--border-mid);
+      margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
     .preview-hero img { width: 100%; height: 100%; object-fit: cover; }
-    .pill { font-size: 11.5px; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
-    .status { font-size: 13px; margin-top: 8px; }
-    .status.ok { color: var(--ok); }
-    .status.err { color: #ff878b; }
-    pre { background: #0a0c12; padding: 10px; border-radius: 8px; font-size: 12px; overflow: auto; max-height: 180px; border: 1px solid var(--border); color: #b9d5ff; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
-    .tabs button { flex: 1; background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
-    .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Список элементов */
+    .list-items {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 520px;
+      overflow-y: auto;
+      margin-top: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-mid) transparent;
+    }
+    .list-items::-webkit-scrollbar { width: 5px; }
+    .list-items::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 1px; }
+
+    .list-item {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      background: var(--bg-row);
+      border: 1px solid var(--border-dim);
+      border-radius: 2px;
+      padding: 5px 8px;
+    }
+    .list-item:hover { border-color: var(--border-mid); }
+    .list-item img {
+      width: 58px; height: 34px;
+      object-fit: cover;
+      border-radius: 1px;
+      background: var(--bg-void);
+      border: 1px solid var(--border-mid);
+      flex-shrink: 0;
+    }
+    .list-item .meta { flex: 1; min-width: 0; }
+    .list-item .meta strong {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      display: block;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .list-item .meta span {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    /* Статусы */
+    .status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+    .status.ok { color: #56d364; }
+    .status.err { color: #ff7b72; }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      padding: 3px 7px;
+      border-radius: 2px;
+      border: 1px solid var(--border-dim);
+      color: var(--text-secondary);
+      background: var(--bg-void);
+    }
+
+    /* JSON-предпросмотр */
+    pre {
+      background: var(--bg-void);
+      padding: 10px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.45;
+      overflow: auto;
+      max-height: 180px;
+      border: 1px solid var(--border-dim);
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* Превью импорта */
+    .preview-row {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 0;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+    .preview-row .badge {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      margin-left: 6px;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+    .preview-row .badge.new {
+      background: rgba(46, 160, 67, 0.14);
+      color: #56d364;
+      border: 1px solid rgba(46, 160, 67, 0.35);
+    }
+    .preview-row .badge.dup {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid rgba(210, 153, 34, 0.4);
+    }
+    .preview-row .badge.err {
+      background: var(--accent-red-soft);
+      color: var(--accent-red);
+      border: 1px solid rgba(248, 81, 73, 0.4);
+    }
+
+    .hint {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+    .hint code {
+      font-family: var(--font-mono);
+      background: var(--bg-void);
+      padding: 1px 5px;
+      border-radius: 2px;
+      font-size: 11px;
+      color: var(--accent-blue);
+      border: 1px solid var(--border-dim);
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 10px; }
+      .card { padding: 10px 10px 12px; }
+      button { padding: 10px 12px; font-size: 11px; }
+      input, select, textarea { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="row" style="justify-content:space-between">
-    <h1>Админ-панель · Arcann Collection</h1>
-    <span class="pill">Ключи и токен хранятся только в вашем браузере (localStorage)</span>
+  <div class="hud-head">
+    <svg class="hud-skull" viewBox="0 0 120 140" aria-hidden="true">
+      <path d="M60 8 C56 8 53 10 51 12 C47 12 43 13 42 16 C42 18 45 19 48 19 C46 22 40 22 36 21 C33 20 32 22 33 26 C34 29 38 31 42 31 C38 32 30 29 25 29 C21 29 20 32 22 36 C24 40 17 42 14 47 C12 50 12 54 15 57 C18 61 20 65 24 69 C28 74 31 80 34 86 C36 91 38 96 39 101 C38 108 37 116 40 123 C42 126 45 123 45 117 C46 111 47 105 48 99 C49 104 50 108 52 109 C53 109 54 107 55 105 C56 108 57 110 59 110 C61 110 62 108 63 105 C64 107 65 109 66 109 C68 108 69 104 70 99 C71 105 72 111 73 117 C73 123 76 126 78 123 C81 116 80 108 79 101 C80 96 82 91 84 86 C87 80 90 74 94 69 C98 65 100 61 103 57 C106 54 106 50 104 47 C101 42 94 40 96 36 C98 32 97 29 93 29 C88 29 80 32 76 31 C80 31 84 29 85 26 C86 22 85 20 82 21 C78 22 72 22 70 19 C73 19 76 18 76 16 C75 13 71 12 67 12 C65 10 64 8 60 8 Z" fill="none" stroke="#E6EDF3" stroke-width="3.2" stroke-linejoin="round"/>
+      <ellipse cx="42" cy="57" rx="7.5" ry="11" fill="#0A0C10" stroke="#E6EDF3" stroke-width="1.5"/>
+      <ellipse cx="82" cy="57" rx="7.5" ry="11" fill="#0A0C10" stroke="#E6EDF3" stroke-width="1.5"/>
+      <ellipse cx="60" cy="67" rx="9" ry="16" fill="#0A0C10" stroke="#E6EDF3" stroke-width="1.5"/>
+    </svg>
+    <div class="hud-text">
+      <div class="hud-title">STREAMER COLLECTION // ADMIN</div>
+      <div class="hud-sub">ONTOLOGY // MEDIA LEDGER // NODE CONTROL</div>
+    </div>
+    <span class="hud-pill">SECURE LOCAL STORAGE</span>
   </div>
 
   <div class="card">
-    <h2>1. Настройки API и GitHub</h2>
+    <div class="card-head">
+      <span class="card-code">01 // AUTH & ENDPOINT</span>
+      <span class="card-tag">KEYS</span>
+    </div>
     <div class="grid" style="grid-template-columns:repeat(3,1fr)">
-      <div><label>RAWG API Key (игры)</label><input id="rawgKey" placeholder="Ключ с rawg.io/apidocs" /></div>
-      <div><label>TMDB API Key (фильмы)</label><input id="tmdbKey" placeholder="Ключ с themoviedb.org" /></div>
+      <div><label>RAWG API Key // games</label><input id="rawgKey" placeholder="rawg.io/apidocs" /></div>
+      <div><label>TMDB API Key // films</label><input id="tmdbKey" placeholder="themoviedb.org" /></div>
       <div><label>GitHub Fine-grained PAT</label><input id="ghToken" type="password" placeholder="github_pat_..." /></div>
-      <div><label>Владелец / репозиторий</label><input id="ghRepo" value="RHadas/collection-overlay" /></div>
-      <div><label>Ветка</label><input id="ghBranch" value="main" /></div>
-      <div><label>Файл списка</label><input id="targetFile" value="data.json" /></div>
+      <div><label>Owner / repository</label><input id="ghRepo" value="RHadas/collection-overlay" /></div>
+      <div><label>Branch</label><input id="ghBranch" value="main" /></div>
+      <div><label>Target file</label><input id="targetFile" value="data.json" /></div>
     </div>
     <div class="row" style="margin-top:12px">
       <button class="bone" onclick="saveSettings()">Сохранить настройки</button>
@@ -81,13 +475,17 @@
   </div>
 
   <div class="grid">
-    <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="col-stack">
       <div class="card">
+        <div class="card-head">
+          <span class="card-code">02 // QUERY ENGINE</span>
+          <span class="card-tag">API</span>
+        </div>
         <div class="tabs">
           <button id="tabGames" class="active" onclick="switchType('games')">Игры (RAWG)</button>
           <button id="tabMovies" onclick="switchType('movies')">Фильмы (TMDB)</button>
         </div>
-        <label id="searchLabel">Поиск игры</label>
+        <label id="searchLabel">QUERY // game title</label>
         <div class="row">
           <input id="searchInput" placeholder="Например: GTA 6 или Elden Ring" style="flex:1" onkeydown="if(event.key==='Enter') doSearch()" />
           <button onclick="doSearch()">Найти</button>
@@ -97,32 +495,66 @@
       </div>
 
       <div class="card">
-        <h2>2. Карточка элемента</h2>
-        <div class="preview-hero" id="formPreview">Выберите результат поиска</div>
-        <label>Название (title)</label><input id="fTitle" />
-        <div class="row">
-          <div style="flex:1"><label>Подзаголовок (sub)</label><input id="fSub" /></div>
-          <div style="width:90px"><label>Балл (score)</label><input id="fScore" /></div>
+        <div class="card-head">
+          <span class="card-code">03 // RECORD BUILDER</span>
+          <span class="card-tag">EDIT</span>
         </div>
-        <label>Мета (meta)</label><input id="fMeta" />
-        <label>Описание (desc)</label><textarea id="fDesc" rows="3"></textarea>
-        <label>Рейтинг (rating)</label><input id="fRating" />
+        <div class="preview-hero" id="formPreview">NO_COVER</div>
+        <label>Title // название</label><input id="fTitle" />
         <div class="row">
-          <div style="flex:1"><label>URL обложки (cover)</label><input id="fCover" /></div>
-          <div style="width:110px"><label>Steam AppID</label><input id="fAppid" /></div>
+          <div style="flex:1"><label>Sub // жанр</label><input id="fSub" /></div>
+          <div style="width:84px"><label>Score</label><input id="fScore" /></div>
         </div>
-        <label>Теги для поиска (через запятую)</label>
+        <label>Meta // платформы/год</label><input id="fMeta" />
+        <label>Description // описание</label><textarea id="fDesc" rows="3"></textarea>
+        <label>Rating // подпись оценки</label><input id="fRating" />
+        <div class="row">
+          <div style="flex:1"><label>Cover URL</label><input id="fCover" /></div>
+          <div style="width:96px"><label>Steam AppID</label><input id="fAppid" /></div>
+        </div>
+        <label>Tags // через запятую</label>
         <input id="fTags" placeholder="гта 6, gta 6, rockstar, криминал, open world" />
         <div class="row" style="margin-top:12px">
           <button class="bone" onclick="addOrUpdateItem()">Добавить / обновить</button>
           <button class="secondary" onclick="clearForm()">Очистить</button>
         </div>
       </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-code">04 // BULK INGEST</span>
+          <span class="card-tag">IMPORT</span>
+        </div>
+        <p class="hint">
+          Форматы: <b>JSON</b> (data.json), <b>TXT</b> (по названию в строке, с <code>game:</code>/<code>movie:</code> или секциями <code># games</code>/<code># movies</code>), <b>CSV</b> (<code>game,Elden Ring</code>).
+          Без префикса — сначала поиск игры (RAWG), затем фильма (TMDB).
+        </p>
+
+        <label>Файл (.txt, .csv, .json)</label>
+        <input type="file" id="importFile" accept=".txt,.csv,.json,text/plain" />
+        <label>Или вставьте текст вручную</label>
+        <textarea id="importText" rows="4" placeholder="game: Elden Ring&#10;movie: Дюна: Часть вторая&#10;..."></textarea>
+        <label>Режим при дубликатах</label>
+        <select id="importDupMode">
+          <option value="skip">Пропускать (оставить существующие)</option>
+          <option value="update">Обновлять (заменить данные)</option>
+        </select>
+        <div class="row" style="margin-top:12px">
+          <button class="bone" onclick="startImport()">Обработать</button>
+          <button class="secondary" onclick="cleanDuplicatesInData()">Удалить дубликаты</button>
+        </div>
+        <div id="importStatus" class="status"></div>
+        <div id="importPreview" style="margin-top:10px"></div>
+      </div>
     </div>
 
     <div class="card">
+      <div class="card-head">
+        <span class="card-code">05 // LIVE DATASET</span>
+        <span class="card-tag" id="currentListTitle">DATA.JSON</span>
+      </div>
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h2 id="currentListTitle" style="margin:0">Текущий список</h2>
+        <h2 style="margin:0">Records</h2>
         <div class="row">
           <button class="secondary sm" onclick="downloadJson()">Скачать JSON</button>
           <button class="bone sm" onclick="saveToGitHub()">Сохранить на GitHub</button>
@@ -131,16 +563,17 @@
       <div id="saveStatus" class="status"></div>
 
       <div id="listGamesWrap" style="margin-top:10px">
-        <strong style="font-size:13px;color:var(--bone)">Игры (<span id="countGames">0</span>)</strong>
+        <strong style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-secondary);letter-spacing:0.8px">GAMES // ИГРЫ (<span id="countGames">0</span>)</strong>
         <div class="list-items" id="listGames"></div>
       </div>
+
       <div id="listMoviesWrap" style="margin-top:14px">
-        <strong style="font-size:13px;color:var(--bone)">Фильмы (<span id="countMovies">0</span>)</strong>
+        <strong style="font-family:var(--font-mono);font-size:10.5px;color:var(--text-secondary);letter-spacing:0.8px">FILMS // ФИЛЬМЫ (<span id="countMovies">0</span>)</strong>
         <div class="list-items" id="listMovies"></div>
       </div>
 
       <div style="margin-top:14px">
-        <label>Предпросмотр JSON</label>
+        <label>JSON preview</label>
         <pre id="jsonPreview">{}</pre>
       </div>
     </div>
@@ -152,6 +585,7 @@
   let DATA = structuredClone(DEFAULT_DATA);
   let currentType = 'games';
   let editingId = null;
+  let importQueue = null;
 
   function $(id) { return document.getElementById(id); }
   function setStatus(el, text, ok = true) { el.textContent = text; el.className = "status " + (ok ? "ok" : "err"); }
@@ -163,7 +597,7 @@
     localStorage.setItem("admin_ghRepo", $("ghRepo").value.trim());
     localStorage.setItem("admin_ghBranch", $("ghBranch").value.trim());
     localStorage.setItem("admin_targetFile", $("targetFile").value.trim());
-    setStatus($("cfgStatus"), "Настройки сохранены.", true);
+    setStatus($("cfgStatus"), "SETTINGS_SAVED // localStorage", true);
   }
   function restoreSettings() {
     $("rawgKey").value = localStorage.getItem("admin_rawgKey") || "";
@@ -175,7 +609,7 @@
   }
   $("targetFile").addEventListener("change", () => {
     localStorage.setItem("admin_targetFile", $("targetFile").value.trim());
-    $("currentListTitle").textContent = "Текущий список · " + $("targetFile").value;
+    $("currentListTitle").textContent = $("targetFile").value.trim().toUpperCase();
   });
 
   async function ghGetFile() {
@@ -192,20 +626,20 @@
   }
 
   async function loadFromGitHub() {
-    setStatus($("cfgStatus"), "Загрузка...", true);
+    setStatus($("cfgStatus"), "LOADING...", true);
     try {
       const file = await ghGetFile();
       if (!file) {
         DATA = structuredClone(DEFAULT_DATA);
-        setStatus($("cfgStatus"), "Файл не найден — начнём с пустого списка.", true);
+        setStatus($("cfgStatus"), "FILE_NOT_FOUND // empty list", true);
       } else {
         const text = decodeBase64Utf8(file.content);
         const parsed = JSON.parse(text);
         DATA = { games: Array.isArray(parsed.games) ? parsed.games : [], movies: Array.isArray(parsed.movies) ? parsed.movies : [] };
-        setStatus($("cfgStatus"), `Загружено: ${DATA.games.length} игр, ${DATA.movies.length} фильмов.`, true);
+        setStatus($("cfgStatus"), `LOADED: ${DATA.games.length} games, ${DATA.movies.length} films`, true);
       }
       renderAll();
-    } catch (e) { setStatus($("cfgStatus"), "Ошибка загрузки: " + e.message, false); }
+    } catch (e) { setStatus($("cfgStatus"), "LOAD_ERR: " + e.message, false); }
   }
 
   async function saveToGitHub() {
@@ -213,14 +647,14 @@
     const branch = $("ghBranch").value.trim();
     const path = $("targetFile").value.trim();
     const token = $("ghToken").value.trim();
-    if (!token) return setStatus($("saveStatus"), "Нужен GitHub PAT с правами Contents Read & Write.", false);
+    if (!token) return setStatus($("saveStatus"), "AUTH_ERR // need GitHub PAT (Contents: Read & write)", false);
     try {
-      setStatus($("saveStatus"), "Сохранение...", true);
+      setStatus($("saveStatus"), "SAVING...", true);
       let sha;
       const existing = await ghGetFile();
       if (existing && existing.sha) sha = existing.sha;
       const content = encodeBase64Utf8(JSON.stringify(DATA, null, 2));
-      const body = { message: `Update list ${path} (${DATA.games.length} games, ${DATA.movies.length} movies)`, content, branch };
+      const body = { message: `Update list ${path} (${DATA.games.length} games, ${DATA.movies.length} films)`, content, branch };
       if (sha) body.sha = sha;
       const res = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
         method: "PUT",
@@ -231,8 +665,8 @@
         const err = await res.json().catch(() => ({}));
         throw new Error(err.message || ("HTTP " + res.status));
       }
-      setStatus($("saveStatus"), "Сохранено в GitHub! Обновите страницу Twitch через ~30 сек.", true);
-    } catch (e) { setStatus($("saveStatus"), "Ошибка сохранения: " + e.message, false); }
+      setStatus($("saveStatus"), "SAVED_TO_GITHUB // обновите Twitch через ~30 сек", true);
+    } catch (e) { setStatus($("saveStatus"), "SAVE_ERR: " + e.message, false); }
   }
 
   function encodeBase64Utf8(str) {
@@ -247,11 +681,46 @@
     return new TextDecoder().decode(bytes);
   }
 
+  const TRANSLIT_MAP = {
+    "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"e","ж":"zh","з":"z","и":"i","й":"y",
+    "к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f",
+    "х":"h","ц":"c","ч":"ch","ш":"sh","щ":"sch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"
+  };
+  function normalize(str) {
+    return String(str || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9\s]/gi, " ").replace(/\s+/g, " ").trim();
+  }
+  function normalizeForDedup(title) {
+    return normalize(title).replace(/\s+/g, "");
+  }
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    const prev = new Array(b.length + 1), curr = new Array(b.length + 1);
+    for (let j = 0; j <= b.length; j++) prev[j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      curr[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      }
+      for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+    }
+    return prev[b.length];
+  }
+  function titleSimilarity(a, b) {
+    const na = normalize(a), nb = normalize(b);
+    if (na === nb) return 1;
+    const d = levenshtein(na, nb);
+    const maxLen = Math.max(na.length, nb.length) || 1;
+    return Math.max(0, 1 - d / maxLen);
+  }
+
   function switchType(t) {
     currentType = t;
     $("tabGames").classList.toggle("active", t === "games");
     $("tabMovies").classList.toggle("active", t === "movies");
-    $("searchLabel").textContent = t === "games" ? "Поиск игры (RAWG)" : "Поиск фильма (TMDB)";
+    $("searchLabel").textContent = t === "games" ? "QUERY // game title" : "QUERY // film title";
     $("searchInput").placeholder = t === "games" ? "Например: GTA 6 или Elden Ring" : "Например: Дюна или Интерстеллар";
     $("searchResults").innerHTML = "";
     $("searchStatus").textContent = "";
@@ -260,7 +729,7 @@
   async function doSearch() {
     const q = $("searchInput").value.trim();
     if (!q) return;
-    $("searchStatus").textContent = "Поиск...";
+    $("searchStatus").textContent = "QUERYING...";
     $("searchResults").innerHTML = "";
     if (currentType === 'games') await searchGames(q);
     else await searchMovies(q);
@@ -268,33 +737,41 @@
 
   async function searchGames(q) {
     const key = $("rawgKey").value.trim();
-    if (!key) return setStatus($("searchStatus"), "Укажите RAWG API Key.", false);
+    if (!key) return setStatus($("searchStatus"), "API_ERR // RAWG Key required", false);
     try {
       const res = await fetch(`https://api.rawg.io/api/games?key=${key}&search=${encodeURIComponent(q)}&page_size=8`);
       const data = await res.json();
       const results = data.results || [];
-      if (!results.length) return setStatus($("searchStatus"), "Ничего не найдено.", false);
-      $("searchStatus").textContent = `Найдено: ${results.length}`;
+      if (!results.length) return setStatus($("searchStatus"), "NO_RESULTS", false);
+      $("searchStatus").textContent = `FOUND: ${results.length}`;
       const box = $("searchResults");
       results.forEach(g => {
         const platforms = (g.platforms || []).map(p => p.platform.name).join(", ");
         const div = document.createElement("div");
         div.className = "search-result";
-        div.innerHTML = `<img src="${g.background_image || ''}" alt=""><div class="info"><strong>${g.name}</strong><small>${g.released || "—"} · ${platforms || "—"}</small></div>`;
+        div.innerHTML = `<img src="${g.background_image || ''}" alt=""><div class="info"><strong>${g.name}</strong><small>${g.released || "—"} // ${platforms || "—"}</small></div>`;
         div.onclick = () => pickGame(g);
         box.appendChild(div);
       });
-    } catch (e) { setStatus($("searchStatus"), "Ошибка RAWG: " + e.message, false); }
+    } catch (e) { setStatus($("searchStatus"), "RAWG_ERR: " + e.message, false); }
   }
 
   async function pickGame(g) {
     const key = $("rawgKey").value.trim();
-    setStatus($("searchStatus"), "Загружаю детали...", true);
+    setStatus($("searchStatus"), "FETCHING_DETAILS...", true);
     let details = g;
     try {
       const r = await fetch(`https://api.rawg.io/api/games/${g.id}?key=${key}`);
       if (r.ok) details = await r.json();
     } catch (_) {}
+    const item = buildGameItem(details);
+    editingId = null;
+    fillFormFromItem(item);
+    updatePreview();
+    setStatus($("searchStatus"), "RECORD_LOADED", true);
+  }
+
+  function buildGameItem(details) {
     let appid = "";
     for (const s of (details.stores || [])) {
       const m = (s.url || "").match(/steampowered\.com\/app\/(\d+)/i);
@@ -304,29 +781,30 @@
     const platforms = (details.platforms || []).map(x => x.platform.name).join(" / ");
     const year = (details.released || "").slice(0, 4);
     const score = details.metacritic ? String(Math.round(details.metacritic / 10)) : "—";
-    editingId = null;
-    $("fTitle").value = details.name || "";
-    $("fSub").value = genres || "Игра";
-    $("fScore").value = score;
-    $("fMeta").value = `${platforms || "PC"} · ${year || "—"}`;
-    $("fDesc").value = details.description_raw || details.description || "";
-    $("fRating").value = details.metacritic ? `Оценка: ${score} / 10` : "Статус: в планах";
-    $("fCover").value = details.background_image || "";
-    $("fAppid").value = appid;
-    $("fTags").value = [details.name, ...(details.genres || []).map(x => x.name)].filter(Boolean).map(s => s.toLowerCase()).join(", ");
-    updatePreview();
-    setStatus($("searchStatus"), "Данные загружены в форму.", true);
+    const item = {
+      id: 'g' + Date.now() + Math.random().toString(36).slice(2, 6),
+      title: details.name || "",
+      sub: genres || "Игра",
+      tags: [details.name, ...(details.genres || []).map(x => x.name)].filter(Boolean).map(s => s.toLowerCase()),
+      score,
+      meta: `${platforms || "PC"} · ${year || "—"}`,
+      desc: details.description_raw || details.description || "",
+      rating: details.metacritic ? `Оценка: ${score} / 10` : "Статус: в планах",
+      cover: details.background_image || ""
+    };
+    if (appid) item.appid = Number(appid);
+    return item;
   }
 
   async function searchMovies(q) {
     const key = $("tmdbKey").value.trim();
-    if (!key) return setStatus($("searchStatus"), "Укажите TMDB API Key.", false);
+    if (!key) return setStatus($("searchStatus"), "API_ERR // TMDB Key required", false);
     try {
       const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(q)}&language=ru-RU&page=1`);
       const data = await res.json();
       const results = data.results || [];
-      if (!results.length) return setStatus($("searchStatus"), "Ничего не найдено.", false);
-      $("searchStatus").textContent = `Найдено: ${results.length}`;
+      if (!results.length) return setStatus($("searchStatus"), "NO_RESULTS", false);
+      $("searchStatus").textContent = `FOUND: ${results.length}`;
       const box = $("searchResults");
       results.forEach(m => {
         const img = m.backdrop_path ? `https://image.tmdb.org/t/p/w300${m.backdrop_path}` : (m.poster_path ? `https://image.tmdb.org/t/p/w300${m.poster_path}` : "");
@@ -336,37 +814,56 @@
         div.onclick = () => pickMovie(m.id);
         box.appendChild(div);
       });
-    } catch (e) { setStatus($("searchStatus"), "Ошибка TMDB: " + e.message, false); }
+    } catch (e) { setStatus($("searchStatus"), "TMDB_ERR: " + e.message, false); }
   }
 
   async function pickMovie(id) {
     const key = $("tmdbKey").value.trim();
-    setStatus($("searchStatus"), "Загружаю детали...", true);
+    setStatus($("searchStatus"), "FETCHING_DETAILS...", true);
     try {
       const r = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${key}&language=ru-RU`);
       const m = await r.json();
-      const genres = (m.genres || []).map(g => g.name).join(", ");
-      const year = (m.release_date || "").slice(0, 4);
-      const score = m.vote_average ? String(Math.round(m.vote_average)) : "—";
-      const runtime = m.runtime ? `${m.runtime} мин` : "";
+      const item = buildMovieItem(m);
       editingId = null;
-      $("fTitle").value = m.title || "";
-      $("fSub").value = genres || "Фильм";
-      $("fScore").value = score;
-      $("fMeta").value = [year, runtime].filter(Boolean).join(" · ");
-      $("fDesc").value = m.overview || "";
-      $("fRating").value = m.vote_average ? `Оценка: ${m.vote_average.toFixed(1)} / 10` : "Статус: в планах";
-      $("fCover").value = m.backdrop_path ? `https://image.tmdb.org/t/p/w780${m.backdrop_path}` : (m.poster_path ? `https://image.tmdb.org/t/p/w780${m.poster_path}` : "");
-      $("fAppid").value = "";
-      $("fTags").value = [m.title, m.original_title, ...(m.genres || []).map(g => g.name)].filter(Boolean).map(s => s.toLowerCase()).join(", ");
+      fillFormFromItem(item);
       updatePreview();
-      setStatus($("searchStatus"), "Данные загружены в форму.", true);
-    } catch (e) { setStatus($("searchStatus"), "Ошибка деталей: " + e.message, false); }
+      setStatus($("searchStatus"), "RECORD_LOADED", true);
+    } catch (e) { setStatus($("searchStatus"), "DETAILS_ERR: " + e.message, false); }
+  }
+
+  function buildMovieItem(det) {
+    const genres = (det.genres || []).map(g => g.name).join(", ");
+    const year = (det.release_date || "").slice(0, 4);
+    const score = det.vote_average ? String(Math.round(det.vote_average)) : "—";
+    const runtime = det.runtime ? `${det.runtime} мин` : "";
+    return {
+      id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6),
+      title: det.title || "",
+      sub: genres || "Фильм",
+      tags: [det.title, det.original_title, ...(det.genres || []).map(g => g.name)].filter(Boolean).map(s => s.toLowerCase()),
+      score,
+      meta: [year, runtime].filter(Boolean).join(" · "),
+      desc: det.overview || "",
+      rating: det.vote_average ? `Оценка: ${det.vote_average.toFixed(1)} / 10` : "Статус: в планах",
+      cover: det.backdrop_path ? `https://image.tmdb.org/t/p/w780${det.backdrop_path}` : (det.poster_path ? `https://image.tmdb.org/t/p/w780${det.poster_path}` : "")
+    };
+  }
+
+  function fillFormFromItem(item) {
+    $("fTitle").value = item.title || "";
+    $("fSub").value = item.sub || "";
+    $("fScore").value = item.score || "";
+    $("fMeta").value = item.meta || "";
+    $("fDesc").value = item.desc || "";
+    $("fRating").value = item.rating || "";
+    $("fCover").value = item.cover || "";
+    $("fAppid").value = item.appid || "";
+    $("fTags").value = (item.tags || []).join(", ");
   }
 
   function updatePreview() {
     const url = $("fCover").value.trim();
-    $("formPreview").innerHTML = url ? `<img src="${url}" alt="">` : "Нет обложки";
+    $("formPreview").innerHTML = url ? `<img src="${url}" alt="">` : "NO_COVER";
   }
   $("fCover").addEventListener("input", updatePreview);
 
@@ -378,7 +875,7 @@
 
   function addOrUpdateItem() {
     const title = $("fTitle").value.trim();
-    if (!title) return setStatus($("saveStatus"), "Укажите хотя бы название.", false);
+    if (!title) return setStatus($("saveStatus"), "ERR // title required", false);
     const tags = $("fTags").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
     const item = {
       id: editingId || ((currentType === 'games' ? 'g' : 'm') + Date.now()),
@@ -398,7 +895,7 @@
     if (idx >= 0) list[idx] = item; else list.push(item);
     renderAll();
     clearForm();
-    setStatus($("saveStatus"), idx >= 0 ? "Элемент обновлён." : "Элемент добавлен.", true);
+    setStatus($("saveStatus"), idx >= 0 ? "RECORD_UPDATED" : "RECORD_ADDED", true);
   }
 
   function editItem(type, id) {
@@ -406,15 +903,7 @@
     if (!item) return;
     switchType(type);
     editingId = id;
-    $("fTitle").value = item.title || "";
-    $("fSub").value = item.sub || "";
-    $("fScore").value = item.score || "";
-    $("fMeta").value = item.meta || "";
-    $("fDesc").value = item.desc || "";
-    $("fRating").value = item.rating || "";
-    $("fCover").value = item.cover || "";
-    $("fAppid").value = item.appid || "";
-    $("fTags").value = (item.tags || []).join(", ");
+    fillFormFromItem(item);
     updatePreview();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -426,19 +915,19 @@
   }
 
   function renderAll() {
-    $("countGames").textContent = DATA.games.length;
-    $("countMovies").textContent = DATA.movies.length;
+    $("countGames").textContent = String(DATA.games.length).padStart(2, "0");
+    $("countMovies").textContent = String(DATA.movies.length).padStart(2, "0");
     renderListInto("listGames", "games");
     renderListInto("listMovies", "movies");
     $("jsonPreview").textContent = JSON.stringify(DATA, null, 2);
-    $("currentListTitle").textContent = "Текущий список · " + $("targetFile").value;
+    $("currentListTitle").textContent = $("targetFile").value.trim().toUpperCase();
   }
 
   function renderListInto(elId, type) {
     const box = $(elId);
     box.innerHTML = "";
     if (!DATA[type].length) {
-      box.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:6px 0">Список пуст</div>`;
+      box.innerHTML = `<div style="font-family:var(--font-mono);color:var(--text-muted);font-size:11px;padding:6px 0">EMPTY // 0 RECORDS</div>`;
       return;
     }
     DATA[type].forEach(item => {
@@ -447,7 +936,7 @@
       const img = item.cover || (item.appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg` : "");
       div.innerHTML = `
         <img src="${img}" alt="">
-        <div class="meta"><strong>${item.title}</strong><span>${item.sub || ""} ${item.score ? "· " + item.score : ""}</span></div>
+        <div class="meta"><strong>${item.title}</strong><span>${item.sub || ""} ${item.score ? "// " + item.score : ""}</span></div>
         <button class="secondary sm" onclick="editItem('${type}','${item.id}')">Изм.</button>
         <button class="danger sm" onclick="deleteItem('${type}','${item.id}')">✕</button>
       `;
@@ -461,6 +950,292 @@
     a.href = URL.createObjectURL(blob);
     a.download = $("targetFile").value.split("/").pop() || "data.json";
     a.click();
+  }
+
+  /* ================= IMPORT ================= */
+  const GAME_KEYS = ["game","games","игра","игры"];
+  const MOVIE_KEYS = ["movie","movies","фильм","фильмы","film","films"];
+
+  $("importFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      $("importText").value = text;
+      setStatus($("importStatus"), `FILE_LOADED: ${file.name} (${text.length} chars) // нажмите «Обработать»`, true);
+    } catch (err) {
+      setStatus($("importStatus"), "FILE_ERR: " + err.message, false);
+    }
+  });
+
+  function parseImport(raw) {
+    raw = raw.replace(/^\uFEFF/, '').trim();
+    if (raw.startsWith('{') || raw.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && (Array.isArray(parsed.games) || Array.isArray(parsed.movies))) {
+          return {
+            games: (parsed.games || []).map(g => ({ item: g, _full: true })),
+            movies: (parsed.movies || []).map(m => ({ item: m, _full: true }))
+          };
+        }
+        if (Array.isArray(parsed)) {
+          return { games: parsed.map(g => ({ item: g, _full: true })), movies: [] };
+        }
+      } catch (_) { /* fallthrough */ }
+    }
+    const games = [], movies = [];
+    let section = null;
+    const lines = raw.split(/\r?\n/);
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('//')) continue;
+
+      if (line.startsWith('#')) {
+        const h = line.slice(1).trim().toLowerCase();
+        if (GAME_KEYS.some(k => h.includes(k))) { section = 'games'; continue; }
+        if (MOVIE_KEYS.some(k => h.includes(k))) { section = 'movies'; continue; }
+        continue;
+      }
+
+      let type = section;
+      let title = line;
+
+      const pm = line.match(/^([a-zA-Zа-яА-ЯёЁ]+)\s*[:;]\s*(.+)$/);
+      if (pm) {
+        const p = pm[1].toLowerCase();
+        if (GAME_KEYS.includes(p)) { type = 'games'; title = pm[2].trim(); }
+        else if (MOVIE_KEYS.includes(p)) { type = 'movies'; title = pm[2].trim(); }
+      }
+
+      if (!type || (type === section && !pm)) {
+        const parts = line.split(',').map(s => s.trim());
+        if (parts.length >= 2 && (GAME_KEYS.includes(parts[0].toLowerCase()) || MOVIE_KEYS.includes(parts[0].toLowerCase()))) {
+          type = GAME_KEYS.includes(parts[0].toLowerCase()) ? 'games' : 'movies';
+          title = parts.slice(1).join(', ');
+        }
+      }
+
+      title = title.trim();
+      if (!title) continue;
+
+      if (type === 'games') games.push({ title });
+      else if (type === 'movies') movies.push({ title });
+      else games.push({ title, _auto: true });
+    }
+    return { games, movies };
+  }
+
+  async function lookupGameByTitle(title) {
+    const key = $("rawgKey").value.trim();
+    if (!key) throw new Error("RAWG Key не указан");
+    const r = await fetch(`https://api.rawg.io/api/games?key=${key}&search=${encodeURIComponent(title)}&page_size=5`);
+    if (!r.ok) throw new Error("RAWG " + r.status);
+    const data = await r.json();
+    const results = data.results || [];
+    if (!results.length) return { item: null, score: 0 };
+    let best = results[0], bestScore = titleSimilarity(title, best.name);
+    for (const it of results.slice(1)) {
+      const s = titleSimilarity(title, it.name);
+      if (s > bestScore) { best = it; bestScore = s; }
+    }
+    let details = best;
+    try {
+      const dr = await fetch(`https://api.rawg.io/api/games/${best.id}?key=${key}`);
+      if (dr.ok) details = await dr.json();
+    } catch (_) {}
+    return { item: buildGameItem(details), score: bestScore };
+  }
+
+  async function lookupMovieByTitle(title) {
+    const key = $("tmdbKey").value.trim();
+    if (!key) throw new Error("TMDB Key не указан");
+    const r = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(title)}&language=ru-RU&page=1`);
+    if (!r.ok) throw new Error("TMDB " + r.status);
+    const data = await r.json();
+    const results = data.results || [];
+    if (!results.length) return { item: null, score: 0 };
+    let best = results[0], bestScore = titleSimilarity(title, best.title);
+    for (const it of results.slice(1)) {
+      const s = titleSimilarity(title, it.title);
+      if (s > bestScore) { best = it; bestScore = s; }
+    }
+    let details = best;
+    try {
+      const dr = await fetch(`https://api.themoviedb.org/3/movie/${best.id}?api_key=${key}&language=ru-RU`);
+      if (dr.ok) details = await dr.json();
+    } catch (_) {}
+    return { item: buildMovieItem(details), score: bestScore };
+  }
+
+  async function startImport() {
+    const statusEl = $("importStatus");
+    const raw = $("importText").value;
+    if (!raw.trim()) return setStatus(statusEl, "EMPTY_INPUT", false);
+
+    const parsed = parseImport(raw);
+    const total = parsed.games.length + parsed.movies.length;
+    if (!total) return setStatus(statusEl, "PARSE_ERR // ничего не распознано", false);
+
+    importQueue = { games: [], movies: [], errors: [] };
+    let processed = 0;
+    setStatus(statusEl, `PROCESSING 0/${total}...`, true);
+
+    for (const g of parsed.games) {
+      processed++;
+      setStatus(statusEl, `PROCESSING ${processed}/${total}: ${g.title}...`, true);
+      try {
+        if (g._full) {
+          importQueue.games.push(g.item);
+        } else if (g._auto) {
+          const gRes = await lookupGameByTitle(g.title);
+          if (gRes.item && gRes.score >= 0.55) {
+            importQueue.games.push(gRes.item);
+          } else {
+            const mRes = await lookupMovieByTitle(g.title);
+            if (mRes.item && mRes.score >= 0.5) {
+              importQueue.movies.push(mRes.item);
+            } else {
+              importQueue.errors.push(`Не найдено: ${g.title}`);
+            }
+          }
+        } else {
+          const res = await lookupGameByTitle(g.title);
+          if (res.item) importQueue.games.push(res.item);
+          else importQueue.errors.push(`Игра не найдена: ${g.title}`);
+        }
+      } catch (e) {
+        importQueue.errors.push(`${g.title}: ${e.message}`);
+      }
+      await new Promise(r => setTimeout(r, 80));
+    }
+
+    for (const m of parsed.movies) {
+      processed++;
+      setStatus(statusEl, `PROCESSING ${processed}/${total}: ${m.title}...`, true);
+      try {
+        if (m._full) {
+          importQueue.movies.push(m.item);
+        } else {
+          const res = await lookupMovieByTitle(m.title);
+          if (res.item) importQueue.movies.push(res.item);
+          else importQueue.errors.push(`Фильм не найден: ${m.title}`);
+        }
+      } catch (e) {
+        importQueue.errors.push(`${m.title}: ${e.message}`);
+      }
+      await new Promise(r => setTimeout(r, 80));
+    }
+
+    renderImportPreview();
+    setStatus(statusEl, `DONE: ${importQueue.games.length} games, ${importQueue.movies.length} films`, true);
+  }
+
+  function findDuplicateIndex(list, title) {
+    const key = normalizeForDedup(title);
+    return list.findIndex(item => normalizeForDedup(item.title) === key);
+  }
+
+  function renderImportPreview() {
+    const box = $("importPreview");
+    if (!importQueue) { box.innerHTML = ""; return; }
+    const mode = $("importDupMode").value;
+    const parts = [];
+
+    const renderList = (items, type, label) => {
+      if (!items.length) return;
+      parts.push(`<strong style="font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);letter-spacing:0.8px;display:block;margin-top:8px">${label} (${items.length}):</strong>`);
+      items.forEach(item => {
+        const dup = findDuplicateIndex(DATA[type], item.title) >= 0;
+        const badge = dup
+          ? `<span class="badge dup">${mode === 'update' ? 'update' : 'skip'}</span>`
+          : `<span class="badge new">new</span>`;
+        parts.push(`<div class="preview-row">• ${escapeHtml(item.title)} <span style="color:var(--text-muted)">${escapeHtml(item.sub || "")}</span> ${badge}</div>`);
+      });
+    };
+
+    renderList(importQueue.games, 'games', 'GAMES');
+    renderList(importQueue.movies, 'movies', 'FILMS');
+
+    if (importQueue.errors.length) {
+      parts.push(`<strong style="font-family:var(--font-mono);font-size:10px;color:#ff7b72;display:block;margin-top:8px">ERRORS (${importQueue.errors.length}):</strong>`);
+      importQueue.errors.forEach(e => parts.push(`<div class="preview-row" style="color:#ff7b72">✕ ${escapeHtml(e)}</div>`));
+    }
+
+    const totalNew = importQueue.games.length + importQueue.movies.length;
+    if (totalNew > 0) {
+      parts.push(`<div style="margin-top:10px"><button class="bone" onclick="confirmImport()">Добавить ${totalNew} поз. в список</button></div>`);
+    }
+    box.innerHTML = parts.join("");
+  }
+
+  function mergeIntoList(type, newItems, mode) {
+    const list = DATA[type];
+    let added = 0, updated = 0, skipped = 0;
+    const seen = new Set();
+    for (const item of newItems) {
+      const key = normalizeForDedup(item.title);
+      if (!key) continue;
+      if (seen.has(key)) { skipped++; continue; }
+      seen.add(key);
+      const idx = findDuplicateIndex(list, item.title);
+      if (idx >= 0) {
+        if (mode === 'update') {
+          item.id = list[idx].id;
+          list[idx] = item;
+          updated++;
+        } else {
+          skipped++;
+        }
+      } else {
+        if (!item.id) item.id = (type === 'games' ? 'g' : 'm') + Date.now() + Math.random().toString(36).slice(2, 6);
+        list.push(item);
+        added++;
+      }
+    }
+    return { added, updated, skipped };
+  }
+
+  function confirmImport() {
+    if (!importQueue) return;
+    const mode = $("importDupMode").value;
+    const rG = mergeIntoList('games', importQueue.games, mode);
+    const rM = mergeIntoList('movies', importQueue.movies, mode);
+    renderAll();
+    setStatus($("importStatus"),
+      `RESULT: added ${rG.added} games, ${rM.added} films // updated ${rG.updated + rM.updated} // skipped ${rG.skipped + rM.skipped}. Не забудьте «Сохранить на GitHub».`,
+      true
+    );
+    importQueue = null;
+    $("importPreview").innerHTML = "";
+    $("importText").value = "";
+    $("importFile").value = "";
+  }
+
+  function deduplicateList(list) {
+    const seen = new Set();
+    const out = [];
+    for (const item of list) {
+      const key = normalizeForDedup(item.title);
+      if (!key) { out.push(item); continue; }
+      if (!seen.has(key)) { seen.add(key); out.push(item); }
+    }
+    return out;
+  }
+
+  function cleanDuplicatesInData() {
+    const gBefore = DATA.games.length;
+    const mBefore = DATA.movies.length;
+    DATA.games = deduplicateList(DATA.games);
+    DATA.movies = deduplicateList(DATA.movies);
+    renderAll();
+    const gRemoved = gBefore - DATA.games.length;
+    const mRemoved = mBefore - DATA.movies.length;
+    setStatus($("importStatus"), `DEDUP: removed ${gRemoved} games, ${mRemoved} films. Нажмите «Сохранить на GitHub».`, true);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   restoreSettings();
