@@ -1,0 +1,19 @@
+name: Validate multi-streamer platform
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/multi-streamer-platform]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate package manifest
+        run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
+      - name: Syntax check server functions
+        run: |
+          for f in api/*.js lib/*.js; do node --check "$f"; done
