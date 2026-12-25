@@ -17,3 +17,5 @@ jobs:
       - name: Syntax check server functions
         run: |
           for f in api/*.js lib/*.js; do node --check "$f"; done
+      - name: Run overlay mapping tests
+        run: node --test tests/*.test.js
