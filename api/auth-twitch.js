@@ -39,7 +39,6 @@ module.exports = async function handler(req, res) {
   url.searchParams.set("client_id", process.env.TWITCH_CLIENT_ID);
   url.searchParams.set("redirect_uri", callbackUrl.toString());
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "user:read:email");
   url.searchParams.set("state", state);
 
   res.statusCode = 302;
