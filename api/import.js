@@ -1,4 +1,4 @@
-const { getSupabase, send, requireUser, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
+const { getSupabase, send, getSession, requireUser, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
 const { normalizeCoverUrl, normalizeTitle, normalizeMetadata } = require("../lib/security");
 async function resolveLine(line, type) {
   if (type === "game") {
@@ -18,8 +18,9 @@ module.exports = async function handler(req, res) {
   if (!method(req, res, ["POST"])) return;
   if (req.method === "POST" && !requireSameOrigin(req, res)) return;
   const supabase = getSupabase();
+  const session = getSession(req);
+  if (!(await checkRateLimit(req, res, supabase, "collection_import", 3, 60, session && session.sub))) return;
   const auth = await requireUser(req, res, supabase); if (!auth) return;
-  if (!(await checkRateLimit(req, res, supabase, "collection_import", 3, 60, auth.session.sub))) return;
   const text = String((req.body || {}).text || "");
   const mode = (req.body || {}).duplicate_mode === "update" ? "update" : "skip";
   if (!text.trim() || text.length > 200000) return send(res, 400, { error: "TEXT_REQUIRED_OR_TOO_LARGE" });
