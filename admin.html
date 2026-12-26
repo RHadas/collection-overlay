@@ -399,11 +399,13 @@
           Без префикса — сначала поиск игры (RAWG), затем фильма (TMDB).
         </p>
 
-        <label>Файл (.txt, .csv, .json)</label>
-        <input type="file" id="importFile" accept=".txt,.csv,.json,text/plain" />
-        <label>Или вставьте текст вручную</label>
-        <textarea id="importText" rows="4" placeholder="game: Elden Ring&#10;movie: Дюна: Часть вторая&#10;..."></textarea>
-        <p class="hint">Система автоматически определяет тип записей и сверяет их с существующей коллекцией. Импорт начинается после выбора файла или вставки списка.</p>
+        <input type="file" id="importFile" accept=".txt,.csv,.json,text/plain,application/json" hidden />
+        <label for="importFile" id="adminImportDropZone" tabindex="0" role="button" style="display:flex;min-height:150px;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px;border:1px dashed var(--blue);background:rgba(79,143,247,.06);cursor:pointer;text-align:center">
+          <strong style="font:600 12px IBM Plex Mono;color:var(--text-primary)">ПЕРЕТАЩИ ФАЙЛ СЮДА</strong>
+          <span class="hint" style="margin:0">или нажми, чтобы выбрать TXT, CSV или JSON</span>
+          <span id="adminImportFileName" class="hint" style="margin:0">Файл ещё не выбран</span>
+        </label>
+        <p class="hint">Система автоматически определяет тип записей и сверяет их с существующей коллекцией. Импорт начинается сразу после выбора файла.</p>
         <div id="importStatus" class="status"></div>
         <div id="importPreview" style="margin-top:10px"></div>
       </div>
@@ -817,11 +819,21 @@
   let importRunning = false;
   $("importFile").addEventListener("change", async e => {
     const file=e.target.files[0];if(!file)return;
-    try{$("importText").value=await file.text();await startImport()}
+    $("adminImportFileName").textContent=file.name;
+    try{await startImport(await file.text())}
+    catch(err){setStatus($("importStatus"),"FILE_ERR: "+err.message,false)}
+    finally{$("importFile").value=""}
+  });
+  const adminDropZone=$("adminImportDropZone");
+  adminDropZone.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("importFile").click()}});
+  ["dragenter","dragover"].forEach(name=>adminDropZone.addEventListener(name,e=>{e.preventDefault();adminDropZone.style.background="rgba(79,143,247,.16)"}));
+  ["dragleave","drop"].forEach(name=>adminDropZone.addEventListener(name,e=>{e.preventDefault();adminDropZone.style.background="rgba(79,143,247,.06)"}));
+  adminDropZone.addEventListener("drop",async e=>{
+    const file=e.dataTransfer.files[0];if(!file)return;
+    $("adminImportFileName").textContent=file.name;
+    try{await startImport(await file.text())}
     catch(err){setStatus($("importStatus"),"FILE_ERR: "+err.message,false)}
   });
-  $("importText").addEventListener("paste",()=>setTimeout(startImport,0));
-  $("importText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();startImport()}});
 
   function parseImport(raw) {
     raw = String(raw || "").replace(/^\uFEFF/, "").trim();
@@ -975,8 +987,8 @@
     return candidates[0];
   }
 
-  async function startImport(){
-    if(importRunning)return;const status=$("importStatus"),preview=$("importPreview"),raw=$("importText").value.trim();if(!raw)return;
+  async function startImport(rawInput){
+    if(importRunning)return;const status=$("importStatus"),preview=$("importPreview"),raw=String(rawInput||"").trim();if(!raw)return;
     importRunning=true;preview.innerHTML="";
     try{
       let parsed;try{parsed=parseImport(raw)}catch(e){setStatus(status,"PARSE_ERR: "+e.message,false);return}
