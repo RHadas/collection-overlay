@@ -1086,7 +1086,7 @@
       try {
         const url = new URL(override);
         const allowedHost = url.hostname === "collection-overlay.vercel.app" ||
-          /^collection-overlay(?:-[a-z0-9-]+)?-mrnovgorodov-2382\\.vercel\\.app$/i.test(url.hostname);
+          /^collection-overlay(?:-[a-z0-9-]+)?-mrnovgorodov-2382\.vercel\.app$/i.test(url.hostname);
         if (url.protocol === "https:" && allowedHost && !url.username && !url.password &&
             url.pathname === "/" && !url.search && !url.hash) return url.origin;
       } catch (_) {}
