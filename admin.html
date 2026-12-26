@@ -187,6 +187,10 @@
     .list-item .meta strong { font-family: var(--font-sans); font-size: 13px; font-weight: 600; display: block; white-space: normal; overflow-wrap: anywhere; }
     .list-item .meta span { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
 
+    .import-picker { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:4px 0 2px; }
+    .import-picker button { min-width:140px; }
+    .import-file-name { min-width:0; color:var(--text-secondary); font:10px var(--font-mono); overflow-wrap:anywhere; }
+    .import-note { margin:7px 0 0; font-size:11px; }
     .status { font-family: var(--font-mono); font-size: 11px; margin-top: 8px; min-height: 16px; }
     .status.ok { color: #56d364; }
     .status.err { color: #ff7b72; }
@@ -399,19 +403,12 @@
           Без префикса — сначала поиск игры (RAWG), затем фильма (TMDB).
         </p>
 
-        <label>Файл (.txt, .csv, .json)</label>
-        <input type="file" id="importFile" accept=".txt,.csv,.json,text/plain" />
-        <label>Или вставьте текст вручную</label>
-        <textarea id="importText" rows="4" placeholder="game: Elden Ring&#10;movie: Дюна: Часть вторая&#10;..."></textarea>
-        <label>Режим при дубликатах</label>
-        <select id="importDupMode">
-          <option value="skip">Пропускать (оставить существующие)</option>
-          <option value="update">Обновлять (заменить данные)</option>
-        </select>
-        <div class="row" style="margin-top:12px">
-          <button class="bone" onclick="startImport()">Обработать</button>
-          <button class="secondary" onclick="cleanDuplicatesInData()">Удалить дубликаты</button>
+        <input type="file" id="importFile" accept=".txt,.csv,.json,text/plain,application/json" hidden />
+        <div class="import-picker">
+          <button type="button" class="secondary" onclick="document.getElementById('importFile').click()">ВЫБРАТЬ ФАЙЛ</button>
+          <span id="adminImportFileName" class="import-file-name">Файл не выбран</span>
         </div>
+        <p class="hint import-note">Тип записей определяется автоматически. Импорт запускается сразу после выбора файла.</p>
         <div id="importStatus" class="status"></div>
         <div id="importPreview" style="margin-top:10px"></div>
       </div>
@@ -822,18 +819,18 @@
   const GAME_KEYS = ["game","games","игра","игры"];
   const MOVIE_KEYS = ["movie","movies","фильм","фильмы","film","films"];
 
-  $("importFile").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      $("importText").value = text;
-      setStatus($("importStatus"), `FILE_LOADED: ${file.name} (${text.length} chars) // нажмите «Обработать»`, true);
-    } catch (err) {
-      setStatus($("importStatus"), "FILE_ERR: " + err.message, false);
-    }
+  let importRunning = false;
+  async function importAdminFile(file){
+    if(!file||importRunning)return;
+    if(!/\\.(txt|csv|json)$/i.test(file.name)){setStatus($("importStatus"),"Нужен файл TXT, CSV или JSON.",false);return}
+    $("adminImportFileName").textContent=file.name;
+    try{await startImport(await file.text())}
+    catch(err){setStatus($("importStatus"),"FILE_ERR: "+err.message,false)}
+  }
+  $("importFile").addEventListener("change",async e=>{
+    await importAdminFile(e.target.files[0]);
+    $("importFile").value="";
   });
-
   function parseImport(raw) {
     raw = String(raw || "").replace(/^\uFEFF/, "").trim();
     if (!raw) throw new Error("Пустой файл импорта");
@@ -938,130 +935,73 @@
     );
   }
 
-  function applyImportedItem(type, item, mode) {
-    if (!item || !item.title) return "invalid";
-    const list = DATA[type];
-    const index = importDuplicateIndex(type, item);
-    if (index >= 0) {
-      if (mode === "update") {
-        item.id = list[index].id || item.id;
-        list[index] = item;
-        return "updated";
-      }
-      return "skipped";
+  function applyImportedItem(type,item){
+    if(!item||!item.title)return "invalid";
+    const list=DATA[type],index=importDuplicateIndex(type,item);
+    if(index>=0){
+      const existing=list[index],enriched=!!(existing.cover&&existing.sub&&existing.tags&&existing.tags.length);
+      if(enriched)return "skipped";
+      const merged={...item,...existing,id:existing.id||item.id,title:existing.title||item.title};
+      ["sub","tags","score","meta","desc","rating","cover","appid"].forEach(key=>{
+        const empty=merged[key]==null||merged[key]===""||(Array.isArray(merged[key])&&!merged[key].length);
+        if(empty&&item[key]!=null)merged[key]=item[key];
+      });
+      list[index]=merged;return "updated";
     }
-    list.push(item);
-    return "added";
+    list.push(item);return "added";
   }
 
   async function resolveImportTitle(entry) {
-    if (entry._full) return { type: entry.type || "games", item: entry.item };
-    const title = entry.title;
-    const type = entry.type || "auto";
-    const rawgKey = $("rawgKey").value.trim();
-    const tmdbKey = $("tmdbKey").value.trim();
-
-    async function gameLookup() {
-      if (!rawgKey) return null;
-      const search = await fetch("https://api.rawg.io/api/games?key=" + encodeURIComponent(rawgKey) + "&search=" + encodeURIComponent(title) + "&page_size=1");
-      if (!search.ok) throw new Error("RAWG HTTP " + search.status);
-      const results = (await search.json()).results || [];
-      if (!results.length) return null;
-      const detail = await fetch("https://api.rawg.io/api/games/" + results[0].id + "?key=" + encodeURIComponent(rawgKey));
-      if (!detail.ok) throw new Error("RAWG details HTTP " + detail.status);
-      return { type: "games", item: buildGameItem(await detail.json()) };
+    if(entry._full)return{type:entry.type||"games",item:entry.item};
+    const title=entry.title,type=entry.type||"auto",rawgKey=$("rawgKey").value.trim(),tmdbKey=$("tmdbKey").value.trim();
+    async function gameLookup(){
+      if(!rawgKey)throw new Error("RAWG_KEY_NOT_CONFIGURED");
+      const r=await fetch("https://api.rawg.io/api/games?key="+encodeURIComponent(rawgKey)+"&search="+encodeURIComponent(title)+"&page_size=5");
+      if(!r.ok)throw new Error("RAWG HTTP "+r.status);
+      const rows=(await r.json()).results||[];if(!rows.length)return null;
+      rows.sort((a,b)=>titleSimilarity(title,b.name)-titleSimilarity(title,a.name));
+      const d=await fetch("https://api.rawg.io/api/games/"+rows[0].id+"?key="+encodeURIComponent(rawgKey));
+      if(!d.ok)throw new Error("RAWG details HTTP "+d.status);
+      const item=buildGameItem(await d.json());return{type:"games",item,score:titleSimilarity(title,item.title)};
     }
-    async function movieLookup() {
-      if (!tmdbKey) return null;
-      const search = await fetch("https://api.themoviedb.org/3/search/movie?api_key=" + encodeURIComponent(tmdbKey) + "&query=" + encodeURIComponent(title) + "&language=ru-RU&page=1");
-      if (!search.ok) throw new Error("TMDB HTTP " + search.status);
-      const results = (await search.json()).results || [];
-      if (!results.length) return null;
-      const detail = await fetch("https://api.themoviedb.org/3/movie/" + results[0].id + "?api_key=" + encodeURIComponent(tmdbKey) + "&language=ru-RU");
-      if (!detail.ok) throw new Error("TMDB details HTTP " + detail.status);
-      return { type: "movies", item: buildMovieItem(await detail.json()) };
+    async function movieLookup(){
+      if(!tmdbKey)throw new Error("TMDB_KEY_NOT_CONFIGURED");
+      const r=await fetch("https://api.themoviedb.org/3/search/movie?api_key="+encodeURIComponent(tmdbKey)+"&query="+encodeURIComponent(title)+"&language=ru-RU&page=1");
+      if(!r.ok)throw new Error("TMDB HTTP "+r.status);
+      const rows=(await r.json()).results||[];if(!rows.length)return null;
+      rows.sort((a,b)=>titleSimilarity(title,b.title)-titleSimilarity(title,a.title));
+      const d=await fetch("https://api.themoviedb.org/3/movie/"+rows[0].id+"?api_key="+encodeURIComponent(tmdbKey)+"&language=ru-RU");
+      if(!d.ok)throw new Error("TMDB details HTTP "+d.status);
+      const item=buildMovieItem(await d.json());return{type:"movies",item,score:titleSimilarity(title,item.title)};
     }
-    if (type === "games") return await gameLookup();
-    if (type === "movies") return await movieLookup();
-    return (await gameLookup()) || (await movieLookup());
+    if(type==="games")return gameLookup();if(type==="movies")return movieLookup();
+    if(!rawgKey||!tmdbKey)throw new Error("RAWG_AND_TMDB_KEYS_REQUIRED_FOR_AUTO_TYPE");
+    const outcomes=await Promise.allSettled([gameLookup(),movieLookup()]);
+    const candidates=outcomes.filter(x=>x.status==="fulfilled"&&x.value).map(x=>x.value).sort((a,b)=>b.score-a.score);
+    if(!candidates.length){const failure=outcomes.find(x=>x.status==="rejected");if(failure)throw failure.reason;throw new Error("NOT_FOUND_IN_RAWG_OR_TMDB")}
+    if(candidates[0].score<0.72||(candidates[1]&&candidates[0].score-candidates[1].score<0.08))throw new Error("TYPE_OR_TITLE_AMBIGUOUS // add game: or movie: prefix");
+    return candidates[0];
   }
 
-  async function startImport() {
-    const button = document.querySelector('button[onclick="startImport()"]');
-    const mode = $("importDupMode").value;
-    const status = $("importStatus");
-    const preview = $("importPreview");
-    if (!$("importText").value.trim()) return setStatus(status, "IMPORT_ERR // add text or choose a file", false);
-    let parsed;
-    try { parsed = parseImport($("importText").value); }
-    catch (e) { return setStatus(status, "PARSE_ERR: " + e.message, false); }
-
-    const entries = [
-      ...parsed.games.map(x => ({ ...x, type: "games" })),
-      ...parsed.movies.map(x => ({ ...x, type: "movies" })),
-      ...parsed.auto
-    ];
-    if (!entries.length) return setStatus(status, "IMPORT_ERR // no records found", false);
-
-    const counts = { added: 0, updated: 0, skipped: 0, failed: 0 };
-    const messages = [];
-    if (button) button.disabled = true;
-    preview.innerHTML = "";
-    try {
-      for (let i = 0; i < entries.length; i++) {
-        const entry = entries[i];
-        const label = (entry.item && entry.item.title) || entry.title || ("Record " + (i + 1));
-        setStatus(status, "PROCESSING " + (i + 1) + "/" + entries.length + " // " + label, true);
-        try {
-          const resolved = await resolveImportTitle(entry);
-          if (!resolved || !resolved.item) {
-            counts.failed++;
-            messages.push({ title: label, result: "NOT_FOUND" });
-          } else {
-            const outcome = applyImportedItem(resolved.type, resolved.item, mode);
-            counts[outcome] = (counts[outcome] || 0) + 1;
-            messages.push({ title: resolved.item.title, result: outcome.toUpperCase() });
-          }
-        } catch (e) {
-          counts.failed++;
-          messages.push({ title: label, result: "ERROR: " + e.message });
-        }
-        if (i < entries.length - 1) await new Promise(resolve => setTimeout(resolve, 180));
+  async function startImport(rawInput){
+    if(importRunning)return;const status=$("importStatus"),preview=$("importPreview"),raw=String(rawInput||"").trim();if(!raw)return;
+    importRunning=true;preview.innerHTML="";
+    try{
+      let parsed;try{parsed=parseImport(raw)}catch(e){setStatus(status,"PARSE_ERR: "+e.message,false);return}
+      const entries=[...parsed.games.map(x=>({...x,type:"games"})),...parsed.movies.map(x=>({...x,type:"movies"})),...parsed.auto];
+      if(!entries.length){setStatus(status,"IMPORT_ERR // no records found",false);return}
+      const counts={added:0,updated:0,skipped:0,failed:0},messages=[];
+      for(let i=0;i<entries.length;i++){
+        const entry=entries[i],label=(entry.item&&entry.item.title)||entry.title||("Record "+(i+1));
+        setStatus(status,"PROCESSING "+(i+1)+"/"+entries.length+" // "+label,true);
+        try{const resolved=await resolveImportTitle(entry);if(!resolved||!resolved.item){counts.failed++;messages.push({title:label,result:"NOT_FOUND"})}
+          else{const outcome=applyImportedItem(resolved.type,resolved.item);counts[outcome]=(counts[outcome]||0)+1;messages.push({title:resolved.item.title,result:outcome.toUpperCase()})}
+        }catch(e){counts.failed++;messages.push({title:label,result:"ERROR: "+e.message})}
+        if(i<entries.length-1)await new Promise(resolve=>setTimeout(resolve,180));
       }
-      renderAll();
-      preview.innerHTML = "";
-      messages.forEach(message => {
-        const row = document.createElement("div");
-        row.className = "status";
-        row.textContent = message.result + " // " + message.title;
-        preview.appendChild(row);
-      });
-      setStatus(status, "IMPORT_DONE // +" + counts.added + " added · " + counts.updated +
-        " updated · " + counts.skipped + " skipped · " + counts.failed + " failed", counts.failed === 0);
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }
-
-  function cleanDuplicatesInData() {
-    const removed = { games: 0, movies: 0 };
-    for (const type of ["games", "movies"]) {
-      const unique = [];
-      for (const item of DATA[type]) {
-        const duplicate = unique.some(existing =>
-          normalizeForDedup(existing.title) === normalizeForDedup(item.title) ||
-          titleSimilarity(existing.title, item.title) >= 0.94
-        );
-        if (duplicate) removed[type]++;
-        else unique.push(item);
-      }
-      DATA[type] = unique;
-    }
-    renderAll();
-    const total = removed.games + removed.movies;
-    setStatus($("saveStatus"), total ?
-      "DEDUP_DONE // removed " + total + " (" + removed.games + " games, " + removed.movies + " films)" :
-      "DEDUP_DONE // no duplicates", true);
+      renderAll();messages.forEach(m=>{const row=document.createElement("div");row.className="status";row.textContent=m.result+" // "+m.title;preview.appendChild(row)});
+      setStatus(status,"IMPORT_DONE // +"+counts.added+" added · "+counts.updated+" updated · "+counts.skipped+" skipped · "+counts.failed+" failed",counts.failed===0);
+    }finally{importRunning=false}
   }
 
   restoreSettings();
