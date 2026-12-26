@@ -1,0 +1,6 @@
+# Require owner review for application, deployment and database changes
+* @RHadas
+/.github/ @RHadas
+/api/ @RHadas
+/lib/ @RHadas
+/supabase/ @RHadas

@@ -258,7 +258,7 @@
       <p class="hint">Скопируйте этот ID и отправьте разработчику — по нему активируется ваш персональный список.</p>
       <div class="id-row">
         <code id="channelId" class="id-value">—</code>
-        <button class="btn primary" onclick="copyId()">Скопировать ID</button>
+        <button class="btn primary" id="copyIdBtn" type="button">Скопировать ID</button>
       </div>
     </div>
 
@@ -297,58 +297,6 @@
     </div>
   </div>
 
-<script>
-  function copyId() {
-    const el = document.getElementById("channelId");
-    if (!el || el.textContent === "—") return;
-    navigator.clipboard.writeText(el.textContent);
-    alert("ID скопирован: " + el.textContent);
-  }
-
-  async function loadStats() {
-    const pill = document.getElementById("statusPill");
-    const gEl = document.getElementById("gamesCount");
-    const mEl = document.getElementById("moviesCount");
-
-    let url = "https://rhadas.github.io/collection-overlay/data.json";
-
-    const authPromise = new Promise((resolve) => {
-      if (window.self !== window.top && window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
-        Twitch.ext.onAuthorized((auth) => {
-          const el = document.getElementById("channelId");
-          if (el && auth && auth.channelId) el.textContent = auth.channelId;
-          if (auth && auth.channelId) {
-            url = `https://rhadas.github.io/collection-overlay/lists/${auth.channelId}.json`;
-          }
-          resolve();
-        });
-      } else {
-        resolve();
-      }
-    });
-
-    await authPromise;
-
-    try {
-      let res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) {
-        res = await fetch("https://rhadas.github.io/collection-overlay/data.json?t=" + Date.now(), { cache: "no-store" });
-      }
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      gEl.textContent = Array.isArray(data.games) ? String(data.games.length).padStart(2, "0") : "00";
-      mEl.textContent = Array.isArray(data.movies) ? String(data.movies.length).padStart(2, "0") : "00";
-      pill.textContent = "DATASET SYNCED";
-      pill.classList.remove("err");
-    } catch (e) {
-      gEl.textContent = "00";
-      mEl.textContent = "00";
-      pill.textContent = "ACCESS_LOCKED";
-      pill.classList.add("err");
-    }
-  }
-
-  loadStats();
-</script>
+<script src="/config.js"></script>
 </body>
 </html>
