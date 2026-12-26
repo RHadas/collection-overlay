@@ -15,13 +15,13 @@ Vercel Node.js serverless functions under /api. The Twitch Extension viewer and 
 - TMDB_API_KEY (server-only)
 
 ### Twitch OAuth domain rule
-Do not use a deployment-specific Vercel URL (the random URL that changes on each redeploy) for OAuth. Use the stable branch-assigned Preview domain:
+Do not use a deployment-specific Vercel URL (the random URL that changes on each redeploy) for OAuth, and do not reuse the previous `feature/multi-streamer-platform` Preview host. For this test cycle, use the stable Preview domain assigned by Vercel to the `test/twitch-current-build` branch:
 
-`https://collection-overlay-git-feature-multi-s-7e930e-mrnovgorodov-2382.vercel.app/api/auth-callback`
+`https://<test-branch-preview-domain>/api/auth-callback`
 
-Set this exact value in Vercel Preview as `TWITCH_REDIRECT_URI` and register the same exact URL in the Twitch Developer Console OAuth Redirect URLs.
+Set that exact callback in the Vercel Preview environment as `TWITCH_REDIRECT_URI` and register the same exact URL in the existing Twitch Extension's OAuth Redirect URLs. The branch's stable domain must be taken from the Vercel deployment details; never substitute a guessed or deployment-specific URL.
 
-The OAuth start route automatically redirects requests from deployment-specific Preview URLs to the callback host before creating the state cookie. This keeps the OAuth state cookie and callback on the same host. Always open the creator dashboard through the stable branch domain when testing.
+The OAuth start route automatically redirects requests from deployment-specific Preview URLs to the callback host before creating the state cookie. This keeps the OAuth state cookie and callback on the same host. Always open the creator dashboard through the same stable test-branch Preview domain when testing.
 
 ## Routes
 - /streamers.html — creator sign-in and dashboard
