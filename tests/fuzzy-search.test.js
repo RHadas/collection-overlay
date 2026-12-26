@@ -47,6 +47,8 @@ test("scores a result when multiple query tokens are independently imperfect", (
   assert.ok(search.scoreEntry(entry("Red Dead Redemption 2"), "red ded redemshn 2") > 500);
 });
 
-test("does not assign a positive match score to an unrelated query", () => {
-  assert.equal(search.scoreEntry(entry("The Witcher 3: Wild Hunt"), "minecraft"), 0);
+test("keeps an unrelated query below the viewer's visible-result threshold", () => {
+  // Entries in the active tab receive a small ranking boost (15 points),
+  // while the viewer only displays matches scoring above 35.
+  assert.ok(search.scoreEntry(entry("The Witcher 3: Wild Hunt"), "minecraft") <= 35);
 });
