@@ -14,7 +14,7 @@ module.exports = async function handler(req, res) {
     if (apps.error || streamers.error) return send(res, 500, { error: "DATABASE_ERROR" });
     if (req.query && req.query.collection_for) {
       const streamerId = String(req.query.collection_for);
-      if (!/^\\d{1,32}$/.test(streamerId)) return send(res, 400, { error: "INVALID_STREAMER_ID" });
+      if (!/^\d{1,32}$/.test(streamerId)) return send(res, 400, { error: "INVALID_STREAMER_ID" });
       const { data, error } = await supabase.from("collection_items").select("*")
         .eq("twitch_user_id", streamerId).order("item_type").order("title").limit(500);
       if (error) return send(res, 500, { error: "DATABASE_ERROR" });
@@ -24,7 +24,7 @@ module.exports = async function handler(req, res) {
   }
   const b = req.body || {};
   if (b.action === "update_collection_item") {
-    if (!b.twitch_user_id || !/^\\d{1,32}$/.test(String(b.twitch_user_id)) || !b.item_id) return send(res, 400, { error: "INVALID_COLLECTION_ITEM" });
+    if (!b.twitch_user_id || !/^\d{1,32}$/.test(String(b.twitch_user_id)) || !b.item_id) return send(res, 400, { error: "INVALID_COLLECTION_ITEM" });
     const { normalizeCoverUrl, normalizeTitle, normalizeMetadata } = require("../lib/security");
     const patch = {};
     try {
