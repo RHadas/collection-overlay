@@ -263,6 +263,7 @@
 .pc-status{font:10px var(--font-mono);padding:8px 0;color:var(--text-secondary)}
 .pc-status.ok{color:#56d364}.pc-status.err{color:#ff7b72}
 .pc-ops{display:grid;grid-template-columns:1fr 1fr;gap:12px;color:var(--text-secondary);font-size:11px;line-height:1.5;padding-top:10px}
+.pc-collection-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0}.pc-collection-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 10px}.pc-collection-tabs button.active{background:var(--accent-blue);color:var(--bg-void)}.pc-collection-list{max-height:460px;overflow:auto;border-top:1px solid var(--border-dim)}.pc-collection-item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-dim)}.pc-collection-item img{width:52px;height:68px;object-fit:cover;background:var(--bg-void);border:1px solid var(--border-mid)}.pc-collection-item strong{display:block;font-size:12px;overflow-wrap:anywhere}.pc-collection-item small{display:block;color:var(--text-secondary);font:9px var(--font-mono);margin-top:4px;overflow-wrap:anywhere}.pc-editor{margin-top:12px;padding:12px;border:1px solid var(--border-mid);background:var(--bg-void)}.pc-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pc-editor-grid>div{min-width:0}.pc-editor textarea{width:100%;min-height:110px}.pc-editor-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}@media(max-width:720px){.pc-editor-grid{grid-template-columns:1fr}.pc-collection-toolbar{grid-template-columns:1fr}.pc-collection-item{grid-template-columns:44px minmax(0,1fr) auto}.pc-collection-item img{width:44px;height:58px}}
 @media(max-width:720px){.pc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-record{align-items:flex-start;flex-wrap:wrap}.pc-record-main{flex-basis:100%}.pc-actions{width:100%;justify-content:flex-start}.pc-ops{grid-template-columns:1fr}}
 
 </style>
@@ -337,8 +338,41 @@
         <div id="pcStreamers" class="pc-empty">ЗАГРУЗКА...</div>
       </div>
     </details>
+    <details class="pc-sub" id="pcCollectionsPanel">
+      <summary>03 // КОЛЛЕКЦИИ СТРИМЕРОВ <span class="pc-pill info">OWNER EDIT</span></summary>
+      <div class="pc-sub-body">
+        <p class="hint" style="margin:10px 0 4px">Просмотр и редактирование записей выбранного канала. Изменения сохраняются непосредственно в коллекции стримера.</p>
+        <div class="pc-collection-toolbar">
+          <select id="pcCollectionStreamer"><option value="">Сначала загрузите список стримеров</option></select>
+          <button class="secondary sm" id="pcCollectionLoad">Открыть коллекцию</button>
+        </div>
+        <div class="pc-collection-tabs">
+          <button type="button" class="active" data-pc-collection-type="game">ИГРЫ</button>
+          <button type="button" data-pc-collection-type="movie">ФИЛЬМЫ</button>
+          <input id="pcCollectionSearch" type="search" placeholder="Поиск по коллекции..." style="flex:1 1 180px">
+          <span class="pc-pill" id="pcCollectionCount">0</span>
+        </div>
+        <div id="pcCollectionStatus" class="pc-status">ВЫБЕРИТЕ СТРИМЕРА</div>
+        <div id="pcCollectionList" class="pc-collection-list"><div class="pc-empty">Коллекция ещё не загружена.</div></div>
+        <div id="pcCollectionEditor" class="pc-editor" hidden>
+          <strong class="card-code">РЕДАКТИРОВАНИЕ ЗАПИСИ</strong>
+          <div class="pc-editor-grid">
+            <div><label>Название</label><input id="pcEditTitle"></div>
+            <div><label>Тип записи</label><select id="pcEditType"><option value="game">Игра</option><option value="movie">Фильм</option></select></div>
+            <div><label>Обложка URL (HTTPS)</label><input id="pcEditCover"></div>
+            <div><label>Источник</label><select id="pcEditSource"><option value="rawg">RAWG</option><option value="tmdb">TMDB</option><option value="manual">MANUAL</option></select></div>
+            <div><label>External ID</label><input id="pcEditExternalId"></div>
+            <div style="grid-column:1/-1"><label>Metadata // JSON</label><textarea id="pcEditMetadata" spellcheck="false"></textarea></div>
+          </div>
+          <div class="pc-editor-actions">
+            <button class="bone" id="pcCollectionSave">Сохранить изменения</button>
+            <button class="secondary" id="pcCollectionCancel">Отмена</button>
+          </div>
+        </div>
+      </div>
+    </details>
     <details class="pc-sub">
-      <summary>03 // СЛУЖЕБНАЯ ИНФОРМАЦИЯ И БЕЗОПАСНОСТЬ</summary>
+      <summary>04 // СЛУЖЕБНАЯ ИНФОРМАЦИЯ И БЕЗОПАСНОСТЬ</summary>
       <div class="pc-sub-body"><div class="pc-ops">
         <div><b>СЕКРЕТЫ И API-КЛЮЧИ</b><br>RAWG / TMDB, Supabase service-role и Twitch OAuth secrets остаются на сервере и не отображаются в панели.</div>
         <div><b>УПРАВЛЕНИЕ ДОСТУПОМ</b><br>Одобрение открывает доступ. Пауза временно приостанавливает его. Отзыв отключает подключение. Учётная запись владельца защищена.</div>
@@ -1034,6 +1068,9 @@
       el("pcAppCount").textContent=pending.length;el("pcStreamerCount").textContent=users.length;
       el("pcApplications").innerHTML=pending.length?pending.map(x=>record(x,"application")).join(""):'<div class="pc-empty">NO_PENDING_APPLICATIONS // Новых заявок нет</div>';
       const owner=users.find(x=>x.account_role==="owner");el("pcOwnerIdentity").textContent="OWNER SESSION // "+(owner?esc(owner.twitch_user_id):"VERIFIED");
+      const selector=el("pcCollectionStreamer"),selected=selector.value;
+      selector.innerHTML='<option value="">Выберите стримера...</option>'+(users.filter(x=>x.account_role!=="owner").map(x=>'<option value="'+esc(x.twitch_user_id)+'">'+esc(x.display_name||x.twitch_login||x.twitch_user_id)+' (@'+esc(x.twitch_login||"—")+')</option>').join(""));
+      if(selected&&users.some(x=>x.twitch_user_id===selected))selector.value=selected;
       renderStreamers();
     }
     function renderStreamers(){
@@ -1042,6 +1079,42 @@
       el("pcFilterCount").textContent=rows.length+" / "+all.length;
       el("pcStreamers").innerHTML=rows.length?rows.map(x=>record(x,"streamer")).join(""):'<div class="pc-empty">Совпадений нет</div>';
     }
+    let collectionItems=[],collectionType="game",editingCollectionItem=null;
+    const collectionStatus=(m,k)=>{el("pcCollectionStatus").textContent=m;el("pcCollectionStatus").className="pc-status"+(k?" "+k:"")};
+    function renderCollection(){
+      const q=el("pcCollectionSearch").value.trim().toLowerCase();
+      const rows=collectionItems.filter(x=>x.item_type===collectionType&&[x.title,x.external_source,x.external_id].some(v=>String(v||"").toLowerCase().includes(q)));
+      el("pcCollectionCount").textContent=rows.length+" / "+collectionItems.filter(x=>x.item_type===collectionType).length;
+      el("pcCollectionList").innerHTML=rows.length?rows.map(x=>'<div class="pc-collection-item"><img src="'+esc(x.cover_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.external_source||"manual")+' · '+esc(x.external_id||"NO EXTERNAL ID")+' · '+esc(x.id)+'</small></div><button class="secondary sm" data-pc-edit-collection="'+esc(x.id)+'">ИЗМЕНИТЬ</button></div>').join(""):'<div class="pc-empty">В этой категории записей не найдено.</div>';
+    }
+    async function loadCollection(){
+      const streamerId=el("pcCollectionStreamer").value;if(!streamerId)return collectionStatus("СНАЧАЛА ВЫБЕРИТЕ СТРИМЕРА","err");
+      el("pcCollectionLoad").disabled=true;collectionStatus("ЗАГРУЖАЕМ КОЛЛЕКЦИЮ...");
+      try{const d=await request("/api/admin?collection_for="+encodeURIComponent(streamerId));collectionItems=d.items||[];el("pcCollectionEditor").hidden=true;renderCollection();collectionStatus("ЗАГРУЖЕНО // "+collectionItems.length+" ЗАПИСЕЙ","ok")}
+      catch(e){collectionStatus("LOAD_ERROR // "+e.message,"err");collectionItems=[];renderCollection()}
+      finally{el("pcCollectionLoad").disabled=false}
+    }
+    function editCollectionItem(id){
+      const x=collectionItems.find(v=>String(v.id)===String(id));if(!x)return;
+      editingCollectionItem=x;el("pcEditTitle").value=x.title||"";el("pcEditType").value=x.item_type||"game";el("pcEditCover").value=x.cover_url||"";
+      el("pcEditSource").value=x.external_source||"manual";el("pcEditExternalId").value=x.external_id||"";
+      el("pcEditMetadata").value=JSON.stringify(x.metadata||{},null,2);el("pcCollectionEditor").hidden=false;
+      el("pcCollectionEditor").scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    async function saveCollectionItem(){
+      if(!editingCollectionItem)return;
+      let metadata;try{metadata=JSON.parse(el("pcEditMetadata").value||"{}");if(!metadata||Array.isArray(metadata)||typeof metadata!=="object")throw new Error("Metadata должен быть JSON-объектом")}
+      catch(e){return collectionStatus("INVALID_METADATA // "+e.message,"err")}
+      const streamerId=el("pcCollectionStreamer").value;
+      const body={action:"update_collection_item",twitch_user_id:streamerId,item_id:editingCollectionItem.id,
+        title:el("pcEditTitle").value,item_type:el("pcEditType").value,cover_url:el("pcEditCover").value||null,
+        external_source:el("pcEditSource").value,external_id:el("pcEditExternalId").value||null,metadata};
+      el("pcCollectionSave").disabled=true;collectionStatus("СОХРАНЯЕМ ИЗМЕНЕНИЯ...");
+      try{const d=await request("/api/admin",{method:"POST",body:JSON.stringify(body)});collectionItems=collectionItems.map(x=>String(x.id)===String(d.item.id)?d.item:x);el("pcCollectionEditor").hidden=true;editingCollectionItem=null;renderCollection();collectionStatus("SAVED // ЗАПИСЬ ОБНОВЛЕНА","ok")}
+      catch(e){collectionStatus("SAVE_ERROR // "+e.message,"err")}
+      finally{el("pcCollectionSave").disabled=false}
+    }
+
     async function load(){
       el("pcRefresh").disabled=true;status("SYNC // ЗАГРУЖАЕМ ДАННЫЕ МАСТЕР-ПАНЕЛИ...");
       try{const d=await request("/api/admin");snapshot={applications:d.applications||[],streamers:d.streamers||[]};el("pcAuth").textContent="OWNER AUTHENTICATED";el("pcAuth").className="pc-pill ok";status("CONNECTED // Данные платформы успешно обновлены.","ok");render()}
@@ -1056,6 +1129,13 @@
     }
     el("pcRefresh").addEventListener("click",load);el("pcSearch").addEventListener("input",renderStreamers);
     el("platformControl").addEventListener("click",e=>{const b=e.target.closest("button[data-pc-action]");if(b)act(b.dataset.pcId,b.dataset.pcAction)});
+    el("pcCollectionLoad").addEventListener("click",loadCollection);
+    el("pcCollectionSearch").addEventListener("input",renderCollection);
+    el("pcCollectionList").addEventListener("click",e=>{const b=e.target.closest("[data-pc-edit-collection]");if(b)editCollectionItem(b.dataset.pcEditCollection)});
+    el("pcCollectionSave").addEventListener("click",saveCollectionItem);
+    el("pcCollectionCancel").addEventListener("click",()=>{el("pcCollectionEditor").hidden=true;editingCollectionItem=null});
+    el("pcCollectionPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pc-collection-type]");if(!b)return;collectionType=b.dataset.pcCollectionType;el("pcCollectionPanel").querySelectorAll("[data-pc-collection-type]").forEach(x=>x.classList.toggle("active",x===b));renderCollection()});
+
     load();
   })();
 
