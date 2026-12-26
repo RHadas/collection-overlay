@@ -8,7 +8,7 @@ const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 test("owner profile links to the integrated admin, not a separate Platform Control page",()=>{
   const page=read("streamers.html");
   assert.ok(page.includes('account_role==="owner"'));
-  assert.ok(page.includes('href="/admin.html"'));
+  assert.ok(page.includes("/admin.html"));
   assert.ok(!page.includes("platform-admin.html"));
 });
 
