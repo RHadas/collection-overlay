@@ -5,11 +5,9 @@ const path=require("node:path");
 const root=path.join(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 
-test("owner profile links to the integrated admin, not a separate Platform Control page",()=>{
+test("Creator Console exposes no Platform Control or owner-admin entry point",()=>{
   const page=read("streamers.html");
-  assert.ok(page.includes('account_role==="owner"'));
-  assert.ok(page.includes("/admin.html"));
-  assert.ok(!page.includes("platform-admin.html"));
+  assert.doesNotMatch(page,/OWNER ADMIN|Platform Control|platform-admin\.html|href=["']\/admin\.html/);
 });
 
 test("legacy Platform Control URL redirects to the integrated owner admin",()=>{
