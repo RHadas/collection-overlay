@@ -821,7 +821,7 @@
     catch(err){setStatus($("importStatus"),"FILE_ERR: "+err.message,false)}
   });
   $("importText").addEventListener("paste",()=>setTimeout(startImport,0));
-  $("importText").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();startImport()}});
+  $("importText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();startImport()}});
 
   function parseImport(raw) {
     raw = String(raw || "").replace(/^\uFEFF/, "").trim();
