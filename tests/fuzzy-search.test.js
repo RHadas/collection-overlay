@@ -5,10 +5,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 function loadSearchFunctions() {
-  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "viewer.js"), "utf8");
   const start = html.indexOf("  const TRANSLIT_MAP =");
   const end = html.indexOf("  function getItemImageUrl", start);
-  assert.ok(start >= 0 && end > start, "Search implementation block must exist in index.html");
+  assert.ok(start >= 0 && end > start, "Search implementation block must exist in viewer.js");
   const source = html.slice(start, end);
   const context = vm.createContext({});
   vm.runInContext(
