@@ -817,23 +817,22 @@
   const MOVIE_KEYS = ["movie","movies","фильм","фильмы","film","films"];
 
   let importRunning = false;
-  $("importFile").addEventListener("change", async e => {
-    const file=e.target.files[0];if(!file)return;
+  async function importAdminFile(file){
+    if(!file||importRunning)return;
+    if(!/\\.(txt|csv|json)$/i.test(file.name)){setStatus($("importStatus"),"Нужен файл TXT, CSV или JSON.",false);return}
     $("adminImportFileName").textContent=file.name;
     try{await startImport(await file.text())}
     catch(err){setStatus($("importStatus"),"FILE_ERR: "+err.message,false)}
-    finally{$("importFile").value=""}
+  }
+  $("importFile").addEventListener("change",async e=>{
+    await importAdminFile(e.target.files[0]);
+    $("importFile").value="";
   });
   const adminDropZone=$("adminImportDropZone");
   adminDropZone.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("importFile").click()}});
   ["dragenter","dragover"].forEach(name=>adminDropZone.addEventListener(name,e=>{e.preventDefault();adminDropZone.style.background="rgba(79,143,247,.16)"}));
   ["dragleave","drop"].forEach(name=>adminDropZone.addEventListener(name,e=>{e.preventDefault();adminDropZone.style.background="rgba(79,143,247,.06)"}));
-  adminDropZone.addEventListener("drop",async e=>{
-    const file=e.dataTransfer.files[0];if(!file)return;
-    $("adminImportFileName").textContent=file.name;
-    try{await startImport(await file.text())}
-    catch(err){setStatus($("importStatus"),"FILE_ERR: "+err.message,false)}
-  });
+  adminDropZone.addEventListener("drop",e=>importAdminFile(e.dataTransfer.files[0]));
 
   function parseImport(raw) {
     raw = String(raw || "").replace(/^\uFEFF/, "").trim();
