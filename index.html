@@ -853,7 +853,8 @@
       else if (q.length >= 3 && levenshtein(q, alias) <= (q.length >= 7 ? 2 : 1)) total = Math.max(total, 760);
     }
     for (const alias of entry.aliasesTr) {
-      if (alias === qTr) total = Math.max(total, 1250);\n      else if (alias.includes(qTr)) total = Math.max(total, 900);
+      if (alias === qTr) total = Math.max(total, 1250);
+      else if (alias.includes(qTr)) total = Math.max(total, 900);
       else if (qTr.length >= 3 && levenshtein(qTr, alias) <= 1) total = Math.max(total, 740);
     }
     for (const tag of entry.tags) {
