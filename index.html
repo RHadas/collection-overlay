@@ -1080,6 +1080,22 @@
   function closeDetail() { detailModal.classList.remove("open"); }
   document.getElementById("detailClose").onclick = closeDetail;
 
+  function getApiBase() {
+    const override = new URLSearchParams(location.search).get("api_base");
+    if (override) {
+      try {
+        const url = new URL(override);
+        const allowedHost = url.hostname === "collection-overlay.vercel.app" ||
+          /^collection-overlay(?:-[a-z0-9-]+)?-mrnovgorodov-2382\\.vercel\\.app$/i.test(url.hostname);
+        if (url.protocol === "https:" && allowedHost && !url.username && !url.password &&
+            url.pathname === "/" && !url.search && !url.hash) return url.origin;
+      } catch (_) {}
+    }
+    return location.hostname.endsWith(".vercel.app")
+      ? location.origin
+      : "https://collection-overlay.vercel.app";
+  }
+
   function escapeHtml(str) {
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -1090,9 +1106,7 @@
     if (IS_TWITCH_MODE) {
       if (twitchChannelId) {
         try {
-          const apiBase = location.hostname.endsWith(".vercel.app")
-            ? location.origin
-            : "https://collection-overlay.vercel.app";
+          const apiBase = getApiBase();
           const response = await fetch(apiBase + "/api/extension-collection?channel_id=" + encodeURIComponent(twitchChannelId), {
             cache: "no-store",
             mode: "cors"
