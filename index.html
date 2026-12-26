@@ -768,8 +768,8 @@
     { match: ["baldur's gate"], aliases: ["бг3"] }
   ];
   function normalize(str) {
-    return String(str || "").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-      .replace(/ё/g, "е").replace(/[^a-zа-я0-9\\s]/gi, " ").replace(/\\s+/g, " ").trim();
+    return String(str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/ё/g, "е").replace(/[^a-zа-я0-9\s]/gi, " ").replace(/\s+/g, " ").trim();
   }
   function transliterate(str) {
     let out = "";
@@ -853,7 +853,7 @@
       else if (q.length >= 3 && levenshtein(q, alias) <= (q.length >= 7 ? 2 : 1)) total = Math.max(total, 760);
     }
     for (const alias of entry.aliasesTr) {
-      if (alias === qTr || alias.includes(qTr)) total = Math.max(total, 900);
+      if (alias === qTr) total = Math.max(total, 1250);\n      else if (alias.includes(qTr)) total = Math.max(total, 900);
       else if (qTr.length >= 3 && levenshtein(qTr, alias) <= 1) total = Math.max(total, 740);
     }
     for (const tag of entry.tags) {
