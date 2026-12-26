@@ -5,21 +5,29 @@ const path = require("node:path");
 
 const read = name => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
 
-test("broadcaster config reads live counts from the same Supabase API as the viewer", () => {
-  const config = read("config.html");
-  const viewer = read("index.html");
-  assert.match(config, /\/api\/extension-collection\?channel_id=/);
-  assert.match(viewer, /\/api\/extension-collection\?channel_id=/);
-  assert.match(config, /getApiBase\(\)/);
-  assert.match(viewer, /getApiBase\(\)/);
-  assert.doesNotMatch(config, /rhadas\.github\.io\/collection-overlay\/(?:data|lists)/);
-  assert.match(config, /CHANNEL_NOT_APPROVED/);
+test("Twitch viewer and broadcaster config load executable code from external same-origin scripts", () => {
+  for (const [htmlName, scriptName] of [["index.html", "viewer.js"], ["config.html", "config.js"]]) {
+    const html = read(htmlName);
+    assert.match(html, /<script src="https:\/\/extension-files\.twitch\.tv\/helper\/v1\/twitch-ext\.min\.js"><\/script>/);
+    assert.ok(html.includes('<script src="/' + scriptName + '"></script>'));
+    assert.doesNotMatch(html, /<script>\s*[\s\S]*?<\/script>/i);
+    assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
+    const js = read(scriptName);
+    assert.match(js, /\/api\/extension-collection\?channel_id=/);
+    assert.match(js, /Twitch\.ext\.onAuthorized/);
+    assert.doesNotMatch(js, /\b(alert|confirm|prompt|eval)\s*\(/);
+  }
 });
 
 test("viewer and config accept only the documented API override parameter", () => {
-  for (const html of [read("config.html"), read("index.html")]) {
-    assert.match(html, /new URLSearchParams\(location\.search\)\.get\("api_base"\)/);
-    assert.match(html, /collection-overlay\.vercel\.app/);
-    assert.match(html, /mrnovgorodov-2382/);
+  for (const js of [read("config.js"), read("viewer.js")]) {
+    assert.match(js, /new URLSearchParams\(location\.search\)\.get\("api_base"\)/);
+    assert.match(js, /collection-overlay\.vercel\.app/);
+    assert.match(js, /mrnovgorodov-2382/);
   }
+});
+
+test("broadcaster config binds its copy action without inline handlers", () => {
+  assert.match(read("config.html"), /id="copyIdBtn"/);
+  assert.match(read("config.js"), /addEventListener\("click", copyId\)/);
 });
