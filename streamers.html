@@ -54,6 +54,6 @@ $("txtFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{$("bu
 let bulkImporting=false;
 async function runBulkImport(){const text=$("bulkText").value.trim();if(!text||bulkImporting)return;bulkImporting=true;try{status("importStatus","PROCESSING // автоматическая проверка каталогов и коллекции...","");const d=await api("/api/import",{method:"POST",body:JSON.stringify({text})});status("importStatus","IMPORT_DONE // +"+d.added+" added · "+d.updated+" updated · "+d.skipped+" skipped · "+d.failed+" failed\n"+d.results.map(x=>x.status+" // "+x.title).join("\n"),d.failed?"err":"ok");await loadItems()}catch(e){status("importStatus",e.message,"err")}finally{bulkImporting=false}}
 $("bulkText").addEventListener("paste",()=>setTimeout(runBulkImport,0));
-$("bulkText").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();runBulkImport()}});
+$("bulkText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();runBulkImport()}});
 boot();
 </script></body></html>
