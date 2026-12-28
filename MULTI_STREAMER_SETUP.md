@@ -24,7 +24,7 @@ Set that exact callback in the Vercel Preview environment as `TWITCH_REDIRECT_UR
 The OAuth start route automatically redirects requests from deployment-specific Preview URLs to the callback host before creating the state cookie. This keeps the OAuth state cookie and callback on the same host. Always open the creator dashboard through the same stable test-branch Preview domain when testing.
 
 ## Routes
-- /streamers.html — creator sign-in and dashboard
+- /creator.html — creator sign-in and dashboard
 - /privacy.html — creator privacy notice
 - /platform-admin.html — owner-only approvals and streamer access
 - GET /api/auth-twitch — starts Twitch OAuth on the canonical callback host

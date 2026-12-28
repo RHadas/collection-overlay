@@ -32,7 +32,7 @@ test("viewer search filters strictly by active tab and retains fuzzy matching",(
   assert.equal(result.join("|"),"games|movies");
 });
 test("owner and creator bindings reference existing DOM IDs",()=>{
-  for(const name of ["admin.html","streamers.html"]){
+  for(const name of ["admin.html","creator.html"]){
     const src=fs.readFileSync(name,"utf8"),[html,js]=src.split("<script>");
     const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
     for(const [,id] of js.matchAll(/(?:\$|el)\("([^"]+)"\)/g))assert.ok(ids.has(id),name+": "+id);

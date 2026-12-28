@@ -6,17 +6,17 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   if (!process.env.TWITCH_CLIENT_ID || !process.env.TWITCH_REDIRECT_URI || !process.env.TWITCH_CLIENT_SECRET || (process.env.SESSION_SECRET || "").length < 32) {
-    return res.redirect("/streamers.html?auth_error=server_config_missing");
+    return res.redirect("/creator.html?auth_error=server_config_missing");
   }
 
   let callbackUrl;
   try {
     callbackUrl = new URL(process.env.TWITCH_REDIRECT_URI);
     if (callbackUrl.protocol !== "https:" || callbackUrl.pathname !== "/api/auth-callback" || callbackUrl.search || callbackUrl.hash || callbackUrl.username || callbackUrl.password) {
-      return res.redirect("/streamers.html?auth_error=redirect_config_invalid");
+      return res.redirect("/creator.html?auth_error=redirect_config_invalid");
     }
   } catch (_) {
-    return res.redirect("/streamers.html?auth_error=redirect_config_invalid");
+    return res.redirect("/creator.html?auth_error=redirect_config_invalid");
   }
 
   // If a deployment-specific Vercel URL receives the callback, forward the
@@ -36,10 +36,10 @@ module.exports = async function handler(req, res) {
   const expected = cookie(req, "__Host-sc_oauth_state");
   res.setHeader("Set-Cookie", "__Host-sc_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
 
-  if (req.query.error) return res.redirect("/streamers.html?auth_error=" + encodeURIComponent(String(req.query.error)));
+  if (req.query.error) return res.redirect("/creator.html?auth_error=" + encodeURIComponent(String(req.query.error)));
   const validFormat = /^[a-f0-9]{48}$/i.test(state) && /^[a-f0-9]{48}$/i.test(expected);
   const stateMatches = validFormat && crypto.timingSafeEqual(Buffer.from(state, "hex"), Buffer.from(expected, "hex"));
-  if (!code || !stateMatches) return res.redirect("/streamers.html?auth_error=invalid_state");
+  if (!code || !stateMatches) return res.redirect("/creator.html?auth_error=invalid_state");
 
   try {
     const supabase = getSupabase();
@@ -120,10 +120,10 @@ module.exports = async function handler(req, res) {
     }
 
     setSession(res, user);
-    if (existing && existing.access_status === "approved") return res.redirect("/streamers.html");
-    return res.redirect("/streamers.html?status=" + encodeURIComponent(existing ? existing.access_status : "pending"));
+    if (existing && existing.access_status === "approved") return res.redirect("/creator.html");
+    return res.redirect("/creator.html?status=" + encodeURIComponent(existing ? existing.access_status : "pending"));
   } catch (error) {
     console.error("Twitch callback:", error.message);
-    return res.redirect("/streamers.html?auth_error=callback_failed");
+    return res.redirect("/creator.html?auth_error=callback_failed");
   }
 };
