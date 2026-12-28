@@ -5,14 +5,14 @@ module.exports = async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "METHOD_NOT_ALLOWED" });
   res.setHeader("Cache-Control", "no-store");
 
-  if (!process.env.TWITCH_REDIRECT_URI || !process.env.TWITCH_CLIENT_SECRET || !process.env.SESSION_SECRET) {
+  if (!process.env.TWITCH_CLIENT_ID || !process.env.TWITCH_REDIRECT_URI || !process.env.TWITCH_CLIENT_SECRET || (process.env.SESSION_SECRET || "").length < 32) {
     return res.redirect("/streamers.html?auth_error=server_config_missing");
   }
 
   let callbackUrl;
   try {
     callbackUrl = new URL(process.env.TWITCH_REDIRECT_URI);
-    if (callbackUrl.protocol !== "https:" || callbackUrl.pathname !== "/api/auth-callback" || callbackUrl.search || callbackUrl.hash) {
+    if (callbackUrl.protocol !== "https:" || callbackUrl.pathname !== "/api/auth-callback" || callbackUrl.search || callbackUrl.hash || callbackUrl.username || callbackUrl.password) {
       return res.redirect("/streamers.html?auth_error=redirect_config_invalid");
     }
   } catch (_) {
@@ -101,7 +101,7 @@ module.exports = async function handler(req, res) {
       .maybeSingle();
     if (pendingError) throw pendingError;
 
-    if (!pending && (!existing || existing.access_status !== "approved")) {
+    if (!pending && (!existing || ["pending", "rejected", "revoked"].includes(existing.access_status))) {
       const { error } = await supabase.from("connection_applications").insert({
         twitch_user_id: user.id,
         twitch_login: user.login,

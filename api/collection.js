@@ -45,10 +45,11 @@ module.exports = async function handler(req, res) {
   }
 
   const id = req.query.id || (req.body && req.body.id);
-  if (!id || String(id).length > 128) return send(res, 400, { error: "ITEM_ID_REQUIRED" });
+  if (typeof id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return send(res, 400, { error: "ITEM_ID_REQUIRED" });
   if (req.method === "DELETE") {
-    const { error } = await supabase.from("collection_items").delete().eq("id", id).eq("twitch_user_id", owner);
+    const { data, error } = await supabase.from("collection_items").delete().eq("id", id).eq("twitch_user_id", owner).select("id").maybeSingle();
     if (error) return send(res, 500, { error: "DATABASE_ERROR" });
+    if (!data) return send(res, 404, { error: "NOT_FOUND" });
     return send(res, 200, { ok: true });
   }
 
@@ -63,12 +64,16 @@ module.exports = async function handler(req, res) {
   if (b.item_type !== undefined) {
     if (!["game", "movie"].includes(b.item_type)) return send(res, 400, { error: "INVALID_ITEM_TYPE" });
     patch.item_type = b.item_type;
+    const { data: current, error } = await supabase.from("collection_items").select("item_type").eq("id",id).eq("twitch_user_id",owner).maybeSingle();
+    if(error) return send(res,500,{error:"DATABASE_ERROR"});
+    if(!current) return send(res,404,{error:"NOT_FOUND"});
+    if(current.item_type!==b.item_type){patch.external_source="manual";patch.external_id=null;}
   }
   if (!Object.keys(patch).length) return send(res, 400, { error: "EMPTY_UPDATE" });
   patch.updated_at = new Date().toISOString();
   const { data, error } = await supabase.from("collection_items").update(patch).eq("id", id)
     .eq("twitch_user_id", owner).select("*").maybeSingle();
-  if (error) return send(res, 500, { error: "DATABASE_ERROR" });
+  if (error) return send(res, error.code === "23505" ? 409 : 500, { error: error.code === "23505" ? "DUPLICATE" : "DATABASE_ERROR" });
   if (!data) return send(res, 404, { error: "NOT_FOUND" });
   return send(res, 200, { item: data });
 };

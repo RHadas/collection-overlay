@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "internal-release-audit-*": false } },
   "headers": [
     {
       "source": "/(.*)",

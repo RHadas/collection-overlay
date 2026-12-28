@@ -57,7 +57,7 @@ function copyId() {
       idEl.textContent = channelId;
 
       const url = getApiBase() + "/api/extension-collection?channel_id=" + encodeURIComponent(channelId);
-      const response = await fetch(url, { cache: "no-store", mode: "cors" });
+      const response = await fetch(url, { cache: "no-store", mode: "cors", signal: AbortSignal.timeout(10000) });
       if (response.status === 403) throw new Error("CHANNEL_NOT_APPROVED");
       if (!response.ok) throw new Error("COLLECTION_API_" + response.status);
 

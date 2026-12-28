@@ -269,6 +269,8 @@
 </style>
 </head>
 <body>
+<div id="ownerGate" class="card"><p id="ownerGateStatus">Проверка доступа владельца…</p><a href="/api/auth-twitch">Войти через Twitch</a></div>
+<div id="ownerWorkspace" hidden>
 <div class="wrap">
 
   <div class="hud-head">
@@ -434,7 +436,7 @@
         </div>
         <p class="hint">
           Форматы: <b>JSON</b> (data.json), <b>TXT</b> (по названию в строке, с <code>game:</code>/<code>movie:</code> или секциями <code># games</code>/<code># movies</code>), <b>CSV</b> (<code>game,Elden Ring</code>).
-          Без префикса — сначала поиск игры (RAWG), затем фильма (TMDB).
+          Без префикса — проверка обоих каталогов. Неоднозначные названия требуют уточнения.
         </p>
 
         <input type="file" id="importFile" accept=".txt,.csv,.json,text/plain,application/json" hidden />
@@ -480,29 +482,32 @@
   </div>
 </div>
 
+</div>
 <script>
   const DEFAULT_DATA = { games: [], movies: [] };
-  let DATA = structuredClone(DEFAULT_DATA);
+  let DATA = { games: [], movies: [] };
+  try { for(const key of ["admin_rawgKey","admin_tmdbKey","admin_ghToken"]) localStorage.removeItem(key); } catch (_) {}
   let currentType = 'games';
   let editingId = null;
   let importQueue = null;
 
+  function htmlEscape(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   function $(id) { return document.getElementById(id); }
   function setStatus(el, text, ok = true) { el.textContent = text; el.className = "status " + (ok ? "ok" : "err"); }
 
   function saveSettings() {
-    localStorage.setItem("admin_rawgKey", $("rawgKey").value.trim());
-    localStorage.setItem("admin_tmdbKey", $("tmdbKey").value.trim());
-    localStorage.setItem("admin_ghToken", $("ghToken").value.trim());
+    localStorage.removeItem("admin_rawgKey");
+    localStorage.removeItem("admin_tmdbKey");
+    localStorage.removeItem("admin_ghToken");
     localStorage.setItem("admin_ghRepo", $("ghRepo").value.trim());
     localStorage.setItem("admin_ghBranch", $("ghBranch").value.trim());
     localStorage.setItem("admin_targetFile", $("targetFile").value.trim());
-    setStatus($("cfgStatus"), "SETTINGS_SAVED // localStorage", true);
+    setStatus($("cfgStatus"), "SETTINGS_SAVED // ключи не сохраняются", true);
   }
   function restoreSettings() {
-    $("rawgKey").value = localStorage.getItem("admin_rawgKey") || "";
-    $("tmdbKey").value = localStorage.getItem("admin_tmdbKey") || "";
-    $("ghToken").value = localStorage.getItem("admin_ghToken") || "";
+    localStorage.removeItem("admin_rawgKey");
+    localStorage.removeItem("admin_tmdbKey");
+    localStorage.removeItem("admin_ghToken");
     $("ghRepo").value = localStorage.getItem("admin_ghRepo") || "RHadas/collection-overlay";
     $("ghBranch").value = localStorage.getItem("admin_ghBranch") || "main";
     $("targetFile").value = localStorage.getItem("admin_targetFile") || "data.json";
@@ -647,9 +652,11 @@
         const platforms = (g.platforms || []).map(p => p.platform.name).join(", ");
         const div = document.createElement("div");
         div.className = "search-result";
-        div.innerHTML = `<img src="${g.background_image || ''}" alt=""><div class="info"><strong>${g.name}</strong><small>${g.released || "—"} // ${platforms || "—"}</small></div>`;
+        div.innerHTML = `<img src="${htmlEscape(g.background_image || '')}" alt=""><div class="info"><strong>${htmlEscape(g.name)}</strong><small>${htmlEscape(g.released || "—")} // ${htmlEscape(platforms || "—")}</small></div>`;
         div.onclick = () => pickGame(g);
-        box.appendChild(div);
+        div.querySelector("[data-edit]").onclick=()=>editItem(type,item.id);
+      div.querySelector("[data-delete]").onclick=()=>deleteItem(type,item.id);
+      box.appendChild(div);
       });
     } catch (e) { setStatus($("searchStatus"), "RAWG_ERR: " + e.message, false); }
   }
@@ -708,9 +715,11 @@
         const img = m.backdrop_path ? `https://image.tmdb.org/t/p/w300${m.backdrop_path}` : (m.poster_path ? `https://image.tmdb.org/t/p/w300${m.poster_path}` : "");
         const div = document.createElement("div");
         div.className = "search-result";
-        div.innerHTML = `<img src="${img}" alt=""><div class="info"><strong>${m.title}</strong><small>${(m.release_date || "").slice(0,4) || "—"}</small></div>`;
+        div.innerHTML = `<img src="${htmlEscape(img)}" alt=""><div class="info"><strong>${htmlEscape(m.title)}</strong><small>${htmlEscape((m.release_date || "").slice(0,4) || "—")}</small></div>`;
         div.onclick = () => pickMovie(m.id);
-        box.appendChild(div);
+        div.querySelector("[data-edit]").onclick=()=>editItem(type,item.id);
+      div.querySelector("[data-delete]").onclick=()=>deleteItem(type,item.id);
+      box.appendChild(div);
       });
     } catch (e) { setStatus($("searchStatus"), "TMDB_ERR: " + e.message, false); }
   }
@@ -761,7 +770,7 @@
 
   function updatePreview() {
     const url = $("fCover").value.trim();
-    $("formPreview").innerHTML = url ? `<img src="${url}" alt="">` : "NO_COVER";
+    $("formPreview").innerHTML = url ? `<img src="${htmlEscape(url)}" alt="">` : "NO_COVER";
   }
   $("fCover").addEventListener("input", updatePreview);
 
@@ -833,11 +842,13 @@
       div.className = "list-item";
       const img = item.cover || (item.appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg` : "");
       div.innerHTML = `
-        <img src="${img}" alt="">
-        <div class="meta"><strong>${item.title}</strong><span>${item.sub || ""} ${item.score ? "// " + item.score : ""}</span></div>
-        <button class="secondary sm" onclick="editItem('${type}','${item.id}')">Изм.</button>
-        <button class="danger sm" onclick="deleteItem('${type}','${item.id}')">✕</button>
+        <img src="${htmlEscape(img)}" alt="">
+        <div class="meta"><strong>${htmlEscape(item.title)}</strong><span>${htmlEscape(item.sub || "")} ${htmlEscape(item.score ? "// " + item.score : "")}</span></div>
+        <button class="secondary sm" data-edit>Изм.</button>
+        <button class="danger sm" data-delete>✕</button>
       `;
+      div.querySelector("[data-edit]").onclick=()=>editItem(type,item.id);
+      div.querySelector("[data-delete]").onclick=()=>deleteItem(type,item.id);
       box.appendChild(div);
     });
   }
@@ -856,7 +867,7 @@
   let importRunning = false;
   async function importAdminFile(file){
     if(!file||importRunning)return;
-    if(!/\\.(txt|csv|json)$/i.test(file.name)){setStatus($("importStatus"),"Нужен файл TXT, CSV или JSON.",false);return}
+    if(!/\.(txt|csv|json)$/i.test(file.name)){setStatus($("importStatus"),"Нужен файл TXT, CSV или JSON.",false);return}
     $("adminImportFileName").textContent=file.name;
     try{await startImport(await file.text())}
     catch(err){setStatus($("importStatus"),"FILE_ERR: "+err.message,false)}
@@ -964,8 +975,7 @@
 
   function importDuplicateIndex(type, item) {
     return DATA[type].findIndex(existing =>
-      normalizeForDedup(existing.title) === normalizeForDedup(item.title) ||
-      titleSimilarity(existing.title, item.title) >= 0.94
+      normalizeForDedup(existing.title) === normalizeForDedup(item.title)
     );
   }
 
@@ -1012,6 +1022,7 @@
     if(!rawgKey||!tmdbKey)throw new Error("RAWG_AND_TMDB_KEYS_REQUIRED_FOR_AUTO_TYPE");
     const outcomes=await Promise.allSettled([gameLookup(),movieLookup()]);
     const candidates=outcomes.filter(x=>x.status==="fulfilled"&&x.value).map(x=>x.value).sort((a,b)=>b.score-a.score);
+    if(outcomes.some(x=>x.status==="rejected"))throw new Error("CATALOG_LOOKUP_FAILED");
     if(!candidates.length){const failure=outcomes.find(x=>x.status==="rejected");if(failure)throw failure.reason;throw new Error("NOT_FOUND_IN_RAWG_OR_TMDB")}
     if(candidates[0].score<0.72||(candidates[1]&&candidates[0].score-candidates[1].score<0.08))throw new Error("TYPE_OR_TITLE_AMBIGUOUS // add game: or movie: prefix");
     return candidates[0];
@@ -1038,8 +1049,7 @@
     }finally{importRunning=false}
   }
 
-  restoreSettings();
-  renderAll();
+
 
   // PLATFORM CONTROL // integrated owner workspace
   (function(){
@@ -1069,7 +1079,7 @@
       el("pcApplications").innerHTML=pending.length?pending.map(x=>record(x,"application")).join(""):'<div class="pc-empty">NO_PENDING_APPLICATIONS // Новых заявок нет</div>';
       const owner=users.find(x=>x.account_role==="owner");el("pcOwnerIdentity").textContent="OWNER SESSION // "+(owner?esc(owner.twitch_user_id):"VERIFIED");
       const selector=el("pcCollectionStreamer"),selected=selector.value;
-      selector.innerHTML='<option value="">Выберите стримера...</option>'+(users.filter(x=>x.account_role!=="owner").map(x=>'<option value="'+esc(x.twitch_user_id)+'">'+esc(x.display_name||x.twitch_login||x.twitch_user_id)+' (@'+esc(x.twitch_login||"—")+')</option>').join(""));
+      selector.innerHTML='<option value="">Выберите стримера...</option>'+(users.map(x=>'<option value="'+esc(x.twitch_user_id)+'">'+esc(x.display_name||x.twitch_login||x.twitch_user_id)+' (@'+esc(x.twitch_login||"—")+')</option>').join(""));
       if(selected&&users.some(x=>x.twitch_user_id===selected))selector.value=selected;
       renderStreamers();
     }
@@ -1079,7 +1089,7 @@
       el("pcFilterCount").textContent=rows.length+" / "+all.length;
       el("pcStreamers").innerHTML=rows.length?rows.map(x=>record(x,"streamer")).join(""):'<div class="pc-empty">Совпадений нет</div>';
     }
-    let collectionItems=[],collectionType="game",editingCollectionItem=null;
+    let collectionItems=[],collectionType="game",editingCollectionItem=null,loadedStreamerId=null;
     const collectionStatus=(m,k)=>{el("pcCollectionStatus").textContent=m;el("pcCollectionStatus").className="pc-status"+(k?" "+k:"")};
     function renderCollection(){
       const q=el("pcCollectionSearch").value.trim().toLowerCase();
@@ -1090,7 +1100,7 @@
     async function loadCollection(){
       const streamerId=el("pcCollectionStreamer").value;if(!streamerId)return collectionStatus("СНАЧАЛА ВЫБЕРИТЕ СТРИМЕРА","err");
       el("pcCollectionLoad").disabled=true;collectionStatus("ЗАГРУЖАЕМ КОЛЛЕКЦИЮ...");
-      try{const d=await request("/api/admin?collection_for="+encodeURIComponent(streamerId));collectionItems=d.items||[];el("pcCollectionEditor").hidden=true;renderCollection();collectionStatus("ЗАГРУЖЕНО // "+collectionItems.length+" ЗАПИСЕЙ","ok")}
+      try{const d=await request("/api/admin?collection_for="+encodeURIComponent(streamerId));if(el("pcCollectionStreamer").value!==streamerId)return;loadedStreamerId=streamerId;collectionItems=d.items||[];el("pcCollectionEditor").hidden=true;renderCollection();collectionStatus("ЗАГРУЖЕНО // "+collectionItems.length+" ЗАПИСЕЙ","ok")}
       catch(e){collectionStatus("LOAD_ERROR // "+e.message,"err");collectionItems=[];renderCollection()}
       finally{el("pcCollectionLoad").disabled=false}
     }
@@ -1102,7 +1112,7 @@
       el("pcCollectionEditor").scrollIntoView({behavior:"smooth",block:"nearest"});
     }
     async function saveCollectionItem(){
-      if(!editingCollectionItem)return;
+      if(!editingCollectionItem||loadedStreamerId!==el("pcCollectionStreamer").value)return;
       let metadata;try{metadata=JSON.parse(el("pcEditMetadata").value||"{}");if(!metadata||Array.isArray(metadata)||typeof metadata!=="object")throw new Error("Metadata должен быть JSON-объектом")}
       catch(e){return collectionStatus("INVALID_METADATA // "+e.message,"err")}
       const streamerId=el("pcCollectionStreamer").value;
@@ -1117,8 +1127,8 @@
 
     async function load(){
       el("pcRefresh").disabled=true;status("SYNC // ЗАГРУЖАЕМ ДАННЫЕ МАСТЕР-ПАНЕЛИ...");
-      try{const d=await request("/api/admin");snapshot={applications:d.applications||[],streamers:d.streamers||[]};el("pcAuth").textContent="OWNER AUTHENTICATED";el("pcAuth").className="pc-pill ok";status("CONNECTED // Данные платформы успешно обновлены.","ok");render()}
-      catch(e){el("pcAuth").textContent="ACCESS ERROR";el("pcAuth").className="pc-pill bad";status("ACCESS_ERROR // "+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?" · войди через Twitch как владелец через Creator Console":""),"err")}
+      try{const d=await request("/api/admin");snapshot={applications:d.applications||[],streamers:d.streamers||[]};el("pcAuth").textContent="OWNER AUTHENTICATED";el("pcAuth").className="pc-pill ok";status("CONNECTED // Данные платформы успешно обновлены.","ok");el("ownerGate").hidden=true;el("ownerWorkspace").hidden=false;restoreSettings();renderAll();render()}
+      catch(e){el("ownerWorkspace").hidden=true;el("ownerGate").hidden=false;el("ownerGateStatus").textContent="Доступ владельца: "+e.message;el("pcAuth").textContent="ACCESS ERROR";el("pcAuth").className="pc-pill bad";status("ACCESS_ERROR // "+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?" · войди через Twitch как владелец через Creator Console":""),"err")}
       finally{el("pcRefresh").disabled=false}
     }
     async function act(id,action){
@@ -1130,11 +1140,12 @@
     el("pcRefresh").addEventListener("click",load);el("pcSearch").addEventListener("input",renderStreamers);
     el("platformControl").addEventListener("click",e=>{const b=e.target.closest("button[data-pc-action]");if(b)act(b.dataset.pcId,b.dataset.pcAction)});
     el("pcCollectionLoad").addEventListener("click",loadCollection);
+    el("pcCollectionStreamer").addEventListener("change",()=>{loadedStreamerId=null;editingCollectionItem=null;collectionItems=[];el("pcCollectionEditor").hidden=true;renderCollection()});
     el("pcCollectionSearch").addEventListener("input",renderCollection);
     el("pcCollectionList").addEventListener("click",e=>{const b=e.target.closest("[data-pc-edit-collection]");if(b)editCollectionItem(b.dataset.pcEditCollection)});
     el("pcCollectionSave").addEventListener("click",saveCollectionItem);
     el("pcCollectionCancel").addEventListener("click",()=>{el("pcCollectionEditor").hidden=true;editingCollectionItem=null});
-    el("pcCollectionPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pc-collection-type]");if(!b)return;collectionType=b.dataset.pcCollectionType;el("pcCollectionPanel").querySelectorAll("[data-pc-collection-type]").forEach(x=>x.classList.toggle("active",x===b));renderCollection()});
+    el("pcCollectionsPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pc-collection-type]");if(!b)return;collectionType=b.dataset.pcCollectionType;el("pcCollectionsPanel").querySelectorAll("[data-pc-collection-type]").forEach(x=>x.classList.toggle("active",x===b));renderCollection()});
 
     load();
   })();

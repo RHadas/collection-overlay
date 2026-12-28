@@ -40,7 +40,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     ]
   };
 
-  let DATA = structuredClone(FALLBACK_DATA);
+  let DATA = IS_TWITCH_MODE ? { games: [], movies: [] } : JSON.parse(JSON.stringify(FALLBACK_DATA));
   let twitchChannelId = null;
 
   const TABS = [
@@ -209,7 +209,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     const sub = normalize(item.sub);
     const meta = normalize(item.meta);
     const desc = normalize(item.desc);
-    const tags = (item.tags || []).map(t => normalize(t));
+    const tags = (Array.isArray(item.tags) ? item.tags : []).map(t => normalize(t));
     const tagsTr = tags.map(t => normalize(transliterate(t)));
     const aliases = aliasesForTitle(title);
     const aliasesTr = aliases.map(a => normalize(transliterate(a)));
@@ -311,6 +311,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
       };
     }
     const scored = SEARCH_INDEX
+      .filter(entry => entry.tabId === activeTab)
       .map(entry => ({ entry, score: scoreEntry(entry, q) }))
       .filter(x => x.score > 35)
       .sort((a, b) => b.score - a.score);
@@ -324,7 +325,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     tabsContainer.innerHTML = "";
     TABS.forEach(tab => {
       const btn = document.createElement("button");
-      btn.className = "tab-btn" + (tab.id === activeTab && !searchQuery.trim() ? " active" : "");
+      btn.className = "tab-btn" + (tab.id === activeTab ? " active" : "");
       btn.textContent = tab.label;
       btn.onclick = () => {
         activeTab = tab.id;
@@ -355,7 +356,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     if (!pageEntries.length) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = window.__EMPTY_TEXT || "NO RECORDS MATCH QUERY";
+      empty.textContent = searchQuery.trim() && (DATA[activeTab] || []).length ? "Ничего не найдено" : (window.__EMPTY_TEXT || "Нет записей");
       listArea.appendChild(empty);
     } else {
       pageEntries.forEach((entry, idx) => {
@@ -486,7 +487,9 @@ const IS_TWITCH_MODE = window.self !== window.top;
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
+  let loadGeneration = 0;
   async function loadData() {
+    const generation = ++loadGeneration;
     let loaded = false;
 
     if (IS_TWITCH_MODE) {
@@ -495,25 +498,29 @@ const IS_TWITCH_MODE = window.self !== window.top;
           const apiBase = getApiBase();
           const response = await fetch(apiBase + "/api/extension-collection?channel_id=" + encodeURIComponent(twitchChannelId), {
             cache: "no-store",
-            mode: "cors"
+            mode: "cors", signal: AbortSignal.timeout(10000)
           });
+          if (generation !== loadGeneration) return;
           if (response.status === 403) {
             window.__EMPTY_TEXT = "ACCESS_LOCKED // INVITATION REQUIRED\\nCHANNEL_ID: " + twitchChannelId;
           } else if (!response.ok) {
             throw new Error("COLLECTION_API_" + response.status);
           } else {
             const fetched = await response.json();
+            if (generation !== loadGeneration) return;
             if (fetched && Array.isArray(fetched.games) && Array.isArray(fetched.movies)) {
               DATA = { games: fetched.games, movies: fetched.movies };
               loaded = true;
-            }
+              window.__EMPTY_TEXT = "Нет записей";
+            } else throw new Error("INVALID_COLLECTION_RESPONSE");
           }
         } catch (error) {
+          if (generation !== loadGeneration) return;
           console.error("Platform collection API:", error);
           window.__EMPTY_TEXT = "SYNC_ERROR // COLLECTION UNAVAILABLE\\nPLEASE TRY AGAIN LATER";
         }
       } else {
-        window.__EMPTY_TEXT = "SYNCING...";
+        window.__EMPTY_TEXT = "SYNCING... Ожидание Twitch";
       }
       if (!loaded) DATA = { games: [], movies: [] };
     } else {
@@ -527,7 +534,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
           }
         }
       } catch (e) { console.warn("data.json fallback:", e); }
-      if (!loaded) DATA = structuredClone(FALLBACK_DATA);
+      if (!loaded) DATA = JSON.parse(JSON.stringify(FALLBACK_DATA));
       window.__EMPTY_TEXT = "NO RECORDS MATCH QUERY";
     }
 
@@ -537,6 +544,9 @@ const IS_TWITCH_MODE = window.self !== window.top;
   }
 
   loadData();
+  if (IS_TWITCH_MODE) setTimeout(() => {
+    if (!twitchChannelId) { window.__EMPTY_TEXT = "Twitch не передал канал. Открой расширение заново."; renderList(); }
+  }, 10000);
 
   if (IS_TWITCH_MODE && window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
     Twitch.ext.onAuthorized(function(auth) {
