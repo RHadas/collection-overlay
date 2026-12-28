@@ -292,10 +292,31 @@ const IS_TWITCH_MODE = window.self !== window.top;
 
   function getItemImageUrl(item) {
     if (!item) return null;
-    if (item.cover) return item.cover;
-    if (item.poster) return item.poster;
-    if (item.appid) return `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg`;
+    for (const candidate of [item.cover, item.poster]) {
+      if (typeof candidate === "string" && /^https:\/\//i.test(candidate)) return candidate;
+    }
+    if (/^\d+$/.test(String(item.appid || ""))) return `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg`;
     return null;
+  }
+
+  function renderCover(container, item, fallback, lazy = false) {
+    const url = getItemImageUrl(item);
+    const label = document.createElement("span");
+    label.className = "cover-fallback";
+    label.textContent = fallback;
+    container.prepend(label);
+    if (!url) return;
+    label.hidden = true;
+    const image = document.createElement("img");
+    image.alt = "";
+    if (lazy) image.loading = "lazy";
+    image.addEventListener("load", () => { label.hidden = true; }, { once: true });
+    image.addEventListener("error", () => {
+      image.remove();
+      label.hidden = false;
+    }, { once: true });
+    container.prepend(image);
+    image.src = url;
   }
   function getSteamStoreUrl(appid) {
     return appid ? `https://store.steampowered.com/app/${appid}/` : null;
@@ -364,12 +385,6 @@ const IS_TWITCH_MODE = window.self !== window.top;
         const row = document.createElement("div");
         row.className = "item-row";
         const tabMeta = TABS.find(t => t.id === entry.tabId);
-        const headerUrl = getItemImageUrl(item);
-    const safeHeaderUrl = headerUrl && /^https:\/\//i.test(headerUrl) ? headerUrl : null;
-        const thumbHtml = safeHeaderUrl
-          ? `<img src="${escapeHtml(safeHeaderUrl)}" alt="" loading="lazy" onerror="this.style.display='none'; this.parentElement.textContent='${tabMeta.short}';">`
-          : tabMeta.short;
-
         const catBadge = `<span class="thumb-cat">${entry.tabShort}</span>`;
         const globalIdx = String(startIdx + idx + 1).padStart(2, "0");
 
@@ -390,7 +405,6 @@ const IS_TWITCH_MODE = window.self !== window.top;
         row.innerHTML = `
           <span class="item-index">${globalIdx}</span>
           <div class="item-thumb">
-            ${thumbHtml}
             ${catBadge}
           </div>
           <div class="item-main">
@@ -399,6 +413,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
           </div>
           <div class="item-score">${escapeHtml(String(item.score ?? "—"))}</div>
         `;
+        renderCover(row.querySelector(".item-thumb"), item, tabMeta.short, true);
         row.onclick = () => openDetail(item, entry.tabId);
         listArea.appendChild(row);
       });
@@ -449,12 +464,10 @@ const IS_TWITCH_MODE = window.self !== window.top;
   };
 
   function openDetail(item, tabId) {
-    const headerUrl = getItemImageUrl(item);
-    const safeHeaderUrl = headerUrl && /^https:\/\//i.test(headerUrl) ? headerUrl : null;
     const storeUrl = getSteamStoreUrl(item.appid);
-    document.getElementById("detailHero").innerHTML = safeHeaderUrl
-      ? `<img src="${escapeHtml(safeHeaderUrl)}" alt="" onerror="this.parentElement.textContent='NO_IMG';">`
-      : (tabId === "movies" ? "FILM" : "GAME");
+    const hero = document.getElementById("detailHero");
+    hero.replaceChildren();
+    renderCover(hero, item, tabId === "movies" ? "FILM" : "GAME");
     document.getElementById("detailTitle").textContent = item.title;
     document.getElementById("detailMeta").textContent = item.meta || "METADATA_UNAVAILABLE";
     document.getElementById("detailDesc").textContent = item.desc || "Описание отсутствует в базе.";

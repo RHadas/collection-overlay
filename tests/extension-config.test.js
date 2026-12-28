@@ -31,3 +31,19 @@ test("broadcaster config binds its copy action without inline handlers", () => {
   assert.match(read("config.html"), /id="copyIdBtn"/);
   assert.match(read("config.js"), /addEventListener\("click", copyId\)/);
 });
+
+test("config describes automatic onboarding and opens the correct Creator Console", () => {
+  const html = read("config.html");
+  assert.match(html, /автоматически определяет ваш канал/);
+  assert.match(html, /id="creatorConsoleLink"/);
+  assert.doesNotMatch(html, /отправьте разработчику|Открыть репозиторий|отправьте заявку автору расширения/i);
+  assert.match(read("config.js"), /getApiBase\(\) \+ "\/creator\.html"/);
+});
+
+test("cover fallback uses CSP-compatible DOM event listeners, never inline handlers", () => {
+  const js = read("viewer.js");
+  assert.doesNotMatch(js, /\sonerror\s*=/i);
+  assert.match(js, /image\.addEventListener\("error"/);
+  assert.match(js, /renderCover\(row\.querySelector\("\.item-thumb"\)/);
+  assert.match(js, /renderCover\(hero, item/);
+});

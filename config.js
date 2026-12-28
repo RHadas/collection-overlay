@@ -80,5 +80,6 @@ function copyId() {
     }
   }
 
+  document.getElementById("creatorConsoleLink").href = getApiBase() + "/creator.html";
   document.getElementById("copyIdBtn").addEventListener("click", copyId);
   loadStats();
