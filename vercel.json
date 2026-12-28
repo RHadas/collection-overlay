@@ -1,15 +1,75 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "internal-release-audit-*": false
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
-        { "key": "X-Permitted-Cross-Domain-Policies", "value": "none" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://extension-files.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https:; connect-src 'self' https://rhadas.github.io https://collection-overlay.vercel.app https://api.rawg.io https://api.themoviedb.org https://id.twitch.tv https://api.twitch.tv; frame-ancestors 'self' https://twitch.tv https://*.twitch.tv https://supervisor.ext-twitch.tv https://extension-files.twitch.tv https://*.twitch.tech https://localhost.twitch.tv:* https://localhost.twitch.tech:* http://localhost.rig.twitch.tv:* https://m-localhost.twitch.tech:* https://www-localhost.twitch.tech:* https://*.twitch.local capacitor://*.twitch.tv; form-action 'self' https://id.twitch.tv; upgrade-insecure-requests" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "X-Permitted-Cross-Domain-Policies",
+          "value": "none"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://extension-files.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https:; connect-src 'self' https://rhadas.github.io https://collection-overlay.vercel.app https://api.rawg.io https://api.themoviedb.org https://id.twitch.tv https://api.twitch.tv; frame-ancestors 'self' https://twitch.tv https://*.twitch.tv https://supervisor.ext-twitch.tv https://extension-files.twitch.tv https://*.twitch.tech https://localhost.twitch.tv:* https://localhost.twitch.tech:* http://localhost.rig.twitch.tv:* https://m-localhost.twitch.tech:* https://www-localhost.twitch.tech:* https://*.twitch.local capacitor://*.twitch.tv; form-action 'self' https://id.twitch.tv; upgrade-insecure-requests"
+        }
       ]
+    },
+    {
+      "source": "/creator.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-SC-UI-Version",
+          "value": "SC-20261229-R2"
+        }
+      ]
+    },
+    {
+      "source": "/streamers.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/streamers.html",
+      "destination": "/creator.html",
+      "permanent": false
     }
   ]
 }

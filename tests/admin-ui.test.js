@@ -6,7 +6,7 @@ const root=path.join(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 
 test("Creator Console exposes no Platform Control or owner-admin entry point",()=>{
-  const page=read("streamers.html");
+  const page=read("creator.html");
   assert.doesNotMatch(page,/OWNER ADMIN|Platform Control|platform-admin\.html|href=["']\/admin\.html/);
 });
 
@@ -24,10 +24,27 @@ test("owner admin has no manual duplicate-cleanup or manual import action",()=>{
 });
 
 test("Creator Console import is file-driven and has no manual duplicate controls",()=>{
-  const page=read("streamers.html");
+  const page=read("creator.html");
   assert.ok(page.includes("runBulkImport"));
   assert.ok(!page.includes('id="importBtn"'));
   assert.ok(!page.includes('id="dupMode"'));
   assert.ok(!page.includes('id="bulkText"'));
   assert.ok(!page.includes("platform-admin.html"));
+});
+
+test("Creator Console has a unique release marker and legacy entry is a redirect",()=>{
+  const creator=read("creator.html"), legacy=read("streamers.html");
+  assert.match(creator,/<meta name="sc-ui-version" content="SC-20261229-R2">/);
+  assert.match(creator,/BUILD SC-20261229-R2/);
+  assert.match(legacy,/location\.replace\("\.\/creator\.html"\+location\.search\+location\.hash\)/);
+  assert.doesNotMatch(legacy,/BULK INGEST|Platform Control|id="dashboard"/i);
+  const config=JSON.parse(read("vercel.json"));
+  assert.deepEqual(config.redirects.find(r=>r.source==="/streamers.html"),{source:"/streamers.html",destination:"/creator.html",permanent:false});
+  const headers=config.headers.find(h=>h.source==="/creator.html").headers;
+  for(const name of ["Cache-Control","CDN-Cache-Control","Vercel-CDN-Cache-Control"]) assert.match(headers.find(h=>h.key===name).value,/no-store/);
+  assert.equal(headers.find(h=>h.key==="X-SC-UI-Version").value,"SC-20261229-R2");
+  for(const file of ["api/auth-twitch.js","api/auth-callback.js"]) {
+    assert.match(read(file),/\/creator\.html/);
+    assert.doesNotMatch(read(file),/\/streamers\.html/);
+  }
 });

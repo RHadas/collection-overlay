@@ -1,6 +1,6 @@
 # Production release checklist — Streamer Collection
 
-Status: NOT READY FOR PRODUCTION. Preview only. Do not merge PR #6 or change Twitch Extension paths until every blocker below is resolved and the owner explicitly approves release.
+Status: RELEASE CANDIDATE ONLY. No production merge or Twitch Extension path changes until the owner explicitly approves. See RELEASE_AUDIT_2026-12-28.md for current evidence.
 
 ## Implemented and confirmed on Preview
 - [x] Twitch OAuth login for the owner account.
@@ -47,7 +47,7 @@ The original owner collection contained 12 games and 11 movies. The two Preview 
 1. Complete the remaining manual second-account, Production environment, callback, privacy and rate-limit checks.
 2. Back up the current GitHub JSON lists and verify the Supabase migration counts and content.
 3. Configure Production environment variables and Twitch OAuth callback.
-4. Obtain explicit owner approval to merge PR #6.
+4. Obtain explicit owner approval to merge the current release-candidate PR.
 5. Verify the Vercel Production deployment and API smoke tests.
 6. Only then update the Twitch Extension viewer path/source if required and test the live extension.
 7. Keep the previous Vercel deployment and GitHub JSON backup available for rollback.

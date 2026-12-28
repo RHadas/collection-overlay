@@ -255,7 +255,7 @@
         <span class="card-code">01 // CHANNEL IDENTITY</span>
         <span class="card-tag">TWITCH</span>
       </div>
-      <p class="hint">Скопируйте этот ID и отправьте разработчику — по нему активируется ваш персональный список.</p>
+      <p class="hint">Twitch автоматически определяет ваш канал. Передавать ID разработчику не нужно.</p>
       <div class="id-row">
         <code id="channelId" class="id-value">—</code>
         <button class="btn primary" id="copyIdBtn" type="button">Скопировать ID</button>
@@ -285,18 +285,17 @@
     <div class="card">
       <div class="card-head">
         <span class="card-code">03 // OPERATIONS</span>
-        <span class="card-tag">ADMIN</span>
+        <span class="card-tag">CREATOR</span>
       </div>
       <p class="hint">
-        Управление списком происходит на стороне разработчика через админ-панель.
-        Если нужно добавить или изменить игру/фильм — отправьте заявку автору расширения.
+        Войдите через Twitch в Creator Console. Если канал ещё не подключён, отправится заявка владельцу сервиса. После одобрения вы сможете самостоятельно управлять играми и фильмами.
       </p>
       <div class="actions">
-        <a class="btn secondary" href="https://github.com/RHadas/collection-overlay" target="_blank" rel="noopener">Открыть репозиторий</a>
+        <a class="btn secondary" id="creatorConsoleLink" href="https://collection-overlay.vercel.app/creator.html" target="_blank" rel="noopener noreferrer">Открыть Creator Console</a>
       </div>
     </div>
   </div>
 
-<script src="/config.js"></script>
+<script src="./config.js"></script>
 </body>
 </html>
