@@ -112,8 +112,31 @@ test("owner import adds to selected channel, reimport skips duplicates, preserve
     let r=await request(importer,"POST",owner,friend,body);
     assert.equal(r.code,200);assert.equal(r.body.added,1);
     assert.ok(rows.some(x=>x.title==="New Game"&&x.twitch_user_id===friend));
+    const newEntry=rows.find(x=>x.title==="New Game");newEntry.personal_rating=9;newEntry.personal_comment="Keep this review";
     r=await request(importer,"POST",owner,friend,body);
-    assert.equal(r.body.skipped,1);assert.equal(rows.filter(x=>x.title==="New Game").length,1);
+    assert.equal(r.body.skipped,1);assert.equal(newEntry.personal_rating,9);assert.equal(newEntry.personal_comment,"Keep this review");assert.equal(rows.filter(x=>x.title==="New Game").length,1);
     assert.ok(!rows.some(x=>x.twitch_user_id===owner));assert.equal(rows.find(x=>x.id===foreignId).title,"Other");
   }finally{global.fetch=oldFetch;if(oldKey===undefined)delete process.env.RAWG_API_KEY;else process.env.RAWG_API_KEY=oldKey}
+});
+
+test("owner may rate and comment on their own or another selected collection; existing catalog metadata stays intact",async()=>{
+  reset();
+  let r=await request(collection,"PUT",owner,friend,{personal_rating:9,personal_comment:"  Great stream  "},uid);
+  assert.equal(r.code,200);assert.equal(r.body.item.personal_rating,9);assert.equal(r.body.item.personal_comment,"Great stream");assert.deepEqual(r.body.item.metadata,{legacy:{score:10}});
+  r=await request(collection,"POST",owner,owner,{title:"Owner review",item_type:"movie",personal_rating:7,personal_comment:"Own channel"});
+  assert.equal(r.code,201);assert.equal(r.body.item.twitch_user_id,owner);assert.equal(r.body.item.personal_rating,7);
+  r=await request(collection,"PUT",owner,friend,{personal_rating:null,personal_comment:null},uid);
+  assert.equal(r.code,200);assert.equal(r.body.item.personal_rating,null);assert.equal(r.body.item.personal_comment,null);
+});
+test("personal review mutation is validated and isolated from foreign channels",async()=>{
+  reset();
+  for(const payload of [{personal_rating:0},{personal_rating:11},{personal_rating:"8"},{personal_comment:"a".repeat(1001)},{personal_comment:123}]){
+    const r=await request(collection,"PUT",friend,undefined,payload,uid);assert.equal(r.code,400);
+  }
+  assert.equal((await request(collection,"PUT",friend,undefined,{personal_rating:8,personal_comment:"Forbidden"},foreignId)).code,404);
+  assert.equal((await request(collection,"PUT",friend,other,{personal_rating:8},foreignId)).code,403);
+  const own=await request(collection,"PUT",friend,undefined,{personal_rating:8,personal_comment:"My review"},uid);
+  assert.equal(own.code,200);assert.equal(own.body.item.personal_rating,8);assert.equal(rows.find(x=>x.id===foreignId).personal_rating,undefined);
+  const noReview=await request(collection,"POST",friend,undefined,{title:"Catalog",item_type:"game",metadata:{rating:4.8,overview:"not personal"}});
+  assert.equal(noReview.code,201);assert.equal(noReview.body.item.personal_rating,null);assert.equal(noReview.body.item.personal_comment,null);
 });

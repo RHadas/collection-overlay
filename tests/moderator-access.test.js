@@ -121,3 +121,25 @@ test("moderator OAuth requests only readonly scope and never creates connection 
   await authCallback(req,res);assert.equal(res.location,"/creator.html?mode=moderator");assert.equal(registrationWrites,0);assert.ok(res.headers["Set-Cookie"].some(x=>x.startsWith("sc_session=")));
  }finally{global.fetch=oldFetch}
 });
+
+test("moderator can author and clear a personal review only in the granted channel",async()=>{
+ reset();const q={moderator_for:CHANNEL};
+ let r=await request(collection,"PUT",MOD,{...q,id:ITEM},{personal_rating:6,personal_comment:"Moderator review"});
+ assert.equal(r.code,200);assert.equal(r.body.item.personal_rating,6);assert.equal(operations.at(-1).p_values.personal_comment,"Moderator review");
+ r=await request(collection,"PUT",MOD,{...q,id:FOREIGN},{personal_rating:10});assert.equal(r.code,404);
+ assert.equal(rows.find(x=>x.id===FOREIGN).personal_rating,undefined);
+ r=await request(collection,"PUT",MOD,{...q,id:ITEM},{personal_rating:null,personal_comment:null});assert.equal(r.code,200);assert.equal(r.body.item.personal_rating,null);assert.equal(r.body.item.personal_comment,null);
+ live=false;r=await request(collection,"PUT",MOD,{...q,id:ITEM},{personal_rating:8});assert.equal(r.code,403);
+});
+test("master can revoke a selected channel moderator, never grant on behalf of another streamer",async()=>{
+ reset();
+ assert.equal((await request(admin,"POST",MOD,{},{action:"revoke_moderator",twitch_user_id:CHANNEL,moderator_id:MOD})).code,403);
+ assert.equal((await request(admin,"POST",OWNER,{},{action:"revoke_moderator",twitch_user_id:OTHER,moderator_id:MOD})).code,200);
+ assert.equal(grants.length,1);
+ assert.equal((await request(admin,"POST",OWNER,{},{action:"revoke_moderator",twitch_user_id:CHANNEL,moderator_id:MOD},"https://evil.example")).code,403);
+ assert.equal(grants.length,1);
+ assert.equal((await request(admin,"POST",OWNER,{},{action:"grant_moderator",twitch_user_id:CHANNEL,moderator_id:BAD})).code,400);
+ assert.equal((await request(admin,"POST",OWNER,{},{action:"revoke_moderator",twitch_user_id:CHANNEL,moderator_id:MOD})).code,200);
+ assert.equal(grants.length,0);
+ assert.equal((await request(collection,"PUT",MOD,{moderator_for:CHANNEL,id:ITEM},{personal_rating:8})).code,403);
+});
