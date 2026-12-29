@@ -341,7 +341,7 @@
             <button type="button" class="secondary sm" id="pcCollectionImport">Добавить файл</button>
             <input id="pcCollectionFile" type="file" accept=".txt,.csv,.json" hidden>
           </div>
-          <div class="hint">TXT, CSV, JSON · до 40 названий за раз · до 200 КБ. Тип и дубликаты определяются автоматически.</div>
+          <div class="hint">TXT, CSV, JSON · до 500 названий в файле · до 200 КБ. Тип и дубликаты определяются автоматически.</div>
           <div id="pcCollectionImportStatus" class="pc-status" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></div>
           <div class="pc-editor-actions">
             <input id="pcCatalogQuery" autocomplete="off" type="search" placeholder="Поиск в каталоге RAWG / TMDB" style="flex:1 1 180px">
@@ -387,7 +387,7 @@
 </div>
 
 </div>
-<script>
+<script src="/bulk-import.js?v=20261229-r7-import"></script><script>
   // Clear credentials saved by older versions; live administration never requests keys.
   try { for(const key of ["admin_rawgKey","admin_tmdbKey","admin_ghToken"]) localStorage.removeItem(key); } catch (_) {}
   // PLATFORM CONTROL // integrated owner workspace
@@ -398,7 +398,7 @@
     const label=s=>({approved:"Активен",pending:"Ожидает",suspended:"На паузе",paused:"На паузе",revoked:"Отозван",rejected:"Отклонён"})[s]||s||"—";
     const cls=s=>s==="approved"?"ok":s==="pending"?"wait":["revoked","rejected"].includes(s)?"bad":"info";
     function status(message,kind){el("pcStatus").textContent=message;el("pcStatus").className="pc-status"+(kind?" "+kind:"")}
-    async function request(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json"},...opts});let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw new Error(j.error||"REQUEST_FAILED");return j}
+    async function request(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json"},...opts});let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.error||"REQUEST_FAILED"),{status:r.status,retryAfter:j.retry_after??r.headers.get("Retry-After")});return j}
     function record(x,kind){
       const id=esc(x.twitch_user_id),name=esc(x.display_name||x.twitch_login||"Без имени"),login=esc(x.twitch_login||"—"),state=x.access_status||x.status,owner=x.account_role==="owner";
       let actions="";
@@ -540,13 +540,13 @@
       if(!["txt","csv","json"].includes(format)||file.size>200000){importStatus("Нужен TXT, CSV или JSON до 200 КБ.","err");return;}
       setBusy(true);importStatus("ИМПОРТ // "+file.name);
       try{
-        const text=(await file.text()).trim();if(!text)throw new Error("Файл пустой");
-        const d=await request(scope("/api/import",id),{method:"POST",body:JSON.stringify({text,format})});
+        const text=await file.text();
+        const d=await SCBulkImport.run({text,format,send:payload=>request(scope("/api/import",id),{method:"POST",body:JSON.stringify(payload)}),onProgress:p=>importStatus(SCBulkImport.progress(p))});
         closeEditor();
-        const report="IMPORT_DONE // "+d.added+" добавлено · "+d.updated+" обновлено · "+d.skipped+" пропущено · "+d.failed+" ошибок\n"+d.results.map(x=>x.status+" // "+x.title+(x.reason?" · "+x.reason:"")).join("\n");
-        importStatus(report,d.failed?"err":"ok");
+        const report=SCBulkImport.formatReport(d);
+        importStatus(report,d.failed||d.stopped?"err":"ok");
         try{await readCollection(id);collectionStatus("КОЛЛЕКЦИЯ ОБНОВЛЕНА","ok")}
-        catch(e){resetCollection();collectionStatus("Импорт завершён. Откройте коллекцию заново: "+e.message+"\n"+report,"err")}
+        catch(e){resetCollection();collectionStatus("Откройте коллекцию заново: "+e.message+"\n"+report,"err")}
       }catch(e){importStatus("IMPORT_ERROR // "+e.message,"err")}
       finally{setBusy(false);el("pcCollectionFile").value=""}
     }
