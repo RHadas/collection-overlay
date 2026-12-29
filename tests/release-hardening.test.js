@@ -32,3 +32,11 @@ test('official support contact is provided in privacy notice and all client surf
   if(['index.html','config.html'].includes(name))assert.ok(!html.includes('mailto:'+email),name);
  }
 });
+
+test('R7 release markers agree and Twitch component does not duplicate native launcher or close controls',()=>{
+ for(const name of ['index.html','config.html','creator.html'])assert.match(fs.readFileSync(path.join(root,name),'utf8'),/name="sc-ui-version" content="SC-20261229-R7"/);
+ const admin=fs.readFileSync(path.join(root,'admin.html'),'utf8');assert.match(admin,/name="sc-ui-version" content="SC-20261229-ADMIN-R7"/);
+ const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ for(const selector of ['launcher-btn','header','collapse-btn'])assert.match(index,new RegExp('body\\.twitch-mode \\.'+selector+' \\{ display: none'));
+ assert.match(index,/id="detailClose">← НАЗАД/);assert.match(index,/body:not\(\.twitch-mode\) \.detail-close \{ margin-right: 28px/);
+});

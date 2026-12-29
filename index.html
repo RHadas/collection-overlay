@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
+  <meta name="sc-ui-version" content="SC-20261229-R7">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Streamer Collection // Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -460,6 +461,7 @@
       font-size: 11px; font-weight: 600;
       text-transform: uppercase; cursor: pointer;
     }
+    body:not(.twitch-mode) .detail-close { margin-right: 28px; }
     .detail-close:hover { border-color: var(--accent-blue); color: var(--text-primary); }
 
     .detail-hero {
@@ -597,7 +599,7 @@
     <div class="detail-modal" id="detailModal">
       <div class="detail-topbar">
         <span class="detail-code">DOSSIER // RECORD</span>
-        <button class="detail-close" id="detailClose">✕ НАЗАД</button>
+        <button class="detail-close" id="detailClose">← НАЗАД</button>
       </div>
       <div class="detail-hero" id="detailHero"></div>
       <div class="detail-title" id="detailTitle"></div>
