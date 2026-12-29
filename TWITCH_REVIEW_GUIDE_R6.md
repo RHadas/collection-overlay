@@ -22,5 +22,6 @@ Viewer collections are public read-only. User credentials and API keys stay serv
 
 Privacy: https://collection-overlay.vercel.app/privacy.html
 Creator: https://collection-overlay.vercel.app/creator.html
-Support email: **owner to confirm before submission**.
+Support email: streamercollection.app@proton.me.
+Author email: streamercollection.app@proton.me.
 No Bits, commerce, advertising, viewer uploads or auction mechanics in the release candidate.

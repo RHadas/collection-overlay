@@ -22,3 +22,13 @@ test('approved TMDB logo is intact, local, and in all attribution sections',()=>
  }
  const out=fs.readFileSync(path.join(root,'scripts/package-extension.py'),'utf8');assert.match(out,/"tmdb-logo\.svg"/);
 });
+
+test('official support contact is provided in privacy notice and all client surfaces',()=>{
+ const email='streamercollection.app@proton.me';
+ for(const name of ['privacy.html','creator.html','admin.html','index.html','config.html','TWITCH_REVIEW_GUIDE_R6.md']){
+  const html=fs.readFileSync(path.join(root,name),'utf8');
+  assert.ok(html.includes(email),name);
+  if(['privacy.html','creator.html','admin.html'].includes(name))assert.ok(html.includes('mailto:'+email),name);
+  if(['index.html','config.html'].includes(name))assert.ok(!html.includes('mailto:'+email),name);
+ }
+});
