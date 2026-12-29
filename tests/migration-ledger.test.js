@@ -12,6 +12,21 @@ test("local Supabase migration files match the applied database versions", () =>
     "20261225150705_add_service_role_only_policies.sql",
     "20261225151257_persist_api_rate_limit_counters.sql",
     "20261225155421_enforce_collection_identity.sql",
-    "20261225155549_drop_redundant_collection_identity_indexes.sql"
+    "20261225155549_drop_redundant_collection_identity_indexes.sql",
+    "20261229014225_add_verified_collection_moderators.sql"
   ]);
+});
+
+test("moderator mutation and audit are service-role only with transactional grant and channel locks",()=>{
+ const sql=fs.readFileSync(path.join(__dirname,"..","supabase","migrations","20261229014225_add_verified_collection_moderators.sql"),"utf8");
+ for(const table of ["collection_moderators","moderator_activity"]){
+  assert.match(sql,new RegExp("alter table public\\."+table+" enable row level security","i"));
+  assert.match(sql,new RegExp("revoke all on public\\."+table+" from public, anon, authenticated","i"));
+ }
+ assert.match(sql,/security invoker set search_path = ''/i);
+ assert.match(sql,/access_status='approved' for share/i);
+ assert.match(sql,/moderator_id=p_moderator_id for share/i);
+ assert.match(sql,/c\.twitch_user_id=p_channel_id and c\.id=p_item_id/i);
+ assert.match(sql,/revoke all on function public\.moderator_collection_write.*from public, anon, authenticated/i);
+ assert.match(sql,/insert into public\.moderator_activity/i);
 });

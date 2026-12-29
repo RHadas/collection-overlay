@@ -7,6 +7,16 @@ module.exports = async function handler(req, res) {
   if (!(await checkRateLimit(req, res, supabase, "platform_admin", req.method === "GET" ? 60 : 20, 60, session && session.sub))) return;
   const auth = await requireOwner(req, res, supabase); if (!auth) return;
   if (req.method === "GET") {
+    if(req.query?.moderators_for!==undefined){
+      const id=req.query.moderators_for;
+      if(typeof id!=="string"||!/^\d{1,32}$/.test(id))return send(res,400,{error:"INVALID_STREAMER_ID"});
+      const [grants,activity]=await Promise.all([
+        supabase.from("collection_moderators").select("moderator_id,twitch_login,display_name,granted_at").eq("channel_id",id).order("granted_at"),
+        supabase.from("moderator_activity").select("moderator_id,item_id,action,created_at").eq("channel_id",id).order("created_at",{ascending:false}).limit(30)
+      ]);
+      if(grants.error||activity.error)return send(res,500,{error:"DATABASE_ERROR"});
+      return send(res,200,{moderators:grants.data||[],activity:activity.data||[]});
+    }
     if (req.query?.collection_for !== undefined) {
       return require("./collection")({ ...req, headers:req.headers, socket:req.socket, method:"GET", query:{collection_for:req.query.collection_for} },res);
     }

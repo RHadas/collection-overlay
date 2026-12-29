@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ("index.html", "config.html", "viewer.js", "config.js")
+FILES = ("index.html", "config.html", "viewer.js", "config.js", "collection-sync.js")
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "streamer-collection-hosted-test.zip"
 out.parent.mkdir(parents=True, exist_ok=True)
 with ZipFile(out, "w") as archive:
