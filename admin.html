@@ -316,6 +316,7 @@
     <details class="pc-sub" open>
       <summary>02 // ПОДКЛЮЧЁННЫЕ СТРИМЕРЫ <span class="pc-pill info" id="pcStreamerCount">0</span></summary>
       <div class="pc-sub-body">
+        <div class="row" style="align-items:center;margin-bottom:8px"><button type="button" class="secondary sm" id="pcReviewers">Подключить проверяющих Twitch</button><span class="hint" id="pcReviewersStatus" role="status">Только qa_moderation и qa_moderation3. Существующие ограничения сохраняются.</span></div>
         <div class="pc-toolbar"><input id="pcSearch" type="search" placeholder="Поиск по имени, Twitch login или ID..."><span class="pc-pill" id="pcFilterCount">0 / 0</span></div>
         <div id="pcStreamers" class="pc-empty">ЗАГРУЗКА...</div>
       </div>
@@ -562,6 +563,17 @@
       try{status("ACTION // "+name.toUpperCase()+"...");await request("/api/admin",{method:"POST",body:JSON.stringify({twitch_user_id:id,action})});status("SUCCESS // "+name,"ok");await load()}
       catch(e){status("ACTION_FAILED // "+e.message,"err")}
     }
+    el("pcReviewers").addEventListener("click",async()=>{
+      const button=el("pcReviewers"),output=el("pcReviewersStatus");
+      if(button.disabled||!confirm("Подключить два официальных аккаунта проверки Twitch как обычных стримеров?"))return;
+      button.disabled=true;output.textContent="Проверяем Twitch ID...";
+      try {
+        const d=await request("/api/admin",{method:"POST",body:JSON.stringify({action:"provision_twitch_reviewers"})});
+        await load();
+        output.textContent=(d.reviewers||[]).map(x=>x.twitch_login+": "+label(x.access_status)).join(" · ");
+      } catch(e) {output.textContent="Не удалось подключить: "+e.message;}
+      finally {button.disabled=false;}
+    });
     el("pcRefresh").addEventListener("click",load);el("pcSearch").addEventListener("input",renderStreamers);
     el("platformControl").addEventListener("click",e=>{const b=e.target.closest("button[data-pc-action]");if(b)act(b.dataset.pcId,b.dataset.pcAction)});
     el("pcCollectionLoad").addEventListener("click",loadCollection);
