@@ -129,3 +129,16 @@ test("on-demand Telegram failure does not create an unsafe duplicate",async()=>{
  assert.equal(db.rows.sc_media_posts[0].status,"pending");
  await assert.rejects(dispatchDraft(db,async()=>{throw new Error("must not retry")},{id,revision:rev2}),/STALE_POST/);
 });
+test("queue paging keeps legacy response, returns exact bounded pages and no owner IDs",async()=>{
+ const {readQueue,validQueuePage}=require("../api/media")._test;
+ const posts=Array.from({length:121},(_,i)=>({id:String(i),title:"Post "+i}));
+ const db={from(table){const q={select(){return q},eq(){return q},order(){return q},single:async()=>({data:{owner_chat_id:"secret",channel_id:"secret",pair_hash:"secret"}}),range:async(a,b)=>({data:posts.slice(a,b+1)}),limit:async(n)=>({data:posts.slice(0,n)})};return q}};
+ assert.equal((await readQueue(db)).posts.length,121);
+ assert.equal((await readQueue(db)).page,undefined);
+ const a=await readQueue(db,"0"),b=await readQueue(db,"2");
+ assert.equal(a.posts.length,50);assert.equal(a.has_more,true);
+ assert.equal(b.posts.length,21);assert.equal(b.has_more,false);
+ assert.equal(a.owner_chat_id,undefined);assert.equal(a.channel_id,undefined);
+ assert.equal(validQueuePage("201"),false);assert.equal(validQueuePage(["0"]),false);
+ await assert.rejects(readQueue(db,"-1"),/INVALID_PAGE/);
+});
