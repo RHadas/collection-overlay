@@ -47,8 +47,8 @@ const importer=require("../api/import");
 const admin=require("../api/admin");
 function signedCookie(sub){
   if(!sub)return "";
-  const value=Buffer.from(JSON.stringify({sub,exp:Math.floor(Date.now()/1000)+60})).toString("base64url");
-  return "sc_session="+value+"."+crypto.createHmac("sha256",secret).update(value).digest("base64url");
+  const value=Buffer.from(JSON.stringify({sid:"a".repeat(43),sub,login:"tester",exp:Math.floor(Date.now()/1000)+60})).toString("base64url");
+  return "__Host-sc_session="+value+"."+crypto.createHmac("sha256",secret).update(value).digest("base64url");
 }
 async function request(handler,method,sub,target,body,id,origin="https://sc.example"){
   const req={method,query:{...(target===undefined?{}:{collection_for:target}),...(id?{id}:{})},body,headers:{cookie:signedCookie(sub),origin,host:"sc.example"}};
@@ -139,4 +139,10 @@ test("personal review mutation is validated and isolated from foreign channels",
   assert.equal(own.code,200);assert.equal(own.body.item.personal_rating,8);assert.equal(rows.find(x=>x.id===foreignId).personal_rating,undefined);
   const noReview=await request(collection,"POST",friend,undefined,{title:"Catalog",item_type:"game",metadata:{rating:4.8,overview:"not personal"}});
   assert.equal(noReview.code,201);assert.equal(noReview.body.item.personal_rating,null);assert.equal(noReview.body.item.personal_comment,null);
+});
+
+test("review author is server-derived, client cannot impersonate, unrelated edits preserve it",async()=>{
+ reset();let r=await request(collection,"PUT",friend,undefined,{personal_comment:"A review",personal_comment_author:"forged"},uid);assert.equal(r.code,200);assert.equal(r.body.item.personal_comment_author,"tester");
+ r=await request(collection,"PUT",friend,undefined,{title:"New title",personal_comment:"A review",personal_comment_author:"evil"},uid);assert.equal(r.code,200);assert.equal(r.body.item.personal_comment_author,"tester");
+ r=await request(collection,"PUT",friend,undefined,{personal_comment:null},uid);assert.equal(r.code,200);assert.equal(r.body.item.personal_comment_author,null);
 });

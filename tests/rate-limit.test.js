@@ -64,3 +64,9 @@ test("rate limiter fails closed if database protection is unavailable", async ()
     else process.env.SESSION_SECRET = previous;
   }
 });
+
+test("signed-in account limits remain stable across IP changes",async()=>{
+ const previous=process.env.SESSION_SECRET;process.env.SESSION_SECRET="test-secret-with-at-least-32-characters";const keys=[];
+ const db={async rpc(_n,p){keys.push(p.p_bucket_key);return {data:true,error:null}}};
+ try{for(const ip of ["203.0.113.8","203.0.113.9"])await checkRateLimit({headers:{"x-vercel-forwarded-for":ip}},response(),db,"search",60,60,"123");assert.equal(keys[0],keys[1]);await checkRateLimit({headers:{}},response(),db,"search",60,60,"456");assert.notEqual(keys[0],keys[2]);}finally{if(previous===undefined)delete process.env.SESSION_SECRET;else process.env.SESSION_SECRET=previous}
+});

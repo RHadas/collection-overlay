@@ -30,7 +30,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://extension-files.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https:; connect-src 'self' https://rhadas.github.io https://collection-overlay.vercel.app https://api.rawg.io https://api.themoviedb.org https://id.twitch.tv https://api.twitch.tv; frame-ancestors 'self' https://twitch.tv https://*.twitch.tv https://supervisor.ext-twitch.tv https://extension-files.twitch.tv https://*.twitch.tech https://localhost.twitch.tv:* https://localhost.twitch.tech:* http://localhost.rig.twitch.tv:* https://m-localhost.twitch.tech:* https://www-localhost.twitch.tech:* https://*.twitch.local capacitor://*.twitch.tv; form-action 'self' https://id.twitch.tv; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://extension-files.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://media.rawg.io https://image.tmdb.org https://cdn.cloudflare.steamstatic.com; connect-src 'self' https://rhadas.github.io https://collection-overlay.vercel.app https://api.rawg.io https://api.themoviedb.org https://id.twitch.tv https://api.twitch.tv; frame-ancestors 'self' https://twitch.tv https://*.twitch.tv https://supervisor.ext-twitch.tv https://extension-files.twitch.tv https://*.twitch.tech https://localhost.twitch.tv:* https://localhost.twitch.tech:* http://localhost.rig.twitch.tv:* https://m-localhost.twitch.tech:* https://www-localhost.twitch.tech:* https://*.twitch.local capacitor://*.twitch.tv; form-action 'self' https://id.twitch.tv; upgrade-insecure-requests"
         }
       ]
     },
@@ -51,7 +51,15 @@
         },
         {
           "key": "X-SC-UI-Version",
-          "value": "SC-20261229-R5"
+          "value": "SC-20261229-R6"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://extension-files.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://media.rawg.io https://image.tmdb.org https://cdn.cloudflare.steamstatic.com; connect-src 'self' https://rhadas.github.io https://collection-overlay.vercel.app https://api.rawg.io https://api.themoviedb.org https://id.twitch.tv https://api.twitch.tv; frame-ancestors 'none'; form-action 'self' https://id.twitch.tv; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
         }
       ]
     },
@@ -69,7 +77,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://extension-files.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https:; connect-src 'self' https://rhadas.github.io https://collection-overlay.vercel.app https://api.rawg.io https://api.themoviedb.org https://id.twitch.tv https://api.twitch.tv; frame-ancestors 'none'; form-action 'self' https://id.twitch.tv; upgrade-insecure-requests"
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://extension-files.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://media.rawg.io https://image.tmdb.org https://cdn.cloudflare.steamstatic.com; connect-src 'self' https://rhadas.github.io https://collection-overlay.vercel.app https://api.rawg.io https://api.themoviedb.org https://id.twitch.tv https://api.twitch.tv; frame-ancestors 'none'; form-action 'self' https://id.twitch.tv; upgrade-insecure-requests"
         },
         {
           "key": "X-Frame-Options",
@@ -89,7 +97,7 @@
         },
         {
           "key": "X-SC-UI-Version",
-          "value": "SC-20261229-ADMIN-R3"
+          "value": "SC-20261229-ADMIN-R4"
         }
       ]
     }
@@ -100,5 +108,7 @@
       "destination": "/creator.html",
       "permanent": false
     }
-  ]
+  ],
+  "buildCommand": "node scripts/build-public.js",
+  "outputDirectory": "public-build"
 }

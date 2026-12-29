@@ -28,3 +28,8 @@ test("accepts bounded object metadata and rejects arrays or oversized payloads",
   assert.throws(() => normalizeMetadata(["unexpected"]), { message: "INVALID_METADATA" });
   assert.throws(() => normalizeMetadata({ text: "x".repeat(17000) }), { message: "METADATA_TOO_LARGE" });
 });
+
+test("rejects private, tracking and unapproved image URLs while allowing known CDN covers",()=>{
+ for(const value of ["https://127.0.0.1/a.png","https://evil.example/track.jpg","https://media.rawg.io.evil.example/a.jpg","https://image.tmdb.org:444/a.jpg","https://image.tmdb.org/a.jpg?tracking=1"])assert.throws(()=>normalizeCoverUrl(value),{message:"INVALID_COVER_URL"});
+ assert.equal(normalizeCoverUrl("https://cdn.cloudflare.steamstatic.com/steam/apps/42/header.jpg"),"https://cdn.cloudflare.steamstatic.com/steam/apps/42/header.jpg");
+});

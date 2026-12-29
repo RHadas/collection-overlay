@@ -97,7 +97,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
+    if (!IS_TWITCH_MODE && e.key === "Escape") {
       if (detailModal.classList.contains("open")) closeDetail();
       else if (isPanelOpen) closePanel();
     }
@@ -262,7 +262,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
   function getItemImageUrl(item) {
     if (!item) return null;
     for (const candidate of [item.cover, item.poster]) {
-      if (typeof candidate === "string" && /^https:\/\//i.test(candidate)) return candidate;
+      try { const url=new URL(candidate); if(url.protocol==="https:"&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash&&["media.rawg.io","image.tmdb.org","cdn.cloudflare.steamstatic.com"].includes(url.hostname))return url.href; } catch (_) {}
     }
     if (/^\d+$/.test(String(item.appid || ""))) return `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg`;
     return null;
@@ -278,6 +278,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     label.hidden = true;
     const image = document.createElement("img");
     image.alt = "";
+    image.referrerPolicy = "no-referrer";
     if (lazy) image.loading = "lazy";
     image.addEventListener("load", () => { label.hidden = true; }, { once: true });
     image.addEventListener("error", () => {
@@ -286,9 +287,6 @@ const IS_TWITCH_MODE = window.self !== window.top;
     }, { once: true });
     container.prepend(image);
     image.src = url;
-  }
-  function getSteamStoreUrl(appid) {
-    return appid ? `https://store.steampowered.com/app/${appid}/` : null;
   }
 
   function getFilteredEntries() {
@@ -419,7 +417,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
   }
 
   searchInput.addEventListener("input", () => {
-    searchQuery = searchInput.value;
+    searchQuery = searchInput.value.slice(0,120);
     currentPage = 1;
     searchClear.classList.toggle("visible", !!searchQuery.trim());
     renderTabs();
@@ -442,7 +440,6 @@ const IS_TWITCH_MODE = window.self !== window.top;
   };
 
   function openDetail(item, tabId) {
-    const storeUrl = getSteamStoreUrl(item.appid);
     const hero = document.getElementById("detailHero");
     hero.replaceChildren();
     renderCover(hero, item, tabId === "movies" ? "FILM" : "GAME");
@@ -450,9 +447,6 @@ const IS_TWITCH_MODE = window.self !== window.top;
     document.getElementById("detailMeta").textContent = item.meta || "METADATA_UNAVAILABLE";
     document.getElementById("detailDesc").textContent = item.desc || "Комментарий не оставлен.";
     document.getElementById("detailRating").textContent = item.rating || "";
-    const link = document.getElementById("detailSteamLink");
-    if (storeUrl) { link.href = storeUrl; link.style.display = "inline-flex"; }
-    else { link.style.display = "none"; }
     detailModal.classList.add("open");
   }
   function closeDetail() { detailModal.classList.remove("open"); }
