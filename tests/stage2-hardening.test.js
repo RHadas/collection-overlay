@@ -42,3 +42,13 @@ test("locale respects explicit and scoped saved choice; unknown locales fall bac
  assert.equal(translate("ИГРЫ","en"),"GAMES");
  assert.equal(translate("Произвольное название","en"),"Произвольное название");
 });
+test("dedupe race draft is scoped, non-destructive and not a public privileged RPC",()=>{
+ const sql=require("node:fs").readFileSync("docs/catalog-v2-dedupe-race-draft.sql","utf8");
+ assert.match(sql,/pg_advisory_xact_lock/);
+ assert.match(sql,/existing\.twitch_user_id=new\.twitch_user_id/);
+ assert.match(sql,/existing\.item_type=new\.item_type/);
+ assert.match(sql,/errcode='23505'/);
+ assert.match(sql,/security invoker/i);
+ assert.match(sql,/revoke all on function .* from public, anon, authenticated/i);
+ assert.doesNotMatch(sql,/security definer|delete from public\.collection_items/i);
+});
