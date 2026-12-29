@@ -112,26 +112,44 @@ async function run({text,format,defaultType="auto",send,onProgress=()=>{},sleep=
 function progress(d){
   return "ИМПОРТ // "+d.processed+" / "+d.total+" · "+(d.waiting?"Ожидание лимита: "+d.waiting+" сек.":"Проверяем каталоги и коллекцию…")+" Не закрывай страницу.";
 }
+function pendingReviews(report){return (report?.results||[]).filter(x=>x.status==="REVIEW"&&!x.reviewResolved);}
+function markReviewResolved(report,entry){if(report?.results.includes(entry)&&entry.status==="REVIEW")entry.reviewResolved=true;}
 function formatReport(d){
-  const header=(d.stopped?"IMPORT_STOPPED":"IMPORT_DONE")+" // "+d.processed+" / "+d.total+" · "+d.added+" добавлено · "+d.updated+" обновлено · "+d.skipped+" пропущено · "+d.failed+" требуют внимания";
-  const reasons={TYPE_UNCLEAR_USE_GAME_OR_MOVIE_PREFIX:"Тип или название неоднозначны. Выбери «Игры» или «Фильмы» и повтори импорт.",TYPE_NOT_FOUND_USE_GAME_OR_MOVIE_PREFIX:"Не найдено в каталогах. Выбери тип и уточни название.",TITLE_AMBIGUOUS:"Несколько похожих записей. Уточни название или издание через поиск.",TITLE_NOT_FOUND:"Нет уверенного совпадения. Проверь название через поиск.",CATALOG_LOOKUP_FAILED:"Каталог временно недоступен. Повтори позже."};
-  const labels={ADDED:"Добавлено",UPDATED:"Обновлено",SKIPPED:"Уже есть",REVIEW:"Требует уточнения",FAILED:"Ошибка"};
-  const details=d.results.map(x=>(labels[x.status]||x.status)+" // "+x.title+(x.reason?" · "+(reasons[x.reason]||x.reason):"")).join("\n");
-  const stop=d.stopped?"\nОстановка: "+d.stopReason+". Не подтверждено: "+(d.total-d.processed)+". Можно повторить файл после устранения ошибки; существующие записи не дублируются.":"";
-  return header+stop+(details?"\n"+details:"");
+  const remaining=pendingReviews(d).length,failed=d.results.filter(x=>x.status==="FAILED").length,resolved=d.results.filter(x=>x.reviewResolved).length;
+  const header=(d.stopped?"IMPORT_STOPPED":"IMPORT_DONE")+" // "+d.processed+" / "+d.total+" · "+d.added+" добавлено · "+d.updated+" обновлено · "+d.skipped+" уже есть"+(remaining?" · "+remaining+" уточнить":"")+(failed?" · "+failed+" ошибок":"")+(resolved?" · "+resolved+" уточнено":"");
+  return header+(d.stopped?"\nОстановка: "+d.stopReason+". Не подтверждено: "+(d.total-d.processed)+". Можно повторить файл после устранения ошибки.":"");
+}
+function reviewReason(reason){
+ return ({TYPE_UNCLEAR_USE_GAME_OR_MOVIE_PREFIX:"Неоднозначный тип или название",TYPE_NOT_FOUND_USE_GAME_OR_MOVIE_PREFIX:"Не найдено в каталогах",TITLE_AMBIGUOUS:"Несколько совпадений",TITLE_NOT_FOUND:"Нет точного совпадения",CATALOG_LOOKUP_FAILED:"Каталог недоступен"})[reason]||"Не удалось обработать";
 }
 function renderReview(container,report,onSelect){
+  const previousScroll=container.querySelector?.(".import-review-list")?.scrollTop||0;
   container.replaceChildren();
-  const reviews=(report?.results||[]).filter(x=>x.status==="REVIEW");
-  container.hidden=!reviews.length;
-  if(!reviews.length)return;
-  const summary=document.createElement("summary");summary.textContent="Уточнить названия ("+reviews.length+")";container.append(summary);
-  const hint=document.createElement("p");hint.className="hint";hint.textContent="Открой поиск для нужной записи и выбери корректное совпадение.";container.append(hint);
-  for(const entry of reviews){
-    const button=document.createElement("button");button.type="button";button.className="secondary";button.style.margin="3px";button.textContent=entry.title+" → Найти";
-    button.addEventListener("click",()=>onSelect(entry));container.append(button);
+  const reviews=pendingReviews(report),failures=(report?.results||[]).filter(x=>x.status==="FAILED");
+  container.hidden=!reviews.length&&!failures.length;
+  if(container.hidden)return;
+  const summary=document.createElement("summary");summary.textContent="Уточнить ("+reviews.length+")"+(failures.length?" · ошибок "+failures.length:"");container.append(summary);
+  const list=document.createElement("div");list.className="import-review-list";container.append(list);
+  for(const entry of [...reviews,...failures]){
+    const row=document.createElement("div");row.className="import-review-row";
+    const text=document.createElement("div");text.className="import-review-title";
+    const title=document.createElement("strong");title.textContent=entry.title;text.append(title);
+    const reason=document.createElement("small");reason.textContent=reviewReason(entry.reason);text.append(reason);row.append(text);
+    if(entry.status==="REVIEW"){const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="Найти";button.setAttribute("aria-label","Найти "+entry.title);button.addEventListener("click",()=>onSelect(entry));row.append(button);}
+    else{const note=document.createElement("small");note.textContent="Повтори импорт";row.append(note);}
+    list.append(row);
   }
-  container.open=true;
+  container.open=true;list.scrollTop=previousScroll;
 }
-return {parseJobs,run,progress,formatReport,renderReview,MAX_ITEMS,BATCH_SIZE};
+function mergeSavedItem(items,item){
+  if(!item||typeof item.id!=="string"||!["game","movie"].includes(item.item_type)||typeof item.title!=="string")throw new Error("INVALID_SAVE_RESPONSE");
+  return [...items.filter(x=>x.id!==item.id),item].sort((a,b)=>a.item_type.localeCompare(b.item_type)||a.title.localeCompare(b.title));
+}
+// Close the suggestions before waiting for a write; never report success until the API confirms it.
+async function saveCatalogSelection({hide,save,accept,restore}){
+  hide();
+  try{const data=await save();if(!data?.item)throw new Error("INVALID_SAVE_RESPONSE");accept(data.item);return true;}
+  catch(e){restore(e);return false;}
+}
+return {parseJobs,run,progress,formatReport,renderReview,pendingReviews,markReviewResolved,mergeSavedItem,saveCatalogSelection,MAX_ITEMS,BATCH_SIZE};
 });

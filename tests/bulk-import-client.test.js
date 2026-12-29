@@ -51,3 +51,44 @@ test("selected catalog hint travels with every batch without overriding explicit
  assert.equal(d.processed,71);assert.equal(calls[0].explicit,false);assert.equal(calls[70].type,"movie");
  await assert.rejects(run({text:"Title",format:"txt",defaultType:"other",send:async()=>assert.fail()}),/INVALID_IMPORT_TYPE/);
 });
+test("compact import report never repeats already-present rows and only counts unresolved entries",()=>{
+ const {formatReport,pendingReviews,markReviewResolved}=require("../bulk-import");
+ const reviews=Array.from({length:12},(_,i)=>({title:"Review "+i,status:"REVIEW",reason:"TITLE_NOT_FOUND"}));
+ const report={total:71,processed:71,added:0,updated:0,skipped:59,failed:12,results:[...Array.from({length:59},(_,i)=>({title:"Already present "+i,status:"SKIPPED"})),...reviews]};
+ assert.match(formatReport(report),/59 уже есть · 12 уточнить/);
+ assert.doesNotMatch(formatReport(report),/Already present|Review 0/);
+ markReviewResolved(report,reviews[0]);
+ assert.equal(pendingReviews(report).length,11);
+ assert.match(formatReport(report),/11 уточнить · 1 уточнено/);
+ assert.equal(report.skipped,59);
+});
+test("catalog closes synchronously and confirms only from server response, without an extra fetch",async()=>{
+ const {saveCatalogSelection,mergeSavedItem}=require("../bulk-import");
+ let release,events=[],items=[{id:"old",title:"Existing",item_type:"game",personal_rating:9}];
+ const pending=saveCatalogSelection({hide:()=>events.push("hide"),save:()=>new Promise(r=>{events.push("POST");release=r}),accept:item=>{events.push("accept");items=mergeSavedItem(items,item)},restore:()=>assert.fail()});
+ assert.deepEqual(events,["hide","POST"]);assert.equal(items.length,1);
+ release({item:{id:"new",title:"Added",item_type:"game"}});
+ assert.equal(await pending,true);assert.deepEqual(events,["hide","POST","accept"]);assert.equal(items.length,2);
+ assert.equal(items.find(x=>x.id==="old").personal_rating,9);
+ assert.equal(mergeSavedItem(items,items[0]).length,2);
+});
+test("failed or malformed save restores search rather than falsely reporting success",async()=>{
+ const {saveCatalogSelection}=require("../bulk-import");
+ for(const save of [async()=>{throw new Error("DENIED")},async()=>({})]){
+  const events=[];
+  assert.equal(await saveCatalogSelection({hide:()=>events.push("hide"),save,accept:()=>assert.fail(),restore:e=>events.push(e.message)}),false);
+  assert.equal(events[0],"hide");assert.equal(events.length,2);
+ }
+});
+test("compact review list renders only actionable entries, with text-safe labels and clickable search",()=>{
+ const {renderReview,markReviewResolved}=require("../bulk-import");
+ function node(tag){return {tag,children:[],textContent:"",append(...children){this.children.push(...children)},replaceChildren(){this.children=[]},setAttribute(){},addEventListener(_,fn){this.click=fn}}}
+ const original=global.document;global.document={createElement:node};
+ try{
+  const container=node("details"),entry={status:"REVIEW",title:"<img onerror=alert(1)>",reason:"TITLE_AMBIGUOUS"},report={results:[{status:"SKIPPED",title:"Hidden"},entry]};let selected;
+  renderReview(container,report,x=>selected=x);
+  assert.equal(container.hidden,false);assert.equal(container.children[0].textContent,"Уточнить (1)");
+  const row=container.children[1].children[0];assert.equal(row.children[0].children[0].textContent,entry.title);row.children[1].click();assert.equal(selected,entry);
+  markReviewResolved(report,entry);renderReview(container,report,()=>{});assert.equal(container.hidden,true);
+ }finally{global.document=original}
+});
