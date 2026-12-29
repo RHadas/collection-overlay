@@ -120,5 +120,18 @@ function formatReport(d){
   const stop=d.stopped?"\nОстановка: "+d.stopReason+". Не подтверждено: "+(d.total-d.processed)+". Можно повторить файл после устранения ошибки; существующие записи не дублируются.":"";
   return header+stop+(details?"\n"+details:"");
 }
-return {parseJobs,run,progress,formatReport,MAX_ITEMS,BATCH_SIZE};
+function renderReview(container,report,onSelect){
+  container.replaceChildren();
+  const reviews=(report?.results||[]).filter(x=>x.status==="REVIEW");
+  container.hidden=!reviews.length;
+  if(!reviews.length)return;
+  const summary=document.createElement("summary");summary.textContent="Уточнить названия ("+reviews.length+")";container.append(summary);
+  const hint=document.createElement("p");hint.className="hint";hint.textContent="Открой поиск для нужной записи и выбери корректное совпадение.";container.append(hint);
+  for(const entry of reviews){
+    const button=document.createElement("button");button.type="button";button.className="secondary";button.style.margin="3px";button.textContent=entry.title+" → Найти";
+    button.addEventListener("click",()=>onSelect(entry));container.append(button);
+  }
+  container.open=true;
+}
+return {parseJobs,run,progress,formatReport,renderReview,MAX_ITEMS,BATCH_SIZE};
 });
