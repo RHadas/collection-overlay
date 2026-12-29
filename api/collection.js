@@ -1,4 +1,5 @@
 const { getSupabase, send, getSession, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
+const { normalizePersonalRating, normalizePersonalComment } = require("../lib/personal-review");
 const { moderatorWrite } = require("../lib/moderator-access");
 const { requireCollectionScope } = require("../lib/collection-scope");
 const { normalizeCoverUrl, normalizeTitle, normalizeMetadata } = require("../lib/security");
@@ -8,7 +9,7 @@ function writeFailure(res,error){
   return send(res,error.code==="23505"?409:500,{error:error.code==="23505"?"DUPLICATE":"DATABASE_ERROR"});
 }
 function invalidField(error) {
-  return ["INVALID_COVER_URL", "INVALID_TITLE", "INVALID_METADATA", "METADATA_TOO_LARGE"].includes(error.message);
+  return ["INVALID_COVER_URL", "INVALID_TITLE", "INVALID_METADATA", "METADATA_TOO_LARGE", "INVALID_PERSONAL_RATING", "INVALID_PERSONAL_COMMENT"].includes(error.message);
 }
 
 module.exports = async function handler(req, res) {
@@ -31,11 +32,13 @@ module.exports = async function handler(req, res) {
   if (req.method === "POST") {
     const b = req.body || {};
     if (!["game", "movie"].includes(b.item_type)) return send(res, 400, { error: "INVALID_ITEM" });
-    let title, cover_url, metadata;
+    let title, cover_url, metadata, personal_rating, personal_comment;
     try {
       title = normalizeTitle(b.title);
       cover_url = normalizeCoverUrl(b.cover_url);
       metadata = normalizeMetadata(b.metadata);
+      personal_rating = normalizePersonalRating(b.personal_rating);
+      personal_comment = normalizePersonalComment(b.personal_comment);
     } catch (error) {
       return send(res, 400, { error: invalidField(error) ? error.message : "INVALID_ITEM" });
     }
@@ -46,7 +49,7 @@ module.exports = async function handler(req, res) {
       twitch_user_id: owner, item_type: b.item_type, title,
       external_source: source,
       external_id: source === "manual" ? null : b.external_id || null,
-      cover_url, metadata
+      cover_url, metadata, personal_rating, personal_comment
     };
     const { data, error } = auth.moderator ? await moderatorWrite(supabase,auth,"insert",null,row) : await supabase.from("collection_items").insert(row).select("*").single();
     if (error) return writeFailure(res,error);
@@ -67,6 +70,8 @@ module.exports = async function handler(req, res) {
     if (b.title !== undefined) patch.title = normalizeTitle(b.title);
     if (b.cover_url !== undefined) patch.cover_url = normalizeCoverUrl(b.cover_url);
     if (b.metadata !== undefined) patch.metadata = normalizeMetadata(b.metadata);
+    if (b.personal_rating !== undefined) patch.personal_rating = normalizePersonalRating(b.personal_rating);
+    if (b.personal_comment !== undefined) patch.personal_comment = normalizePersonalComment(b.personal_comment);
   } catch (error) {
     return send(res, 400, { error: invalidField(error) ? error.message : "INVALID_ITEM" });
   }

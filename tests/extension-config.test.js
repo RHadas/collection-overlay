@@ -47,3 +47,10 @@ test("cover fallback uses CSP-compatible DOM event listeners, never inline handl
   assert.match(js, /renderCover\(row\.querySelector\("\.item-thumb"\)/);
   assert.match(js, /renderCover\(hero, item/);
 });
+
+test("standalone viewer no longer publishes a demo dataset when the public API is unavailable",()=>{
+  const js=read("viewer.js");
+  assert.doesNotMatch(js,/FALLBACK_DATA|defaultDataUrl|Статус: в планах|Статус: ожидание/);
+  assert.match(js,/defaultChannelId: "461390249"/);
+  assert.match(js,/getApiBase\(\) \+ "\/api\/extension-collection\?channel_id="/);
+});

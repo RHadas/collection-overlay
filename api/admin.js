@@ -29,6 +29,12 @@ module.exports = async function handler(req, res) {
     return send(res, 200, { applications: apps.data || [], streamers: streamers.data || [] });
   }
   const b = req.body || {};
+  if(b.action==="revoke_moderator"){
+    if(typeof b.twitch_user_id!=="string"||!/^\d{1,32}$/.test(b.twitch_user_id)||typeof b.moderator_id!=="string"||!/^\d{1,32}$/.test(b.moderator_id))return send(res,400,{error:"INVALID_TWITCH_USER"});
+    const {error}=await supabase.from("collection_moderators").delete().eq("channel_id",b.twitch_user_id).eq("moderator_id",b.moderator_id);
+    if(error)return send(res,500,{error:"DATABASE_ERROR"});
+    return send(res,200,{ok:true});
+  }
   // Compatibility with already-open admin pages; use the same validated CRUD handler.
   if (b.action === "update_collection_item") {
     if (typeof b.twitch_user_id !== "string" || !/^\d{1,32}$/.test(b.twitch_user_id)) return send(res,400,{error:"INVALID_STREAMER_ID"});
