@@ -338,10 +338,10 @@
         <div id="pcCollectionTools" hidden>
           <div class="pc-editor-actions" style="margin:0 0 8px">
             <button type="button" class="bone sm" id="pcCollectionAdd">+ Добавить запись</button>
-            <button type="button" class="secondary sm" id="pcCollectionImport">Добавить файл</button>
+            <select id="pcImportType" aria-label="Тип списка"><option value="auto">Авто — смешанный список</option><option value="game">Игры (RAWG)</option><option value="movie">Фильмы (TMDB)</option></select><button type="button" class="secondary sm" id="pcCollectionImport">Добавить файл</button>
             <input id="pcCollectionFile" type="file" accept=".txt,.csv,.json" hidden>
           </div>
-          <div class="hint">TXT, CSV, JSON · до 500 названий в файле · до 200 КБ. Тип и дубликаты определяются автоматически.</div>
+          <div class="hint">TXT, CSV, JSON · до 500 названий в файле · до 200 КБ. Выбери тип для списка только игр или фильмов. Явные типы в файле сохраняются; дубликаты обрабатываются автоматически.</div>
           <div id="pcCollectionImportStatus" class="pc-status" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></div>
           <div class="pc-editor-actions">
             <input id="pcCatalogQuery" autocomplete="off" type="search" placeholder="Поиск в каталоге RAWG / TMDB" style="flex:1 1 180px">
@@ -387,7 +387,7 @@
 </div>
 
 </div>
-<script src="/bulk-import.js?v=20261229-r7-import"></script><script>
+<script src="/bulk-import.js?v=20261229-r7-import-type"></script><script>
   // Clear credentials saved by older versions; live administration never requests keys.
   try { for(const key of ["admin_rawgKey","admin_tmdbKey","admin_ghToken"]) localStorage.removeItem(key); } catch (_) {}
   // PLATFORM CONTROL // integrated owner workspace
@@ -452,7 +452,7 @@
     }
     function setBusy(busy){
       collectionBusy=busy;
-      for(const id of ["pcCollectionStreamer","pcCollectionLoad","pcMyCollection","pcCollectionAdd","pcCollectionImport","pcCatalogSearch","pcCollectionSave","pcCollectionCancel","pcEditTitle","pcEditType","pcEditRating","pcEditComment","pcEditCover","pcEditSource","pcEditExternalId","pcEditMetadata","pcRefresh"])el(id).disabled=busy;
+      for(const id of ["pcCollectionStreamer","pcCollectionLoad","pcMyCollection","pcCollectionAdd","pcCollectionImport","pcImportType","pcCatalogSearch","pcCollectionSave","pcCollectionCancel","pcEditTitle","pcEditType","pcEditRating","pcEditComment","pcEditCover","pcEditSource","pcEditExternalId","pcEditMetadata","pcRefresh"])el(id).disabled=busy;
       el("pcCollectionsPanel").querySelectorAll("[data-pc-collection-type]").forEach(b=>b.disabled=busy);
       renderCollection();
     }
@@ -538,10 +538,10 @@
       const id=target();if(!id||!file||collectionBusy)return;
       const format=file.name.split(".").pop().toLowerCase();
       if(!["txt","csv","json"].includes(format)||file.size>200000){importStatus("Нужен TXT, CSV или JSON до 200 КБ.","err");return;}
-      setBusy(true);importStatus("ИМПОРТ // "+file.name);
+      const defaultType=el("pcImportType").value;setBusy(true);importStatus("ИМПОРТ // "+file.name);
       try{
         const text=await file.text();
-        const d=await SCBulkImport.run({text,format,send:payload=>request(scope("/api/import",id),{method:"POST",body:JSON.stringify(payload)}),onProgress:p=>importStatus(SCBulkImport.progress(p))});
+        const d=await SCBulkImport.run({text,format,defaultType,send:payload=>request(scope("/api/import",id),{method:"POST",body:JSON.stringify(payload)}),onProgress:p=>importStatus(SCBulkImport.progress(p))});
         closeEditor();
         const report=SCBulkImport.formatReport(d);
         importStatus(report,d.failed||d.stopped?"err":"ok");
