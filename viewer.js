@@ -378,6 +378,15 @@ const IS_TWITCH_MODE = window.self !== window.top;
       const empty = document.createElement("div");
       empty.className = "empty-state";
       empty.textContent = searchQuery.trim() && (DATA[activeTab] || []).length ? "Ничего не найдено" : (window.__EMPTY_TEXT || "Нет записей");
+      if (IS_TWITCH_MODE && syncState === "error" && twitchChannelId) {
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "sync-retry";
+        retry.textContent = "Повторить";
+        retry.addEventListener("click", () => loadData(true));
+        empty.appendChild(document.createElement("br"));
+        empty.appendChild(retry);
+      }
       listArea.appendChild(empty);
     } else {
       pageEntries.forEach((entry, idx) => {
@@ -500,40 +509,51 @@ const IS_TWITCH_MODE = window.self !== window.top;
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  let loadGeneration = 0;
-  async function loadData() {
+  let loadGeneration = 0, syncState = "idle", activeController = null, activeChannel = null, lastSyncAt = 0;
+  async function loadData(force = false) {
+    if (IS_TWITCH_MODE && !force && activeChannel === twitchChannelId &&
+        (syncState === "loading" || Date.now() - lastSyncAt < 15000)) return;
+    if (activeController) activeController.abort();
     const generation = ++loadGeneration;
     let loaded = false;
 
     if (IS_TWITCH_MODE) {
-      if (twitchChannelId) {
+      const channel = twitchChannelId;
+      activeChannel = channel;
+      DATA = { games: [], movies: [] };
+      syncState = "loading";
+      window.__EMPTY_TEXT = channel ? "Загрузка коллекции…" : "Ожидание Twitch…";
+      rebuildSearchIndex(); renderTabs(); renderList();
+      if (channel) {
+        const controller = new AbortController();
+        activeController = controller;
         try {
           const apiBase = getApiBase();
-          const response = await fetch(apiBase + "/api/extension-collection?channel_id=" + encodeURIComponent(twitchChannelId), {
-            cache: "no-store",
-            mode: "cors", signal: AbortSignal.timeout(10000)
-          });
+          const fetched = await SCCollectionSync.fetchCollection(
+            apiBase + "/api/extension-collection?channel_id=" + encodeURIComponent(channel), {
+              signal: controller.signal,
+              onRetry: () => {
+                if (generation !== loadGeneration) return;
+                window.__EMPTY_TEXT = "Сервер отвечает медленно. Повторяем запрос…";
+                renderList();
+              }
+            }
+          );
           if (generation !== loadGeneration) return;
-          if (response.status === 403) {
-            window.__EMPTY_TEXT = "ACCESS_LOCKED // INVITATION REQUIRED\\nCHANNEL_ID: " + twitchChannelId;
-          } else if (!response.ok) {
-            throw new Error("COLLECTION_API_" + response.status);
-          } else {
-            const fetched = await response.json();
-            if (generation !== loadGeneration) return;
-            if (fetched && Array.isArray(fetched.games) && Array.isArray(fetched.movies)) {
-              DATA = { games: fetched.games, movies: fetched.movies };
-              loaded = true;
-              window.__EMPTY_TEXT = "Нет записей";
-            } else throw new Error("INVALID_COLLECTION_RESPONSE");
-          }
+          DATA = { games: fetched.games, movies: fetched.movies };
+          loaded = true;
+          syncState = "loaded";
+          window.__EMPTY_TEXT = "Нет записей";
         } catch (error) {
           if (generation !== loadGeneration) return;
           console.error("Platform collection API:", error);
-          window.__EMPTY_TEXT = "SYNC_ERROR // COLLECTION UNAVAILABLE\\nPLEASE TRY AGAIN LATER";
+          syncState = error.status === 403 ? "locked" : "error";
+          window.__EMPTY_TEXT = error.status === 403
+            ? "Доступ к коллекции не открыт"
+            : "Не удалось загрузить коллекцию. Проверьте соединение и повторите.";
+        } finally {
+          if (generation === loadGeneration) { activeController = null; lastSyncAt = Date.now(); }
         }
-      } else {
-        window.__EMPTY_TEXT = "SYNCING... Ожидание Twitch";
       }
       if (!loaded) DATA = { games: [], movies: [] };
     } else {
@@ -551,6 +571,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
       window.__EMPTY_TEXT = "NO RECORDS MATCH QUERY";
     }
 
+    if (generation !== loadGeneration) return;
     rebuildSearchIndex();
     renderTabs();
     renderList();
@@ -563,8 +584,9 @@ const IS_TWITCH_MODE = window.self !== window.top;
 
   if (IS_TWITCH_MODE && window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
     Twitch.ext.onAuthorized(function(auth) {
-      if (auth && auth.channelId) {
-        twitchChannelId = auth.channelId;
+      const channel = String(auth?.channelId || "").trim();
+      if (/^\d{1,30}$/.test(channel)) {
+        twitchChannelId = channel;
         loadData();
       }
     });

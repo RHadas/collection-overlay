@@ -196,6 +196,7 @@
     }
 
     .status-row { margin-top: 12px; }
+    #retryStatsBtn[hidden] { display: none !important; }
     .status-pill {
       display: inline-flex; align-items: center; gap: 7px;
       font-family: var(--font-mono);
@@ -279,6 +280,7 @@
       </div>
       <div class="status-row">
         <span class="status-pill" id="statusPill">SYNCING...</span>
+        <button class="btn secondary" id="retryStatsBtn" type="button" hidden>Повторить</button>
       </div>
     </div>
 
@@ -296,6 +298,7 @@
     </div>
   </div>
 
+<script src="./collection-sync.js"></script>
 <script src="./config.js"></script>
 </body>
 </html>

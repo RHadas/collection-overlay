@@ -28,13 +28,21 @@ function copyId() {
       : "https://collection-overlay.vercel.app";
   }
 
+  let savedChannel = "", statsLoading = false;
   async function loadStats() {
+    if (statsLoading) return;
+    statsLoading = true;
+    const retry = document.getElementById("retryStatsBtn");
+    retry.hidden = true;
     const pill = document.getElementById("statusPill");
     const gEl = document.getElementById("gamesCount");
     const mEl = document.getElementById("moviesCount");
     const idEl = document.getElementById("channelId");
 
     try {
+      pill.textContent = "SYNCING...";
+      pill.classList.remove("err");
+      if (!savedChannel) {
       if (!window.Twitch || !Twitch.ext || !Twitch.ext.onAuthorized) {
         throw new Error("TWITCH_CONTEXT_UNAVAILABLE");
       }
@@ -54,17 +62,14 @@ function copyId() {
 
       const channelId = String(auth && auth.channelId || "").trim();
       if (!/^\d{1,30}$/.test(channelId)) throw new Error("CHANNEL_ID_UNAVAILABLE");
-      idEl.textContent = channelId;
-
-      const url = getApiBase() + "/api/extension-collection?channel_id=" + encodeURIComponent(channelId);
-      const response = await fetch(url, { cache: "no-store", mode: "cors", signal: AbortSignal.timeout(10000) });
-      if (response.status === 403) throw new Error("CHANNEL_NOT_APPROVED");
-      if (!response.ok) throw new Error("COLLECTION_API_" + response.status);
-
-      const data = await response.json();
-      if (!data || !Array.isArray(data.games) || !Array.isArray(data.movies)) {
-        throw new Error("INVALID_COLLECTION_RESPONSE");
+      savedChannel = channelId;
       }
+      idEl.textContent = savedChannel;
+
+      const url = getApiBase() + "/api/extension-collection?channel_id=" + encodeURIComponent(savedChannel);
+      const data = await SCCollectionSync.fetchCollection(url, {
+        onRetry: () => { pill.textContent = "RETRYING..."; }
+      });
 
       gEl.textContent = String(data.games.length).padStart(2, "0");
       mEl.textContent = String(data.movies.length).padStart(2, "0");
@@ -77,9 +82,11 @@ function copyId() {
         ? "CHANNEL_NOT_APPROVED"
         : (error && error.message || "SYNC_FAILED");
       pill.classList.add("err");
-    }
+      retry.hidden = error.status === 403;
+    } finally { statsLoading = false; }
   }
 
   document.getElementById("creatorConsoleLink").href = getApiBase() + "/creator.html";
   document.getElementById("copyIdBtn").addEventListener("click", copyId);
+  document.getElementById("retryStatsBtn").addEventListener("click", loadStats);
   loadStats();
