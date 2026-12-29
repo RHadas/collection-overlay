@@ -48,3 +48,15 @@ test("Creator Console has a unique release marker and legacy entry is a redirect
     assert.doesNotMatch(read(file),/\/streamers\.html/);
   }
 });
+
+test("owner collection tools include catalog, file import and delete with selected-channel scope",()=>{
+  const page=read("admin.html");
+  for(const id of ["pcCollectionAdd","pcCollectionImport","pcCollectionFile","pcCatalogQuery","pcCatalogSearch"]) assert.ok(page.includes('id="'+id+'"'));
+  assert.match(page,/data-pc-delete-collection/);
+  assert.match(page,/scope\("\/api\/import",id\)/);
+  assert.match(page,/collection_for=/);
+  const headers=JSON.parse(read("vercel.json")).headers.find(x=>x.source==="/admin.html").headers;
+  assert.equal(headers.find(x=>x.key==="X-Frame-Options").value,"DENY");
+  assert.match(headers.find(x=>x.key==="Content-Security-Policy").value,/frame-ancestors 'none'/);
+  assert.match(headers.find(x=>x.key==="Cache-Control").value,/no-store/);
+});

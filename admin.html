@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Streamer Collection // Admin</title>
+  <meta name="sc-ui-version" content="SC-20261229-ADMIN-R1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -343,7 +344,7 @@
     <details class="pc-sub" id="pcCollectionsPanel">
       <summary>03 // КОЛЛЕКЦИИ СТРИМЕРОВ <span class="pc-pill info">OWNER EDIT</span></summary>
       <div class="pc-sub-body">
-        <p class="hint" style="margin:10px 0 4px">Просмотр и редактирование записей выбранного канала. Изменения сохраняются непосредственно в коллекции стримера.</p>
+        <p class="hint" style="margin:10px 0 4px">Добавление, редактирование, удаление и импорт записей выбранного канала. Изменения сохраняются непосредственно в коллекции стримера.</p>
         <div class="pc-collection-toolbar">
           <select id="pcCollectionStreamer"><option value="">Сначала загрузите список стримеров</option></select>
           <button class="secondary sm" id="pcCollectionLoad">Открыть коллекцию</button>
@@ -354,10 +355,24 @@
           <input id="pcCollectionSearch" type="search" placeholder="Поиск по коллекции..." style="flex:1 1 180px">
           <span class="pc-pill" id="pcCollectionCount">0</span>
         </div>
-        <div id="pcCollectionStatus" class="pc-status">ВЫБЕРИТЕ СТРИМЕРА</div>
+        <div id="pcCollectionTools" hidden>
+          <div class="pc-editor-actions" style="margin:0 0 8px">
+            <button type="button" class="bone sm" id="pcCollectionAdd">+ Добавить запись</button>
+            <button type="button" class="secondary sm" id="pcCollectionImport">Добавить файл</button>
+            <input id="pcCollectionFile" type="file" accept=".txt,.csv,.json" hidden>
+          </div>
+          <div class="hint">TXT, CSV, JSON · до 40 названий за раз · до 200 КБ. Тип и дубликаты определяются автоматически.</div>
+          <div id="pcCollectionImportStatus" class="pc-status" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></div>
+          <div class="pc-editor-actions">
+            <input id="pcCatalogQuery" type="search" placeholder="Поиск в каталоге RAWG / TMDB" style="flex:1 1 180px">
+            <button type="button" class="secondary sm" id="pcCatalogSearch">Найти</button>
+          </div>
+          <div id="pcCatalogResults" class="pc-collection-list"></div>
+        </div>
+        <div id="pcCollectionStatus" role="status" class="pc-status">ВЫБЕРИТЕ СТРИМЕРА</div>
         <div id="pcCollectionList" class="pc-collection-list"><div class="pc-empty">Коллекция ещё не загружена.</div></div>
         <div id="pcCollectionEditor" class="pc-editor" hidden>
-          <strong class="card-code">РЕДАКТИРОВАНИЕ ЗАПИСИ</strong>
+          <strong class="card-code" id="pcEditorTitle">РЕДАКТИРОВАНИЕ ЗАПИСИ</strong>
           <div class="pc-editor-grid">
             <div><label>Название</label><input id="pcEditTitle"></div>
             <div><label>Тип записи</label><select id="pcEditType"><option value="game">Игра</option><option value="movie">Фильм</option></select></div>
@@ -1080,7 +1095,8 @@
       const owner=users.find(x=>x.account_role==="owner");el("pcOwnerIdentity").textContent="OWNER SESSION // "+(owner?esc(owner.twitch_user_id):"VERIFIED");
       const selector=el("pcCollectionStreamer"),selected=selector.value;
       selector.innerHTML='<option value="">Выберите стримера...</option>'+(users.map(x=>'<option value="'+esc(x.twitch_user_id)+'">'+esc(x.display_name||x.twitch_login||x.twitch_user_id)+' (@'+esc(x.twitch_login||"—")+')</option>').join(""));
-      if(selected&&users.some(x=>x.twitch_user_id===selected))selector.value=selected;
+      if(selected&&users.some(x=>String(x.twitch_user_id)===selected))selector.value=selected;
+      else if(loadedStreamerId)resetCollection();
       renderStreamers();
     }
     function renderStreamers(){
@@ -1090,39 +1106,109 @@
       el("pcStreamers").innerHTML=rows.length?rows.map(x=>record(x,"streamer")).join(""):'<div class="pc-empty">Совпадений нет</div>';
     }
     let collectionItems=[],collectionType="game",editingCollectionItem=null,loadedStreamerId=null;
+    let collectionBusy=false, catalogResults=[], searchGeneration=0;
     const collectionStatus=(m,k)=>{el("pcCollectionStatus").textContent=m;el("pcCollectionStatus").className="pc-status"+(k?" "+k:"")};
+    const importStatus=(m,k)=>{el("pcCollectionImportStatus").textContent=m;el("pcCollectionImportStatus").className="pc-status"+(k?" "+k:"")};
+    const target=()=>loadedStreamerId&&loadedStreamerId===el("pcCollectionStreamer").value?loadedStreamerId:null;
+    const scope=(route,id,itemId)=>route+"?collection_for="+encodeURIComponent(id)+(itemId?"&id="+encodeURIComponent(itemId):"");
+    const safeCover=x=>{try{const u=new URL(x);return u.protocol==="https:"&&!u.username&&!u.password?u.href:""}catch(_){return ""}};
+    const coverMarkup=x=>{const url=safeCover(x);return url?'<img src="'+esc(url)+'" alt="" referrerpolicy="no-referrer">':'<div></div>'};
+    const duplicate=x=>collectionItems.some(y=>x.item_type===y.item_type&&((x.external_id&&y.external_source===x.external_source&&String(y.external_id)===String(x.external_id))||String(y.title||"").trim().toLowerCase()===String(x.title||"").trim().toLowerCase()));
+    function renderCatalog(){
+      el("pcCatalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(x.external_source)+' · '+esc(x.metadata?.released||x.metadata?.release_date||"")+'</small></div><button class="secondary sm" data-pc-catalog-add="'+i+'" '+(duplicate(x)||collectionBusy?'disabled':'')+'>'+(duplicate(x)?"✓ Уже добавлено":"Добавить")+'</button></div>').join("");
+    }
     function renderCollection(){
       const q=el("pcCollectionSearch").value.trim().toLowerCase();
       const rows=collectionItems.filter(x=>x.item_type===collectionType&&[x.title,x.external_source,x.external_id].some(v=>String(v||"").toLowerCase().includes(q)));
       el("pcCollectionCount").textContent=rows.length+" / "+collectionItems.filter(x=>x.item_type===collectionType).length;
-      el("pcCollectionList").innerHTML=rows.length?rows.map(x=>'<div class="pc-collection-item"><img src="'+esc(x.cover_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.external_source||"manual")+' · '+esc(x.external_id||"NO EXTERNAL ID")+' · '+esc(x.id)+'</small></div><button class="secondary sm" data-pc-edit-collection="'+esc(x.id)+'">ИЗМЕНИТЬ</button></div>').join(""):'<div class="pc-empty">В этой категории записей не найдено.</div>';
+      el("pcCollectionTools").hidden=!target();
+      el("pcCollectionList").innerHTML=rows.length?rows.map(x=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(x.external_source||"manual")+' · '+esc(x.external_id||"")+'</small></div><div class="pc-actions"><button class="secondary sm" '+(collectionBusy?'disabled':'')+' data-pc-edit-collection="'+esc(x.id)+'">Изменить</button><button class="danger sm" '+(collectionBusy?'disabled':'')+' data-pc-delete-collection="'+esc(x.id)+'">Удалить</button></div></div>').join(""):'<div class="pc-empty">'+(target()?"В этой категории записей не найдено.":"Коллекция ещё не загружена.")+'</div>';
+      renderCatalog();
+    }
+    function setBusy(busy){
+      collectionBusy=busy;
+      for(const id of ["pcCollectionStreamer","pcCollectionLoad","pcCollectionAdd","pcCollectionImport","pcCatalogSearch","pcCollectionSave","pcCollectionCancel","pcRefresh"])el(id).disabled=busy;
+      el("pcCollectionsPanel").querySelectorAll("[data-pc-collection-type]").forEach(b=>b.disabled=busy);
+      renderCollection();
+    }
+    function closeEditor(){editingCollectionItem=null;el("pcCollectionEditor").hidden=true;}
+    function clearCatalog(){searchGeneration++;catalogResults=[];el("pcCatalogQuery").value="";renderCatalog();}
+    function resetCollection(){loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");renderCollection();}
+    async function readCollection(id){
+      const d=await request(scope("/api/collection",id));
+      if(el("pcCollectionStreamer").value!==id)return false;
+      loadedStreamerId=id;collectionItems=Array.isArray(d.items)?d.items:[];renderCollection();return true;
     }
     async function loadCollection(){
-      const streamerId=el("pcCollectionStreamer").value;if(!streamerId)return collectionStatus("СНАЧАЛА ВЫБЕРИТЕ СТРИМЕРА","err");
-      el("pcCollectionLoad").disabled=true;collectionStatus("ЗАГРУЖАЕМ КОЛЛЕКЦИЮ...");
-      try{const d=await request("/api/admin?collection_for="+encodeURIComponent(streamerId));if(el("pcCollectionStreamer").value!==streamerId)return;loadedStreamerId=streamerId;collectionItems=d.items||[];el("pcCollectionEditor").hidden=true;renderCollection();collectionStatus("ЗАГРУЖЕНО // "+collectionItems.length+" ЗАПИСЕЙ","ok")}
-      catch(e){collectionStatus("LOAD_ERROR // "+e.message,"err");collectionItems=[];renderCollection()}
-      finally{el("pcCollectionLoad").disabled=false}
+      const id=el("pcCollectionStreamer").value;if(!id||collectionBusy)return;
+      resetCollection();setBusy(true);collectionStatus("ЗАГРУЖАЕМ КОЛЛЕКЦИЮ...");
+      try{if(await readCollection(id))collectionStatus("ЗАГРУЖЕНО // "+collectionItems.length+" ЗАПИСЕЙ","ok")}
+      catch(e){resetCollection();collectionStatus("LOAD_ERROR // "+e.message,"err")}
+      finally{setBusy(false)}
     }
-    function editCollectionItem(id){
-      const x=collectionItems.find(v=>String(v.id)===String(id));if(!x)return;
-      editingCollectionItem=x;el("pcEditTitle").value=x.title||"";el("pcEditType").value=x.item_type||"game";el("pcEditCover").value=x.cover_url||"";
-      el("pcEditSource").value=x.external_source||"manual";el("pcEditExternalId").value=x.external_id||"";
-      el("pcEditMetadata").value=JSON.stringify(x.metadata||{},null,2);el("pcCollectionEditor").hidden=false;
+    function openEditor(x=null){
+      if(!target()||collectionBusy)return;
+      editingCollectionItem=x;el("pcEditorTitle").textContent=x?"РЕДАКТИРОВАНИЕ ЗАПИСИ":"ДОБАВЛЕНИЕ ЗАПИСИ";
+      el("pcEditTitle").value=x?.title||"";el("pcEditType").value=x?.item_type||collectionType;el("pcEditCover").value=x?.cover_url||"";
+      el("pcEditSource").value=x?.external_source||"manual";el("pcEditExternalId").value=x?.external_id||"";
+      el("pcEditMetadata").value=JSON.stringify(x?.metadata||{},null,2);el("pcCollectionEditor").hidden=false;
       el("pcCollectionEditor").scrollIntoView({behavior:"smooth",block:"nearest"});
     }
-    async function saveCollectionItem(){
-      if(!editingCollectionItem||loadedStreamerId!==el("pcCollectionStreamer").value)return;
+    async function mutate(id,operation,success){
+      if(!id||id!==target()||collectionBusy)return;
+      setBusy(true);collectionStatus("СОХРАНЯЕМ ИЗМЕНЕНИЯ...");
+      try{
+        await operation();
+        closeEditor();
+        try{await readCollection(id);collectionStatus(success,"ok")}
+        catch(e){resetCollection();collectionStatus("Изменения сохранены. Повторно откройте коллекцию: "+e.message,"err")}
+      }catch(e){collectionStatus("ОШИБКА // "+e.message,"err")}
+      finally{setBusy(false)}
+    }
+    function saveCollectionItem(){
+      const id=target();if(!id||collectionBusy||el("pcCollectionEditor").hidden)return;
       let metadata;try{metadata=JSON.parse(el("pcEditMetadata").value||"{}");if(!metadata||Array.isArray(metadata)||typeof metadata!=="object")throw new Error("Metadata должен быть JSON-объектом")}
       catch(e){return collectionStatus("INVALID_METADATA // "+e.message,"err")}
-      const streamerId=el("pcCollectionStreamer").value;
-      const body={action:"update_collection_item",twitch_user_id:streamerId,item_id:editingCollectionItem.id,
-        title:el("pcEditTitle").value,item_type:el("pcEditType").value,cover_url:el("pcEditCover").value||null,
+      const itemId=editingCollectionItem?.id;
+      const body={title:el("pcEditTitle").value,item_type:el("pcEditType").value,cover_url:el("pcEditCover").value||null,
         external_source:el("pcEditSource").value,external_id:el("pcEditExternalId").value||null,metadata};
-      el("pcCollectionSave").disabled=true;collectionStatus("СОХРАНЯЕМ ИЗМЕНЕНИЯ...");
-      try{const d=await request("/api/admin",{method:"POST",body:JSON.stringify(body)});collectionItems=collectionItems.map(x=>String(x.id)===String(d.item.id)?d.item:x);el("pcCollectionEditor").hidden=true;editingCollectionItem=null;renderCollection();collectionStatus("SAVED // ЗАПИСЬ ОБНОВЛЕНА","ok")}
-      catch(e){collectionStatus("SAVE_ERROR // "+e.message,"err")}
-      finally{el("pcCollectionSave").disabled=false}
+      return mutate(id,()=>request(scope("/api/collection",id,itemId),{method:itemId?"PUT":"POST",body:JSON.stringify(body)}),itemId?"SAVED // ЗАПИСЬ ОБНОВЛЕНА":"ADDED // ЗАПИСЬ ДОБАВЛЕНА");
+    }
+    function deleteCollectionItem(itemId){
+      const id=target(),x=collectionItems.find(v=>v.id===itemId);
+      if(!id||!x||collectionBusy)return;
+      const who=el("pcCollectionStreamer").selectedOptions[0]?.textContent||id;
+      if(!confirm("Удалить «"+x.title+"» из коллекции "+who+"?"))return;
+      return mutate(id,()=>request(scope("/api/collection",id,itemId),{method:"DELETE"}),"DELETED // ЗАПИСЬ УДАЛЕНА");
+    }
+    async function searchCatalog(){
+      const id=target(),q=el("pcCatalogQuery").value.trim(),type=collectionType,generation=++searchGeneration;
+      if(!id||collectionBusy)return;
+      catalogResults=[];renderCatalog();
+      if(q.length<2){el("pcCatalogResults").textContent="Введите минимум 2 символа";return;}
+      el("pcCatalogResults").textContent="ПОИСК...";
+      try{
+        const d=await request("/api/search?type="+encodeURIComponent(type)+"&q="+encodeURIComponent(q));
+        if(generation!==searchGeneration||target()!==id||collectionType!==type)return;
+        catalogResults=(Array.isArray(d.results)?d.results:[]).filter(x=>x.item_type===type);
+        renderCatalog();if(!catalogResults.length)el("pcCatalogResults").textContent="Ничего не найдено";
+      }catch(e){if(generation===searchGeneration&&target()===id)el("pcCatalogResults").textContent=e.message}
+    }
+    async function importCollection(file){
+      const id=target();if(!id||!file||collectionBusy)return;
+      const format=file.name.split(".").pop().toLowerCase();
+      if(!["txt","csv","json"].includes(format)||file.size>200000){importStatus("Нужен TXT, CSV или JSON до 200 КБ.","err");return;}
+      setBusy(true);importStatus("ИМПОРТ // "+file.name);
+      try{
+        const text=(await file.text()).trim();if(!text)throw new Error("Файл пустой");
+        const d=await request(scope("/api/import",id),{method:"POST",body:JSON.stringify({text,format})});
+        closeEditor();
+        const report="IMPORT_DONE // "+d.added+" добавлено · "+d.updated+" обновлено · "+d.skipped+" пропущено · "+d.failed+" ошибок\n"+d.results.map(x=>x.status+" // "+x.title+(x.reason?" · "+x.reason:"")).join("\n");
+        importStatus(report,d.failed?"err":"ok");
+        try{await readCollection(id);collectionStatus("КОЛЛЕКЦИЯ ОБНОВЛЕНА","ok")}
+        catch(e){resetCollection();collectionStatus("Импорт завершён. Откройте коллекцию заново: "+e.message+"\n"+report,"err")}
+      }catch(e){importStatus("IMPORT_ERROR // "+e.message,"err")}
+      finally{setBusy(false);el("pcCollectionFile").value=""}
     }
 
     async function load(){
@@ -1140,12 +1226,20 @@
     el("pcRefresh").addEventListener("click",load);el("pcSearch").addEventListener("input",renderStreamers);
     el("platformControl").addEventListener("click",e=>{const b=e.target.closest("button[data-pc-action]");if(b)act(b.dataset.pcId,b.dataset.pcAction)});
     el("pcCollectionLoad").addEventListener("click",loadCollection);
-    el("pcCollectionStreamer").addEventListener("change",()=>{loadedStreamerId=null;editingCollectionItem=null;collectionItems=[];el("pcCollectionEditor").hidden=true;renderCollection()});
+    el("pcCollectionStreamer").addEventListener("change",()=>{resetCollection();collectionStatus("ОТКРОЙТЕ КОЛЛЕКЦИЮ")});
     el("pcCollectionSearch").addEventListener("input",renderCollection);
-    el("pcCollectionList").addEventListener("click",e=>{const b=e.target.closest("[data-pc-edit-collection]");if(b)editCollectionItem(b.dataset.pcEditCollection)});
+    el("pcCollectionAdd").addEventListener("click",()=>openEditor());
+    el("pcCollectionImport").addEventListener("click",()=>{if(target()&&!collectionBusy)el("pcCollectionFile").click()});
+    el("pcCollectionFile").addEventListener("change",e=>importCollection(e.target.files[0]));
+    el("pcCatalogSearch").addEventListener("click",searchCatalog);
+    el("pcCatalogQuery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchCatalog()}});
+    el("pcCatalogResults").addEventListener("click",e=>{const b=e.target.closest("[data-pc-catalog-add]");if(!b)return;const x=catalogResults[Number(b.dataset.pcCatalogAdd)],id=target();if(x&&!duplicate(x))mutate(id,()=>request(scope("/api/collection",id),{method:"POST",body:JSON.stringify(x)}),"ADDED // "+x.title)});
+    el("pcCollectionList").addEventListener("click",e=>{const edit=e.target.closest("[data-pc-edit-collection]"),del=e.target.closest("[data-pc-delete-collection]");if(edit){const x=collectionItems.find(v=>v.id===edit.dataset.pcEditCollection);if(x)openEditor(x)}else if(del)deleteCollectionItem(del.dataset.pcDeleteCollection)});
     el("pcCollectionSave").addEventListener("click",saveCollectionItem);
-    el("pcCollectionCancel").addEventListener("click",()=>{el("pcCollectionEditor").hidden=true;editingCollectionItem=null});
-    el("pcCollectionsPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pc-collection-type]");if(!b)return;collectionType=b.dataset.pcCollectionType;el("pcCollectionsPanel").querySelectorAll("[data-pc-collection-type]").forEach(x=>x.classList.toggle("active",x===b));renderCollection()});
+    el("pcCollectionCancel").addEventListener("click",closeEditor);
+    el("pcEditType").addEventListener("change",()=>{el("pcEditSource").value="manual";el("pcEditExternalId").value=""});
+    el("pcCollectionsPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pc-collection-type]");if(!b||collectionBusy)return;collectionType=b.dataset.pcCollectionType;el("pcCollectionsPanel").querySelectorAll("[data-pc-collection-type]").forEach(x=>x.classList.toggle("active",x===b));closeEditor();clearCatalog();renderCollection()});
+    renderCollection();
 
     load();
   })();
