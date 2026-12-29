@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ru" data-sc-surface="creator"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Streamer Collection // Creator Console</title>
 <meta name="sc-ui-version" content="SC-20261229-R9">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -11,7 +11,7 @@
 .import-review-list{max-height:300px;overflow:auto;overscroll-behavior:contain;margin-top:8px}.import-review-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #29313e}.import-review-title{min-width:0;flex:1}.import-review-title strong,.import-review-title small{display:block;overflow-wrap:anywhere}.import-review-title strong{font-size:12px}.import-review-title small{font-size:10px;color:#8b949e}.import-review-row button{flex-shrink:0;padding:6px 9px}.import-report{overflow-wrap:anywhere}.review-context{display:flex;gap:7px;align-items:center;margin-top:5px;font-size:11px;color:#a7b5c7}.review-context[hidden]{display:none}.review-context span{flex:1;overflow-wrap:anywhere} .layout{align-items:start}#items{max-height:clamp(240px,45vh,420px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}#catalogResults{max-height:300px;overflow:auto;overscroll-behavior:contain}.collection-tools{display:flex;align-items:center;gap:8px;margin-top:12px}.collection-tools input{flex:1;min-width:0}.collection-tools .hint{white-space:nowrap}#importReview{margin-top:8px}#importReview summary{cursor:pointer;font-size:12px;color:#d4deeb}
 @supports(content-visibility:auto){#items .item{content-visibility:auto;contain-intrinsic-size:auto 78px}}
 </style></head><body><main class="wrap">
-<header class="head"><div class="logo">SC</div><div><div class="title">STREAMER COLLECTION</div><div class="sub">CREATOR CONSOLE // MULTI-CHANNEL NODE</div><div class="sub" id="uiBuild">BUILD SC-20261229-R9</div></div><div style="margin-left:auto" id="account" class="eyebrow">NOT AUTHENTICATED</div></header>
+<header class="head"><div class="logo">SC</div><div><div class="title">STREAMER COLLECTION</div><div class="sub">CREATOR CONSOLE // MULTI-CHANNEL NODE</div><div class="sub" id="uiBuild" data-sc-language>BUILD SC-20261229-R9</div></div><div style="margin-left:auto" id="account" class="eyebrow">NOT AUTHENTICATED</div></header>
 <section id="login" class="card"><div class="eyebrow">ACCESS GATE // TWITCH OAUTH</div><h1 style="font:600 20px 'IBM Plex Mono';margin:12px 0">Твоя коллекция. Твой канал.</h1><p class="hint">Войди через Twitch. После входа заявка на подключение отправится владельцу сервиса. API-ключи RAWG и TMDB здесь не нужны.</p><div class="row"><button id="loginBtn">Войти как стример</button><button class="secondary" id="moderatorLoginBtn">Войти как модератор</button></div><p class="hint" style="margin-top:12px">Продолжая, ты соглашаешься с <a href="/privacy.html" style="color:#4f8ff7">политикой конфиденциальности</a>.</p><div id="loginStatus" class="status"></div></section>
 <section id="pending" class="card hidden"><div class="eyebrow">ACCESS REVIEW // PENDING</div><h2 style="margin-top:12px">Заявка отправлена</h2><p class="hint">Владелец Streamer Collection должен одобрить подключение. После одобрения обнови эту страницу — коллекция станет доступна.</p><button class="secondary" onclick="location.reload()">Проверить статус</button><button class="secondary" onclick="logout()">Выйти</button></section>
 <section id="blocked" class="card hidden"><div class="eyebrow">ACCESS CONTROL</div><h2 id="blockedTitle">Доступ ограничен</h2><p class="hint" id="blockedText"></p><button class="secondary" onclick="logout()">Выйти</button></section>
@@ -25,23 +25,24 @@
 <div style="display:grid;align-content:start;gap:14px"><div class="card"><h2>03 // SMART IMPORT // FILE</h2><p class="hint">TXT, CSV или JSON: по одному названию в строке, либо с типом game/movie. До 500 записей / 200 КБ; большие файлы обрабатываются автоматически. Выбери тип, если файл содержит только игры или только фильмы.</p><label for="importType">Тип списка</label><select id="importType"><option value="auto">Авто — смешанный список</option><option value="game" selected>Игры (RAWG)</option><option value="movie">Фильмы (TMDB)</option></select><p class="hint">Записи с явным типом в файле сохраняют свой тип. Спорные совпадения не добавляются наугад.</p><input type="file" id="txtFile" accept=".txt,.csv,.json,text/plain,text/csv,application/json" hidden><div class="row"><button id="importChoose" type="button">Добавить файл</button><span id="importFileName" class="hint">Файл не выбран</span></div><div id="importStatus" class="status" role="status"></div><details id="importReview" hidden></details></div>
 <div class="card hidden" id="teamCard"><h2>04 // МОДЕРАТОРЫ КАНАЛА</h2><p class="hint">Доступ только для действующих модераторов Twitch. Модератор сможет добавлять, изменять, удалять и импортировать записи, выставлять оценки и оставлять комментарии от имени канала.</p><p class="hint">Сначала попроси его <a href="/creator.html?mode=moderator" target="_blank" rel="noopener" style="color:var(--blue)">войти как модератор</a> и подтвердить роль. Затем введи его Twitch-логин.</p><div class="row" style="margin-bottom:10px"><button class="secondary" id="copyModeratorLink" type="button">Скопировать ссылку для модератора</button></div><form id="grantForm" class="row"><input id="moderatorLogin" placeholder="@twitch_login" aria-label="Twitch-логин модератора" autocomplete="off" maxlength="26" style="flex:1;min-width:120px"><button id="grantButton" type="submit">Выдать доступ</button></form><div id="teamList" style="margin-top:8px"></div><div id="teamStatus" class="status" aria-live="polite"></div></div></div></div>
 <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="secondary" id="dashboardModLogin">Подтвердить роль модератора</button><button class="secondary" onclick="logout()">Выйти из аккаунта</button></div></section>
-<p style="margin:8px 10px 0;font:11px/1.5 sans-serif;color:#9da9ba">Поддержка: <a href="mailto:streamercollection.app@proton.me" style="color:inherit;overflow-wrap:anywhere">streamercollection.app@proton.me</a> · <a href="/privacy.html" style="color:inherit">Конфиденциальность</a></p><details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><img src="tmdb-logo.svg" width="44" alt="The Movie Database (TMDB)" style="display:block;height:auto;max-width:100%;margin:6px 0 0"><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB. Additional catalogs when enabled: IGDB · Steam · Wikidata · OMDb.</p></details></main><script src="/search-core.js?v=catalog-v2-dev-1"></script><script src="/bulk-import.js?v=20261229-r8-console-compact"></script><script>
+<p style="margin:8px 10px 0;font:11px/1.5 sans-serif;color:#9da9ba">Поддержка: <a href="mailto:streamercollection.app@proton.me" style="color:inherit;overflow-wrap:anywhere">streamercollection.app@proton.me</a> · <a href="/privacy.html" style="color:inherit">Конфиденциальность</a></p><details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><img src="tmdb-logo.svg" width="44" alt="The Movie Database (TMDB)" style="display:block;height:auto;max-width:100%;margin:6px 0 0"><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB. Additional catalogs when enabled: IGDB · Steam · Wikidata · OMDb.</p></details></main><script src="/sc-i18n.js?v=stage2-1"></script><script src="/search-core.js?v=catalog-v2-dev-1"></script><script src="/bulk-import.js?v=20261229-r8-console-compact"></script><script>
+const tr=value=>globalThis.SC_I18N?.t(value)??value;
 let allItems=[],activeType="game",catalogResults=[],channels=[],currentChannel=null,collectionBusy=false,teamBusy=false;
 let searchGeneration=0,searchTimer=null,searchController=null,loadGeneration=0,importReport=null,reviewActive=null;
 const $=id=>document.getElementById(id);
 async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json"},...opts});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error||"REQUEST_FAILED"),{status:r.status,retryAfter:j.retry_after??r.headers.get("Retry-After")});return j}
 function message(e){const code=e?.message||String(e);return ({
- MODERATOR_LOGIN_REQUIRED:"Модератор должен сначала войти через кнопку «Войти как модератор» и подтвердить роль Twitch.",
- NOT_CHANNEL_MODERATOR:"Этот пользователь не является действующим модератором канала.",
- MODERATOR_ACCESS_DENIED:"Доступ к коллекции отозван или канал приостановлен. Обнови страницу.",
- TWITCH_VERIFICATION_UNAVAILABLE:"Twitch сейчас не позволяет проверить роль. Попробуй позже.",
- MODERATOR_VERIFICATION_UNAVAILABLE:"Проверка роли Twitch временно недоступна.",
- INVALID_TWITCH_LOGIN:"Введите корректный логин Twitch.",TWITCH_USER_NOT_FOUND:"Пользователь Twitch не найден.",
- CANNOT_GRANT_SELF:"Себе выдавать доступ не нужно.",DUPLICATE:"Такая запись уже есть.",
- INVALID_COVER_URL:"Обложки: только RAWG, TMDB или Steam CDN без параметров ссылки.",SESSION_REVOKE_UNAVAILABLE:"Не удалось завершить сессию. Повтори попытку.",INVALID_PERSONAL_RATING:"Оценка должна быть целым числом от 1 до 10.",INVALID_PERSONAL_COMMENT:"Комментарий должен содержать не более 1000 символов.",RATE_LIMIT_EXCEEDED:"Слишком много запросов. Подожди немного.",AUTH_REQUIRED:"Войди через Twitch заново."
+ MODERATOR_LOGIN_REQUIRED:tr("Модератор должен сначала войти через кнопку «Войти как модератор» и подтвердить роль Twitch."),
+ NOT_CHANNEL_MODERATOR:tr("Этот пользователь не является действующим модератором канала."),
+ MODERATOR_ACCESS_DENIED:tr("Доступ к коллекции отозван или канал приостановлен. Обнови страницу."),
+ TWITCH_VERIFICATION_UNAVAILABLE:tr("Twitch сейчас не позволяет проверить роль. Попробуй позже."),
+ MODERATOR_VERIFICATION_UNAVAILABLE:tr("Проверка роли Twitch временно недоступна."),
+ INVALID_TWITCH_LOGIN:tr("Введите корректный логин Twitch."),TWITCH_USER_NOT_FOUND:tr("Пользователь Twitch не найден."),
+ CANNOT_GRANT_SELF:tr("Себе выдавать доступ не нужно."),DUPLICATE:tr("Такая запись уже есть."),
+ INVALID_COVER_URL:tr("Обложки: только RAWG, TMDB или Steam CDN без параметров ссылки."),SESSION_REVOKE_UNAVAILABLE:tr("Не удалось завершить сессию. Повтори попытку."),INVALID_PERSONAL_RATING:tr("Оценка должна быть целым числом от 1 до 10."),INVALID_PERSONAL_COMMENT:tr("Комментарий должен содержать не более 1000 символов."),RATE_LIMIT_EXCEEDED:tr("Слишком много запросов. Подожди немного."),AUTH_REQUIRED:tr("Войди через Twitch заново.")
 })[code]||code}
 function status(id,msg,kind){$(id).textContent=msg;$(id).className="status "+(kind||"")}
-function scoped(url,ch=currentChannel){if(!ch)throw new Error("Выбери коллекцию");return ch.role==="moderator"?url+(url.includes("?")?"&":"?")+"moderator_for="+encodeURIComponent(ch.twitch_user_id):url}
+function scoped(url,ch=currentChannel){if(!ch)throw new Error(tr("Выбери коллекцию"));return ch.role==="moderator"?url+(url.includes("?")?"&":"?")+"moderator_for="+encodeURIComponent(ch.twitch_user_id):url}
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function safeImageUrl(value){try{const u=new URL(String(value||""));return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&["media.rawg.io","image.tmdb.org","cdn.cloudflare.steamstatic.com","images.igdb.com"].includes(u.hostname)?u.href:""}catch(_){return ""}}
 function image(x){const url=safeImageUrl(x.cover_url);return url?'<img src="'+esc(url)+'" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">':""}
@@ -61,7 +62,7 @@ async function boot(){
  if(channels.length){
    $("dashboard").classList.remove("hidden");
    $("channelPicker").classList.toggle("hidden",channels.length<2);
-   $("channelSelect").replaceChildren(...channels.map((x,i)=>new Option((x.display_name||x.twitch_login||x.twitch_user_id)+(x.role==="moderator"?" · Модератор":" · Свой канал"),String(i))));
+   $("channelSelect").replaceChildren(...channels.map((x,i)=>new Option((x.display_name||x.twitch_login||x.twitch_user_id)+(x.role==="moderator"?tr(" · Модератор"):tr(" · Свой канал")),String(i))));
    const initial=modMode&&mods.length?channels.indexOf(mods[0]):0;
    $("channelSelect").value=String(initial);
    await switchChannel(channels[initial]);
@@ -71,12 +72,12 @@ async function boot(){
  if(modMode||m.moderator_error){
    $("moderatorWaiting").classList.remove("hidden");
    if(m.moderator_error)$("moderatorWaitingText").textContent=message(m.moderator_error);
-   else if(!modMode&&m.streamer===null)$("moderatorWaitingText").textContent="Коллекция пока не назначена. Если ты модератор, попроси стримера выдать доступ; если стример — подключи свой канал.";
+   else if(!modMode&&m.streamer===null)$("moderatorWaitingText").textContent=tr("Коллекция пока не назначена. Если ты модератор, попроси стримера выдать доступ; если стример — подключи свой канал.");
  }else if(m.streamer?.access_status==="pending")$("pending").classList.remove("hidden");
- else{$("blocked").classList.remove("hidden");$("blockedTitle").textContent="Доступ: "+(m.streamer?.access_status||"не зарегистрирован");$("blockedText").textContent="Обратись к владельцу сервиса, если считаешь, что это ошибка."}
+ else{$("blocked").classList.remove("hidden");$("blockedTitle").textContent=tr("Доступ: ")+(m.streamer?.access_status||tr("не зарегистрирован"));$("blockedText").textContent=tr("Обратись к владельцу сервиса, если считаешь, что это ошибка.")}
 }
 function setBusy(busy){collectionBusy=busy;for(const id of ["channelSelect","gamesTab","moviesTab","type","title","cover","personalRating","personalComment","catalogQuery","catalogSearch","saveItem","clearForm","importChoose","txtFile","importType","cancelReview"])$(id).disabled=busy||(id==="channelSelect"&&teamBusy);render();renderCatalogResults(false)}
-function completion(type){return type==="movie"?"Просмотрено":"Пройдено"}
+function completion(type){return type==="movie"?tr("Просмотрено"):tr("Пройдено")}
 function updateReviewStatus(){$("reviewStatus").textContent=completion($("type").value)}
 function updateCommentCount(){$("commentCount").textContent=$("personalComment").value.length+" / 1000"}
 function fillReview(x={}){$("personalRating").value=x.personal_rating==null?"":String(x.personal_rating);$("personalComment").value=x.personal_comment||"";updateReviewStatus();updateCommentCount()}
@@ -85,7 +86,7 @@ $("personalComment").addEventListener("input",updateCommentCount);
 function cancelSearch(clear=true){clearTimeout(searchTimer);searchGeneration++;searchController?.abort();searchController=null;catalogResults=[];if(clear)$("catalogResults").replaceChildren()}
 async function switchChannel(ch){
  if(collectionBusy||teamBusy||!ch)return;
- currentChannel=ch;allItems=[];importReport=null;setReview(null);$("collectionFilter").value="";status("catalogStatus","");cancelSearch();$("catalogQuery").value="";clearForm();status("itemStatus","");status("importStatus","");SCBulkImport.renderReview($("importReview"),null);$("importFileName").textContent="Файл не выбран";
+ currentChannel=ch;allItems=[];importReport=null;setReview(null);$("collectionFilter").value="";status("catalogStatus","");cancelSearch();$("catalogQuery").value="";clearForm();status("itemStatus","");status("importStatus","");SCBulkImport.renderReview($("importReview"),null);$("importFileName").textContent=tr("Файл не выбран");
  $("identity").textContent=(ch.role==="moderator"?"MODERATOR // ":"CHANNEL // ")+(ch.display_name||ch.twitch_login||ch.twitch_user_id)+" · "+ch.twitch_user_id;
  $("teamCard").classList.toggle("hidden",!isOwn());$("teamList").replaceChildren();status("teamStatus","");
  setBusy(true);
@@ -100,14 +101,14 @@ async function loadItems(){
 function render(){
  const q=$("collectionFilter").value.trim().toLowerCase(),category=allItems.filter(x=>x.item_type===activeType),items=SCSearch.filterItems(category,q);
  $("collectionCount").textContent=items.length+" / "+category.length;
- $("items").innerHTML=items.length?items.map(x=>'<div class="item">'+image(x)+'<div class="meta"><strong>'+esc(x.title)+'</strong><small>'+esc(completion(x.item_type)+(x.personal_rating!=null?' · '+x.personal_rating+' / 10':' · Без оценки'))+'</small>'+(x.personal_comment?'<small>'+esc((x.personal_comment_author?"@"+x.personal_comment_author+": ":"")+x.personal_comment)+'</small>':'')+'</div><button class="secondary" data-edit="'+esc(x.id)+'" '+(collectionBusy?"disabled":"")+'>Изм.</button><button class="danger" data-delete="'+esc(x.id)+'" '+(collectionBusy?"disabled":"")+'>✕</button></div>').join(""):'<p class="hint">Записей пока нет.</p>';
+ $("items").innerHTML=items.length?items.map(x=>'<div class="item">'+image(x)+'<div class="meta"><strong>'+esc(x.title)+'</strong><small>'+esc(completion(x.item_type)+(x.personal_rating!=null?' · '+x.personal_rating+' / 10':tr(' · Без оценки')))+'</small>'+(x.personal_comment?'<small>'+esc((x.personal_comment_author?"@"+x.personal_comment_author+": ":"")+x.personal_comment)+'</small>':'')+'</div><button class="secondary" data-edit="'+esc(x.id)+'" '+(collectionBusy?"disabled":"")+'>'+tr("Изм.")+'</button><button class="danger" data-delete="'+esc(x.id)+'" '+(collectionBusy?"disabled":"")+'>✕</button></div>').join(""):'<p class="hint">'+tr("Записей пока нет.")+'</p>';
  $("counts").textContent=allItems.filter(x=>x.item_type==="game").length+" GAMES · "+allItems.filter(x=>x.item_type==="movie").length+" FILMS";
  $("gamesTab").className=activeType==="game"?"":"secondary";$("moviesTab").className=activeType==="movie"?"":"secondary"
 }
 function catalogItemState(x){return allItems.some(y=>SCSearch.sameCatalogItem(x,y))}
 function renderCatalogResults(showEmpty=true){
- if(!catalogResults.length){if(showEmpty)$("catalogResults").textContent="Ничего не найдено";return}
- $("catalogResults").innerHTML=catalogResults.map((x,i)=>{const added=catalogItemState(x),original=x.metadata?.original_title,year=String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4);return '<div class="item">'+image(x)+'<div class="meta"><strong>'+esc(x.title)+'</strong><small>'+esc([original&&original!==x.title?original:"",year,Object.keys(x.metadata?.catalog_ids||{[x.external_source||"catalog"]:true}).join(" + ").toUpperCase()].filter(Boolean).join(" · "))+'</small></div><button class="'+(added?"already-added":"")+'" '+((added&&!reviewActive)||collectionBusy?"disabled":"")+' data-add="'+i+'">'+(added?(reviewActive?"Подтвердить":"✓ Уже добавлено"):"Добавить")+'</button></div>'}).join("")
+ if(!catalogResults.length){if(showEmpty)$("catalogResults").textContent=tr("Ничего не найдено");return}
+ $("catalogResults").innerHTML=catalogResults.map((x,i)=>{const added=catalogItemState(x),original=x.metadata?.original_title,year=String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4);return '<div class="item">'+image(x)+'<div class="meta"><strong>'+esc(x.title)+'</strong><small>'+esc([original&&original!==x.title?original:"",year,Object.keys(x.metadata?.catalog_ids||{[x.external_source||"catalog"]:true}).join(" + ").toUpperCase()].filter(Boolean).join(" · "))+'</small></div><button class="'+(added?"already-added":"")+'" '+((added&&!reviewActive)||collectionBusy?"disabled":"")+' data-add="'+i+'">'+(added?(reviewActive?tr("Подтвердить"):tr("✓ Уже добавлено")):tr("Добавить"))+'</button></div>'}).join("")
 }
 async function mutate(operation,success){
  if(collectionBusy||!currentChannel)return;
@@ -120,21 +121,21 @@ async function searchCatalog(){
  clearTimeout(searchTimer);searchController?.abort();
  const gen=++searchGeneration,q=$("catalogQuery").value.trim(),ch=currentChannel,type=activeType;catalogResults=[];
  if(!ch||collectionBusy)return;
- if(q.length<2){$("catalogResults").textContent=q?"Введите минимум 2 символа":"";return}
- const controller=new AbortController();searchController=controller;$("catalogResults").textContent="Поиск...";
+ if(q.length<2){$("catalogResults").textContent=q?tr("Введите минимум 2 символа"):"";return}
+ const controller=new AbortController();searchController=controller;$("catalogResults").textContent=tr("Поиск...");
  try{const d=await api(scoped("/api/search?type="+encodeURIComponent(type)+"&q="+encodeURIComponent(q),ch),{signal:controller.signal});
  if(gen!==searchGeneration||ch!==currentChannel||type!==activeType||q!==$("catalogQuery").value.trim())return;
- catalogResults=(Array.isArray(d.results)?d.results:[]).filter(x=>x.item_type===type);renderCatalogResults();if(d.unavailable?.length)status("catalogStatus","Часть источников временно недоступна: "+d.unavailable.join(", "),"err");
+ catalogResults=(Array.isArray(d.results)?d.results:[]).filter(x=>x.item_type===type);renderCatalogResults();if(d.unavailable?.length)status("catalogStatus",tr("Часть источников временно недоступна: ")+d.unavailable.join(", "),"err");
  }catch(e){if(gen===searchGeneration&&e.name!=="AbortError")$("catalogResults").textContent=message(e)}
 }
-function scheduleSearch(){status("catalogStatus","");cancelSearch();const q=$("catalogQuery").value.trim();if(q.length>=2){$("catalogResults").textContent="Поиск...";searchTimer=setTimeout(searchCatalog,350)}else if(q)$("catalogResults").textContent="Введите минимум 2 символа"}
+function scheduleSearch(){status("catalogStatus","");cancelSearch();const q=$("catalogQuery").value.trim();if(q.length>=2){$("catalogResults").textContent=tr("Поиск...");searchTimer=setTimeout(searchCatalog,350)}else if(q)$("catalogResults").textContent=tr("Введите минимум 2 символа")}
 function setActiveType(type,search=true){if(collectionBusy)return;activeType=type==="movie"?"movie":"game";setReview(null);$("importType").value=activeType;$("items").scrollTop=0; $("type").value=activeType;updateReviewStatus();cancelSearch();render();if(search&&$("catalogQuery").value.trim().length>=2)scheduleSearch()}
 $("items").onclick=e=>{
  const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(collectionBusy)return;
  if(edit){const x=allItems.find(y=>y.id===edit.dataset.edit);if(!x)return;setActiveType(x.item_type,false);$("editId").value=x.id;$("title").value=x.title;$("cover").value=x.cover_url||"";fillReview(x);$("title").scrollIntoView({behavior:"smooth",block:"center"})}
- else if(del){const x=allItems.find(y=>y.id===del.dataset.delete);if(x&&confirm("Удалить «"+x.title+"» из коллекции "+(currentChannel.display_name||currentChannel.twitch_user_id)+"?"))mutate(ch=>api(scoped("/api/collection?id="+encodeURIComponent(x.id),ch),{method:"DELETE"}),"DELETED // "+x.title)}
+ else if(del){const x=allItems.find(y=>y.id===del.dataset.delete);if(x&&confirm(tr("Удалить «")+x.title+tr("» из коллекции ")+(currentChannel.display_name||currentChannel.twitch_user_id)+"?"))mutate(ch=>api(scoped("/api/collection?id="+encodeURIComponent(x.id),ch),{method:"DELETE"}),"DELETED // "+x.title)}
 };
-function setReview(entry){reviewActive=entry;$("reviewContext").hidden=!entry;$("reviewContextTitle").textContent=entry?"Уточнение: "+entry.title:"";}
+function setReview(entry){reviewActive=entry;$("reviewContext").hidden=!entry;$("reviewContextTitle").textContent=entry?tr("Уточнение: ")+entry.title:"";}
 function refreshImportReview(){
  if(!importReport)return;
  status("importStatus",SCBulkImport.formatReport(importReport),importReport.stopped?"err":"");
@@ -147,12 +148,12 @@ $("collectionFilter").oninput=()=>{if(collectionFrame)cancelAnimationFrame(colle
 async function addCatalogItem(x){
  if(!currentChannel||collectionBusy||!x)return;
  const ch=currentChannel,entry=reviewActive,previous=catalogResults.slice(),query=$("catalogQuery").value;
- if(catalogItemState(x)){if(entry){cancelSearch();$("catalogQuery").value="";finishReview(entry);status("catalogStatus","Уже в коллекции · "+x.title,"ok")}return}
+ if(catalogItemState(x)){if(entry){cancelSearch();$("catalogQuery").value="";finishReview(entry);status("catalogStatus",tr("Уже в коллекции · ")+x.title,"ok")}return}
  await SCBulkImport.saveCatalogSelection({
-   hide:()=>{cancelSearch();$("catalogQuery").value="";setBusy(true);status("catalogStatus","Сохраняем · "+x.title)},
+   hide:()=>{cancelSearch();$("catalogQuery").value="";setBusy(true);status("catalogStatus",tr("Сохраняем · ")+x.title)},
    save:()=>api(scoped("/api/collection",ch),{method:"POST",body:JSON.stringify(x)}),
-   accept:item=>{if(currentChannel!==ch)return;allItems=SCBulkImport.mergeSavedItem(allItems,item);finishReview(entry);status("catalogStatus","Добавлено · "+item.title,"ok");render()},
-   restore:e=>{if(currentChannel!==ch)return;status("catalogStatus",e.message==="INVALID_SAVE_RESPONSE"?"Ответ не подтверждён. Обнови коллекцию перед повторной попыткой.":message(e),"err");if(["MODERATOR_ACCESS_DENIED","NOT_CHANNEL_MODERATOR","MODERATOR_LOGIN_REQUIRED"].includes(e.message)){allItems=[];importReport=null;SCBulkImport.renderReview($("importReview"),null);setReview(null);render();return}catalogResults=previous;$("catalogQuery").value=query;renderCatalogResults(false)}
+   accept:item=>{if(currentChannel!==ch)return;allItems=SCBulkImport.mergeSavedItem(allItems,item);finishReview(entry);status("catalogStatus",tr("Добавлено · ")+item.title,"ok");render()},
+   restore:e=>{if(currentChannel!==ch)return;status("catalogStatus",e.message==="INVALID_SAVE_RESPONSE"?tr("Ответ не подтверждён. Обнови коллекцию перед повторной попыткой."):message(e),"err");if(["MODERATOR_ACCESS_DENIED","NOT_CHANNEL_MODERATOR","MODERATOR_LOGIN_REQUIRED"].includes(e.message)){allItems=[];importReport=null;SCBulkImport.renderReview($("importReview"),null);setReview(null);render();return}catalogResults=previous;$("catalogQuery").value=query;renderCatalogResults(false)}
  });
  setBusy(false);
 }
@@ -164,18 +165,18 @@ $("moderatorLoginBtn").onclick=$("moderatorReconnect").onclick=$("dashboardModLo
 $("gamesTab").onclick=()=>{clearForm();setActiveType("game")};$("moviesTab").onclick=()=>{clearForm();setActiveType("movie")};$("type").onchange=()=>setActiveType($("type").value);
 $("catalogSearch").onclick=searchCatalog;$("catalogQuery").addEventListener("input",scheduleSearch);$("catalogQuery").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();searchCatalog()}};
 $("clearForm").onclick=clearForm;
-$("saveItem").onclick=()=>{const id=$("editId").value,b={title:$("title").value,item_type:$("type").value,cover_url:$("cover").value||null,personal_rating:$("personalRating").value?Number($("personalRating").value):null,personal_comment:$("personalComment").value||null};mutate(async ch=>{await api(scoped("/api/collection",ch),{method:id?"PUT":"POST",body:JSON.stringify(id?{...b,id}:b)});clearForm()},"SAVED // запись сохранена")};
+$("saveItem").onclick=()=>{const id=$("editId").value,b={title:$("title").value,item_type:$("type").value,cover_url:$("cover").value||null,personal_rating:$("personalRating").value?Number($("personalRating").value):null,personal_comment:$("personalComment").value||null};mutate(async ch=>{await api(scoped("/api/collection",ch),{method:id?"PUT":"POST",body:JSON.stringify(id?{...b,id}:b)});clearForm()},tr("SAVED // запись сохранена"))};
 window.logout=async()=>{try{await api("/api/logout",{method:"POST"});location.href="/creator.html"}catch(e){alert(message(e))}};
 async function runBulkImport(file){
- if(!file||collectionBusy)return;const format=file.name.split(".").pop().toLowerCase();if(!["txt","csv","json"].includes(format)||file.size>200000){status("importStatus","Нужен TXT, CSV или JSON до 200 КБ.","err");return}
+ if(!file||collectionBusy)return;const format=file.name.split(".").pop().toLowerCase();if(!["txt","csv","json"].includes(format)||file.size>200000){status("importStatus",tr("Нужен TXT, CSV или JSON до 200 КБ."),"err");return}
  const ch=currentChannel,defaultType=$("importType").value;setBusy(true);importReport=null;setReview(null);SCBulkImport.renderReview($("importReview"),null);$("importFileName").textContent=file.name;
- try{const text=await file.text();const d=await SCBulkImport.run({text,format,defaultType,send:payload=>api(scoped("/api/import",ch),{method:"POST",body:JSON.stringify(payload)}),onProgress:p=>status("importStatus",SCBulkImport.progress(p),"")});importReport=d;refreshImportReview();try{await loadItems()}catch(e){status("itemStatus","Обнови коллекцию: "+message(e),"err")}}catch(e){status("importStatus",message(e),"err")}finally{setBusy(false);$("txtFile").value=""}
+ try{const text=await file.text();const d=await SCBulkImport.run({text,format,defaultType,send:payload=>api(scoped("/api/import",ch),{method:"POST",body:JSON.stringify(payload)}),onProgress:p=>status("importStatus",SCBulkImport.progress(p),"")});importReport=d;refreshImportReview();try{await loadItems()}catch(e){status("itemStatus",tr("Обнови коллекцию: ")+message(e),"err")}}catch(e){status("importStatus",message(e),"err")}finally{setBusy(false);$("txtFile").value=""}
 }
 $("txtFile").onchange=e=>runBulkImport(e.target.files[0]);$("importChoose").onclick=()=>$("txtFile").click();
 async function loadTeam(){
  if(!isOwn())return;
  try{const d=await api("/api/moderators");if(!isOwn())return;const rows=d.moderators||[];
- $("teamList").innerHTML=rows.length?rows.map(x=>'<div class="item"><div class="meta"><strong>'+esc(x.display_name||x.twitch_login)+'</strong><small>@'+esc(x.twitch_login)+'</small></div><button class="danger" data-revoke="'+esc(x.moderator_id)+'">Отозвать</button></div>').join(""):'<p class="hint">Права пока никому не выданы.</p>';
+ $("teamList").innerHTML=rows.length?rows.map(x=>'<div class="item"><div class="meta"><strong>'+esc(x.display_name||x.twitch_login)+'</strong><small>@'+esc(x.twitch_login)+'</small></div><button class="danger" data-revoke="'+esc(x.moderator_id)+'">'+tr("Отозвать")+'</button></div>').join(""):'<p class="hint">'+tr("Права пока никому не выданы.")+'</p>';
  }catch(e){status("teamStatus",message(e),"err")}
 }
 async function teamAction(operation,success){
@@ -184,8 +185,8 @@ async function teamAction(operation,success){
  try{await operation();status("teamStatus",success,"ok");await loadTeam()}catch(e){status("teamStatus",message(e),"err")}
  finally{teamBusy=false;$("grantButton").disabled=false;$("channelSelect").disabled=collectionBusy}
 }
-$("copyModeratorLink").onclick=async()=>{try{await navigator.clipboard.writeText(new URL("/creator.html?mode=moderator",location.origin).href);status("teamStatus","Ссылка скопирована","ok")}catch(_){status("teamStatus","Скопируй адрес ссылки «войти как модератор» вручную.","err")}};
-$("grantForm").onsubmit=e=>{e.preventDefault();const login=$("moderatorLogin").value.trim();if(!login)return;teamAction(async()=>{await api("/api/moderators",{method:"POST",body:JSON.stringify({login})});$("moderatorLogin").value=""},"Доступ выдан")};
-$("teamList").onclick=e=>{const b=e.target.closest("[data-revoke]");if(b&&confirm("Отозвать право редактирования коллекции?"))teamAction(()=>api("/api/moderators?moderator_id="+encodeURIComponent(b.dataset.revoke),{method:"DELETE"}),"Доступ отозван")};
+$("copyModeratorLink").onclick=async()=>{try{await navigator.clipboard.writeText(new URL("/creator.html?mode=moderator",location.origin).href);status("teamStatus",tr("Ссылка скопирована"),"ok")}catch(_){status("teamStatus",tr("Скопируй адрес ссылки «войти как модератор» вручную."),"err")}};
+$("grantForm").onsubmit=e=>{e.preventDefault();const login=$("moderatorLogin").value.trim();if(!login)return;teamAction(async()=>{await api("/api/moderators",{method:"POST",body:JSON.stringify({login})});$("moderatorLogin").value=""},tr("Доступ выдан"))};
+$("teamList").onclick=e=>{const b=e.target.closest("[data-revoke]");if(b&&confirm(tr("Отозвать право редактирования коллекции?")))teamAction(()=>api("/api/moderators?moderator_id="+encodeURIComponent(b.dataset.revoke),{method:"DELETE"}),tr("Доступ отозван"))};
 boot();
 </script></body></html>

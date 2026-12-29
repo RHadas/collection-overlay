@@ -87,13 +87,13 @@
   }
   function aliasesForTitle(title,type){
     const aliases=[...acronym(title)];
-    const seq=numbers(title).at(-1);
+    const titleNums=numbers(title),seq=titleNums.at(-1);
     for(const group of [...SEARCH_SYNONYM_GROUPS,...EXTRA_GROUPS]){
       if(group.type&&type&&group.type!==type)continue;
       if(group.match.some(term=>title.includes(normalize(term)))){
         for(const value of group.aliases){
           const a=normalize(value),ns=numbers(a);
-          if(ns.some(n=>!numbers(title).includes(n)))continue;
+          if(ns.some(n=>!titleNums.includes(n)))continue;
           aliases.push(a);
           if(seq&&!ns.length&&a.length<=25)aliases.push(a+" "+seq,a+seq);
         }
@@ -136,7 +136,11 @@
     if(!names(a).some(n=>n&&names(b).includes(n)))return false;
     // Manual records may be enriched; independently identified entries must
     // have a verified link or an exact full release date, not just a year.
-    if(!Object.keys(left).length||!Object.keys(right).length)return true;
+    if(!Object.keys(left).length||!Object.keys(right).length){
+      const year=x=>String(x.metadata?.released||x.metadata?.release_date||x.metadata?.year||"").match(/^\d{4}/)?.[0];
+      // A manual entry with an explicit different year is not the same edition.
+      return !(year(a)&&year(b)&&year(a)!==year(b));
+    }
     if(a.external_source===b.external_source)return false;
     const date=x=>String(x.metadata?.released||x.metadata?.release_date||"");
     return /^\d{4}-\d{2}-\d{2}$/.test(date(a))&&date(a)===date(b);
@@ -198,11 +202,21 @@
   function prepareQuery(query){
     if(lastQuery?.raw===query)return lastQuery;
     const q=romanNumbers(normalize(query).slice(0,120)),qTr=normalize(transliterate(q));
-    lastQuery={raw:query,q,qTr,nums:numbers(q),numeric:/^[0-9 ]+$/.test(q),tokens:q.split(" ").filter(Boolean),tokensTr:qTr.split(" ").filter(Boolean)};
+    lastQuery={raw:query,q,qTr,tokenMemo:new Map(),distanceMemo:new Map(),nums:numbers(q),numeric:/^[0-9 ]+$/.test(q),tokens:q.split(" ").filter(Boolean),tokensTr:qTr.split(" ").filter(Boolean)};
     return lastQuery;
   }
+  function memoScore(cache,a,b,calculate){
+    const key=a+"\0"+b;
+    if(cache.has(key))return cache.get(key);
+    const value=calculate(a,b);
+    // Keep per-query memory bounded even for very large collections.
+    if(cache.size<40000)cache.set(key,value);
+    return value;
+  }
   function scoreEntry(entry, query) {
-    const {q,qTr,nums,numeric,tokens,tokensTr}=prepareQuery(query);
+    const {q,qTr,nums,numeric,tokens,tokensTr,tokenMemo,distanceMemo}=prepareQuery(query);
+    const distance=(a,b)=>memoScore(distanceMemo,a,b,levenshtein);
+    const fuzzy=(a,b)=>memoScore(tokenMemo,a,b,fuzzyTokenMatch);
     if (!q) return 0;
     if(nums.some(n=>!(numeric||n.length===4?entry.numberSet:entry.titleNumbers).has(n)))return 0;
     let total = 0;
@@ -212,18 +226,18 @@
     for (const alias of entry.aliases) {
       if (alias === q || alias === qTr) total = Math.max(total, 1250);
       else if (alias.includes(q)) total = Math.max(total, 920);
-      else if (q.length >= 4 && levenshtein(q, alias) <= (q.length >= 7 ? 2 : 1)) total = Math.max(total, 760);
+      else if (q.length >= 4 && distance(q, alias) <= (q.length >= 7 ? 2 : 1)) total = Math.max(total, 760);
     }
     for (const alias of entry.aliasesTr) {
       if (alias === qTr) total = Math.max(total, 1250);
       else if (alias.includes(qTr)) total = Math.max(total, 900);
-      else if (qTr.length >= 4 && levenshtein(qTr, alias) <= 1) total = Math.max(total, 740);
+      else if (qTr.length >= 4 && distance(qTr, alias) <= 1) total = Math.max(total, 740);
     }
     for (const tag of entry.tags) {
       if (tag === q) total += 900;
       else if (tag.startsWith(q)) total += 550;
       else if (tag.includes(q)) total += 420;
-      else if (q.length >= 4 && levenshtein(q, tag) <= (q.length >= 7 ? 2 : 1)) total += 360;
+      else if (q.length >= 4 && distance(q, tag) <= (q.length >= 7 ? 2 : 1)) total += 360;
     }
     for (const tag of entry.tagsTr) {
       if (tag === qTr) total += 850;
@@ -241,7 +255,7 @@
       if (tok.length < 2) continue;
       let best = 0;
       for (const word of searchable) {
-        best = tokens.length===1&&tok.length<4?Math.max(best,word.includes(tok)||word.includes(tokTr)?0.9:0):Math.max(best,fuzzyTokenMatch(tok,word),tokTr===tok?0:fuzzyTokenMatch(tokTr,word));
+        best = tokens.length===1&&tok.length<4?Math.max(best,word.includes(tok)||word.includes(tokTr)?0.9:0):Math.max(best,fuzzy(tok,word),tokTr===tok?0:fuzzy(tokTr,word));
       }
       if (best > 0) {
         matchedTokens++;

@@ -66,7 +66,7 @@ test("movie search stays in movie scope; Wikidata movie claims and OMDb IDs enri
   if(u.hostname==="www.omdbapi.com")return reply({Response:"True",Search:[{imdbID:"tt0133093",Title:"The Matrix",Type:"movie",Year:"1999",Poster:"https://untrusted.example/test.jpg"},{imdbID:"tt1234567",Title:"The Series",Type:"series"}]});
   const claim=v=>[{mainsnak:{datavalue:{value:v}}}];
   if(u.searchParams.get("action")==="wbsearchentities")return reply({search:[{id:"Q1"},{id:"Q2"}]});
-  return reply({entities:{Q1:{id:"Q1",labels:{en:{value:"The Matrix"}},claims:{P31:claim({id:"Q11424"}),P345:claim("tt0133093"),P577:claim({precision:11,time:"+1999-03-31T00:00:00Z"})}},Q2:{id:"Q2",labels:{en:{value:"Wrong person"}},claims:{P31:claim({id:"Q5"})}}}});
+  return reply({entities:{Q1:{id:"Q1",labels:{en:{value:"The Matrix"}},claims:{P31:claim({id:"Q11424"}),P345:claim("tt0133093"),P2603:claim("301"),P577:claim({precision:11,time:"+1999-03-31T00:00:00Z"})}},Q2:{id:"Q2",labels:{en:{value:"Wrong person"}},claims:{P31:claim({id:"Q5"})}}}});
  };
  const r=await lookup("movie","The Matrix",{env,fetch});
  // A bridge item can link two previously separate groups; it must not be blindly
@@ -75,6 +75,7 @@ test("movie search stays in movie scope; Wikidata movie claims and OMDb IDs enri
  assert.equal(all.some(x=>x.title==="Wrong person"||x.title==="Invalid Adult"||x.title==="The Series"),false);
  assert.equal(all.every(x=>x.item_type==="movie"),true);
  assert.equal(all.some(x=>x.metadata.catalog_ids.omdb==="tt0133093"),true);
+ assert.equal(all[0].metadata.kinopoisk_id,"301");
  assert.equal(all.some(x=>x.cover_url==="https://untrusted.example/test.jpg"),false);
 });
 test("IMDb URL resolves through official TMDB find endpoint, not IMDb scraping",async()=>{
@@ -105,4 +106,25 @@ test("local search indexes alternate titles without losing game/film type",()=>{
  const x=game("igdb","88","ROUTINE",{alternative_titles:["Рутина"]});
  assert.deepEqual(filterItems([x],"рутина"),[x]);
  assert.deepEqual(steamSearch(steamIndex,"https://store.steampowered.com/app/606160/"),[steamIndex[0]]);
+});
+
+test("bare IMDb ID and explicit Steam ID use fixed provider routes",()=>{
+ assert.deepEqual(directId("tt0133093"),{type:"movie",source:"omdb",id:"tt0133093"});
+ assert.deepEqual(directId("steam:606160"),{type:"game",source:"steam",id:"606160"});
+ assert.equal(directId("606160"),null);
+});
+test("manual same-title different year stays separate",()=>{
+ const a=game("manual",null,"Routine",{year:"1995"});
+ const b=game("rawg","12","Routine",{released:"2025-12-04"});
+ assert.equal(sameCatalogItem(a,b),false);
+});
+test("hundred concurrent catalog lookups coalesce and preserve response isolation",async()=>{
+ let calls=0;const fetch=async()=>{calls++;await new Promise(r=>setTimeout(r,10));return reply({results:[{name:"Routine",id:12,released:"2025-12-04"}]})};
+ const options={env:{RAWG_API_KEY:"fixture"},fetch};
+ const rows=await Promise.all(Array.from({length:100},()=>lookup("game","routine",options)));
+ assert.equal(calls,1);
+ rows[0].results[0].metadata.catalog_ids.rawg="99";
+ assert.equal(rows[1].results[0].metadata.catalog_ids.rawg,"12");
+ await lookup("game","routine",{...options,env:{RAWG_API_KEY:"rotated"}});
+ assert.equal(calls,2);
 });

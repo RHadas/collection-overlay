@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-sc-surface="admin">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -287,7 +287,7 @@
             font-weight="700" font-size="38" fill="#E6EDF3">SC</text>
       <rect x="38" y="68" width="24" height="2" fill="#4F8FF7"/>
     </svg>
-    <div class="hud-text">
+    <div class="hud-text" data-sc-language>
       <div class="hud-title">STREAMER COLLECTION // ADMIN</div>
       <div class="hud-sub">ONTOLOGY // MEDIA LEDGER // NODE CONTROL</div>
     </div>
@@ -398,7 +398,8 @@
 </div>
 
 </div>
-<script src="/search-core.js?v=catalog-v2-dev-1"></script><script src="/bulk-import.js?v=20261229-r8-console-compact"></script><script>
+<script src="/sc-i18n.js?v=stage2-1"></script><script src="/search-core.js?v=catalog-v2-dev-1"></script><script src="/bulk-import.js?v=20261229-r8-console-compact"></script><script>
+const tr=value=>globalThis.SC_I18N?.t(value)??value;
   // Clear credentials saved by older versions; live administration never requests keys.
   try { for(const key of ["admin_rawgKey","admin_tmdbKey","admin_ghToken"]) localStorage.removeItem(key); } catch (_) {}
   // PLATFORM CONTROL // integrated owner workspace
@@ -406,18 +407,18 @@
     const el=id=>document.getElementById(id);
     let snapshot={applications:[],streamers:[]};
     const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    const label=s=>({approved:"Активен",pending:"Ожидает",suspended:"На паузе",paused:"На паузе",revoked:"Отозван",rejected:"Отклонён"})[s]||s||"—";
+    const label=s=>({approved:tr("Активен"),pending:tr("Ожидает"),suspended:tr("На паузе"),paused:tr("На паузе"),revoked:tr("Отозван"),rejected:tr("Отклонён")})[s]||s||"—";
     const cls=s=>s==="approved"?"ok":s==="pending"?"wait":["revoked","rejected"].includes(s)?"bad":"info";
     function status(message,kind){el("pcStatus").textContent=message;el("pcStatus").className="pc-status"+(kind?" "+kind:"")}
     async function request(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json"},...opts});let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw Object.assign(new Error(j.error||"REQUEST_FAILED"),{status:r.status,retryAfter:j.retry_after??r.headers.get("Retry-After")});return j}
     function record(x,kind){
-      const id=esc(x.twitch_user_id),name=esc(x.display_name||x.twitch_login||"Без имени"),login=esc(x.twitch_login||"—"),state=x.access_status||x.status,owner=x.account_role==="owner";
+      const id=esc(x.twitch_user_id),name=esc(x.display_name||x.twitch_login||tr("Без имени")),login=esc(x.twitch_login||"—"),state=x.access_status||x.status,owner=x.account_role==="owner";
       let actions="";
-      if(kind==="application") actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">Одобрить</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="reject">Отклонить</button></div>';
+      if(kind==="application") actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">'+tr("Одобрить")+'</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="reject">'+tr("Отклонить")+'</button></div>';
       else if(!owner){
-        if(state==="approved")actions='<div class="pc-actions"><button class="secondary sm" data-pc-id="'+id+'" data-pc-action="suspend">Пауза</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="revoke">Отозвать</button></div>';
-        else if(state==="suspended"||state==="paused")actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">Возобновить</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="revoke">Отозвать</button></div>';
-        else if(state==="revoked"||state==="rejected")actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">Разрешить доступ</button></div>';
+        if(state==="approved")actions='<div class="pc-actions"><button class="secondary sm" data-pc-id="'+id+'" data-pc-action="suspend">'+tr("Пауза")+'</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="revoke">'+tr("Отозвать")+'</button></div>';
+        else if(state==="suspended"||state==="paused")actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">'+tr("Возобновить")+'</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="revoke">'+tr("Отозвать")+'</button></div>';
+        else if(state==="revoked"||state==="rejected")actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">'+tr("Разрешить доступ")+'</button></div>';
       }
       return '<div class="pc-record"><div class="pc-record-main"><strong>'+name+(owner?' <span class="pc-pill info">OWNER</span>':'')+'</strong><small>@'+login+' · TWITCH ID '+id+'</small></div><span class="pc-pill '+cls(state)+'">'+esc(label(state))+'</span>'+actions+'</div>';
     }
@@ -426,10 +427,10 @@
       el("pcTotal").textContent=users.length;el("pcActive").textContent=users.filter(x=>x.access_status==="approved").length;
       el("pcPending").textContent=pending.length;el("pcPaused").textContent=users.filter(x=>["suspended","paused","revoked","rejected"].includes(x.access_status)).length;
       el("pcAppCount").textContent=pending.length;el("pcStreamerCount").textContent=users.length;
-      el("pcApplications").innerHTML=pending.length?pending.map(x=>record(x,"application")).join(""):'<div class="pc-empty">NO_PENDING_APPLICATIONS // Новых заявок нет</div>';
+      el("pcApplications").innerHTML=pending.length?pending.map(x=>record(x,"application")).join(""):'<div class="pc-empty">'+tr("NO_PENDING_APPLICATIONS // Новых заявок нет")+'</div>';
       const owner=users.find(x=>x.account_role==="owner");el("pcOwnerIdentity").textContent="OWNER SESSION // "+(owner?esc(owner.twitch_user_id):"VERIFIED");
       const selector=el("pcCollectionStreamer"),selected=selector.value;
-      selector.innerHTML='<option value="">Выберите стримера...</option>'+(users.map(x=>'<option value="'+esc(x.twitch_user_id)+'">'+esc(x.display_name||x.twitch_login||x.twitch_user_id)+' (@'+esc(x.twitch_login||"—")+')</option>').join(""));
+      selector.innerHTML='<option value="">'+tr("Выберите стримера...")+'</option>'+(users.map(x=>'<option value="'+esc(x.twitch_user_id)+'">'+esc(x.display_name||x.twitch_login||x.twitch_user_id)+' (@'+esc(x.twitch_login||"—")+')</option>').join(""));
       if(selected&&users.some(x=>String(x.twitch_user_id)===selected))selector.value=selected;
       else if(loadedStreamerId)resetCollection();
       renderStreamers();
@@ -438,9 +439,9 @@
       const q=el("pcSearch").value.trim().toLowerCase(),all=snapshot.streamers||[];
       const rows=SCSearch.filterAccounts(all,q);
       el("pcFilterCount").textContent=rows.length+" / "+all.length;
-      el("pcStreamers").innerHTML=rows.length?rows.map(x=>record(x,"streamer")).join(""):'<div class="pc-empty">Совпадений нет</div>';
+      el("pcStreamers").innerHTML=rows.length?rows.map(x=>record(x,"streamer")).join(""):'<div class="pc-empty">'+tr("Совпадений нет")+'</div>';
     }
-    const completion=type=>type==="movie"?"Просмотрено":"Пройдено";
+    const completion=type=>type==="movie"?tr("Просмотрено"):tr("Пройдено");
     let collectionItems=[],collectionType="game",editingCollectionItem=null,loadedStreamerId=null;
     let collectionBusy=false, catalogResults=[], searchGeneration=0, catalogTimer=null, catalogController=null, importReport=null,reviewActive=null;
     const collectionStatus=(m,k)=>{el("pcCollectionStatus").textContent=m;el("pcCollectionStatus").className="pc-status"+(k?" "+k:"")};
@@ -452,14 +453,14 @@
     const coverMarkup=x=>{const url=safeCover(x);return url?'<img src="'+esc(url)+'" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">':'<div></div>'};
     const duplicate=x=>collectionItems.some(y=>SCSearch.sameCatalogItem(x,y));
     function renderCatalog(){
-      el("pcCatalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(Object.keys(x.metadata?.catalog_ids||{[x.external_source]:true}).join(" + "))+' · '+esc([x.metadata?.original_title!==x.title?x.metadata?.original_title:"",String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4)].filter(Boolean).join(" · "))+'</small></div><button class="secondary sm" data-pc-catalog-add="'+i+'" '+((duplicate(x)&&!reviewActive)||collectionBusy?'disabled':'')+'>'+(duplicate(x)?(reviewActive?"Подтвердить":"✓ Уже добавлено"):"Добавить")+'</button></div>').join("");
+      el("pcCatalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(Object.keys(x.metadata?.catalog_ids||{[x.external_source]:true}).join(" + "))+' · '+esc([x.metadata?.original_title!==x.title?x.metadata?.original_title:"",String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4)].filter(Boolean).join(" · "))+'</small></div><button class="secondary sm" data-pc-catalog-add="'+i+'" '+((duplicate(x)&&!reviewActive)||collectionBusy?'disabled':'')+'>'+(duplicate(x)?(reviewActive?tr("Подтвердить"):tr("✓ Уже добавлено")):tr("Добавить"))+'</button></div>').join("");
     }
     function renderCollection(){
       const q=el("pcCollectionSearch").value.trim().toLowerCase();
       const rows=SCSearch.filterItems(collectionItems.filter(x=>x.item_type===collectionType),q);
       el("pcCollectionCount").textContent=rows.length+" / "+collectionItems.filter(x=>x.item_type===collectionType).length;
       el("pcCollectionTools").hidden=!target();
-      el("pcCollectionList").innerHTML=rows.length?rows.map(x=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(completion(x.item_type)+(x.personal_rating!=null?' · '+x.personal_rating+' / 10':' · Без оценки'))+'</small>'+(x.personal_comment?'<small>'+esc((x.personal_comment_author?"@"+x.personal_comment_author+": ":"")+x.personal_comment)+'</small>':'')+'</div><div class="pc-actions"><button class="secondary sm" '+(collectionBusy?'disabled':'')+' data-pc-edit-collection="'+esc(x.id)+'">Изменить</button><button class="danger sm" '+(collectionBusy?'disabled':'')+' data-pc-delete-collection="'+esc(x.id)+'">Удалить</button></div></div>').join(""):'<div class="pc-empty">'+(target()?"В этой категории записей не найдено.":"Коллекция ещё не загружена.")+'</div>';
+      el("pcCollectionList").innerHTML=rows.length?rows.map(x=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(completion(x.item_type)+(x.personal_rating!=null?' · '+x.personal_rating+' / 10':tr(' · Без оценки')))+'</small>'+(x.personal_comment?'<small>'+esc((x.personal_comment_author?"@"+x.personal_comment_author+": ":"")+x.personal_comment)+'</small>':'')+'</div><div class="pc-actions"><button class="secondary sm" '+(collectionBusy?'disabled':'')+' data-pc-edit-collection="'+esc(x.id)+'">'+tr("Изменить")+'</button><button class="danger sm" '+(collectionBusy?'disabled':'')+' data-pc-delete-collection="'+esc(x.id)+'">'+tr("Удалить")+'</button></div></div>').join(""):'<div class="pc-empty">'+(target()?tr("В этой категории записей не найдено."):tr("Коллекция ещё не загружена."))+'</div>';
       renderCatalog();
     }
     function setBusy(busy){
@@ -482,21 +483,21 @@
         if(target()!==id)return;
         el("pcModeratorPanel").hidden=false;
         const mods=d.moderators||[],activity=d.activity||[],names=new Map(mods.map(x=>[x.moderator_id,"@"+x.twitch_login]));
-        el("pcModeratorList").innerHTML=mods.length?mods.map(x=>'<div class="pc-record"><div class="pc-record-main"><strong>'+esc(x.display_name||x.twitch_login)+'</strong><small>@'+esc(x.twitch_login)+'</small></div><button class="danger sm" data-pc-moderator-revoke="'+esc(x.moderator_id)+'">Отозвать</button></div>').join(""):"Нет выданных прав";
-        el("pcModeratorActivity").replaceChildren(...activity.map(x=>{const div=document.createElement("div");div.textContent=(names.get(x.moderator_id)||x.moderator_id)+" · "+({insert:"Добавление",update:"Изменение",delete:"Удаление"}[x.action]||x.action)+" · "+new Date(x.created_at).toLocaleString("ru-RU")+" · "+x.item_id;return div}));
-        if(!activity.length)el("pcModeratorActivity").textContent="Действий пока нет";
-      }catch(e){if(target()===id){el("pcModeratorPanel").hidden=false;el("pcModeratorList").textContent="Не удалось загрузить: "+e.message}}
+        el("pcModeratorList").innerHTML=mods.length?mods.map(x=>'<div class="pc-record"><div class="pc-record-main"><strong>'+esc(x.display_name||x.twitch_login)+'</strong><small>@'+esc(x.twitch_login)+'</small></div><button class="danger sm" data-pc-moderator-revoke="'+esc(x.moderator_id)+'">'+tr("Отозвать")+'</button></div>').join(""):tr("Нет выданных прав");
+        el("pcModeratorActivity").replaceChildren(...activity.map(x=>{const div=document.createElement("div");div.textContent=(names.get(x.moderator_id)||x.moderator_id)+" · "+({insert:tr("Добавление"),update:tr("Изменение"),delete:tr("Удаление")}[x.action]||x.action)+" · "+new Date(x.created_at).toLocaleString("ru-RU")+" · "+x.item_id;return div}));
+        if(!activity.length)el("pcModeratorActivity").textContent=tr("Действий пока нет");
+      }catch(e){if(target()===id){el("pcModeratorPanel").hidden=false;el("pcModeratorList").textContent=tr("Не удалось загрузить: ")+e.message}}
     }
     async function loadCollection(){
       const id=el("pcCollectionStreamer").value;if(!id||collectionBusy)return;
-      resetCollection();setBusy(true);collectionStatus("ЗАГРУЖАЕМ КОЛЛЕКЦИЮ...");
-      try{if(await readCollection(id)){collectionStatus("ЗАГРУЖЕНО // "+collectionItems.length+" ЗАПИСЕЙ","ok");await readModeratorTeam(id)}}
+      resetCollection();setBusy(true);collectionStatus(tr("ЗАГРУЖАЕМ КОЛЛЕКЦИЮ..."));
+      try{if(await readCollection(id)){collectionStatus(tr("ЗАГРУЖЕНО // ")+collectionItems.length+tr(" ЗАПИСЕЙ"),"ok");await readModeratorTeam(id)}}
       catch(e){resetCollection();collectionStatus("LOAD_ERROR // "+e.message,"err")}
       finally{setBusy(false)}
     }
     function openEditor(x=null){
       if(!target()||collectionBusy)return;
-      editingCollectionItem=x;el("pcEditorTitle").textContent=x?"РЕДАКТИРОВАНИЕ ЗАПИСИ":"ДОБАВЛЕНИЕ ЗАПИСИ";
+      editingCollectionItem=x;el("pcEditorTitle").textContent=x?tr("РЕДАКТИРОВАНИЕ ЗАПИСИ"):tr("ДОБАВЛЕНИЕ ЗАПИСИ");
       el("pcEditTitle").value=x?.title||"";el("pcEditType").value=x?.item_type||collectionType;el("pcEditCover").value=x?.cover_url||"";
       el("pcEditRating").value=x?.personal_rating==null?"":String(x.personal_rating);el("pcEditComment").value=x?.personal_comment||"";updateReviewFields();
       el("pcEditSource").value=x?.external_source||"manual";el("pcEditExternalId").value=x?.external_id||"";
@@ -505,87 +506,87 @@
     }
     async function mutate(id,operation,success){
       if(!id||id!==target()||collectionBusy)return;
-      setBusy(true);collectionStatus("СОХРАНЯЕМ ИЗМЕНЕНИЯ...");
+      setBusy(true);collectionStatus(tr("СОХРАНЯЕМ ИЗМЕНЕНИЯ..."));
       try{
         await operation();
         closeEditor();
         try{await readCollection(id);collectionStatus(success,"ok")}
-        catch(e){resetCollection();collectionStatus("Изменения сохранены. Повторно откройте коллекцию: "+e.message,"err")}
-      }catch(e){collectionStatus("ОШИБКА // "+e.message,"err")}
+        catch(e){resetCollection();collectionStatus(tr("Изменения сохранены. Повторно откройте коллекцию: ")+e.message,"err")}
+      }catch(e){collectionStatus(tr("ОШИБКА // ")+e.message,"err")}
       finally{setBusy(false)}
     }
     function updateReviewFields(){el("pcEditReviewStatus").textContent=completion(el("pcEditType").value);el("pcCommentCount").textContent=el("pcEditComment").value.length+" / 1000"}
     function saveCollectionItem(){
       const id=target();if(!id||collectionBusy||el("pcCollectionEditor").hidden)return;
-      let metadata;try{metadata=JSON.parse(el("pcEditMetadata").value||"{}");if(!metadata||Array.isArray(metadata)||typeof metadata!=="object")throw new Error("Metadata должен быть JSON-объектом")}
+      let metadata;try{metadata=JSON.parse(el("pcEditMetadata").value||"{}");if(!metadata||Array.isArray(metadata)||typeof metadata!=="object")throw new Error(tr("Metadata должен быть JSON-объектом"))}
       catch(e){return collectionStatus("INVALID_METADATA // "+e.message,"err")}
       const itemId=editingCollectionItem?.id;
       const body={title:el("pcEditTitle").value,item_type:el("pcEditType").value,cover_url:el("pcEditCover").value||null,
         external_source:el("pcEditSource").value,external_id:el("pcEditExternalId").value||null,metadata,personal_rating:el("pcEditRating").value?Number(el("pcEditRating").value):null,personal_comment:el("pcEditComment").value||null};
-      return mutate(id,()=>request(scope("/api/collection",id,itemId),{method:itemId?"PUT":"POST",body:JSON.stringify(body)}),itemId?"SAVED // ЗАПИСЬ ОБНОВЛЕНА":"ADDED // ЗАПИСЬ ДОБАВЛЕНА");
+      return mutate(id,()=>request(scope("/api/collection",id,itemId),{method:itemId?"PUT":"POST",body:JSON.stringify(body)}),itemId?tr("SAVED // ЗАПИСЬ ОБНОВЛЕНА"):tr("ADDED // ЗАПИСЬ ДОБАВЛЕНА"));
     }
     function deleteCollectionItem(itemId){
       const id=target(),x=collectionItems.find(v=>v.id===itemId);
       if(!id||!x||collectionBusy)return;
       const who=el("pcCollectionStreamer").selectedOptions[0]?.textContent||id;
-      if(!confirm("Удалить «"+x.title+"» из коллекции "+who+"?"))return;
-      return mutate(id,()=>request(scope("/api/collection",id,itemId),{method:"DELETE"}),"DELETED // ЗАПИСЬ УДАЛЕНА");
+      if(!confirm(tr("Удалить «")+x.title+tr("» из коллекции ")+who+"?"))return;
+      return mutate(id,()=>request(scope("/api/collection",id,itemId),{method:"DELETE"}),tr("DELETED // ЗАПИСЬ УДАЛЕНА"));
     }
     async function searchCatalog(){
       clearTimeout(catalogTimer);catalogController?.abort();
       const id=target(),q=el("pcCatalogQuery").value.trim(),type=collectionType,generation=++searchGeneration;
       if(!id||collectionBusy)return;
       catalogResults=[];renderCatalog();
-      if(q.length<2){el("pcCatalogResults").textContent="Введите минимум 2 символа";return;}
-      el("pcCatalogResults").textContent="ПОИСК...";
+      if(q.length<2){el("pcCatalogResults").textContent=tr("Введите минимум 2 символа");return;}
+      el("pcCatalogResults").textContent=tr("ПОИСК...");
       const controller=new AbortController();catalogController=controller;
       try{
         const d=await request("/api/search?type="+encodeURIComponent(type)+"&q="+encodeURIComponent(q),{signal:controller.signal});
         if(generation!==searchGeneration||target()!==id||collectionType!==type)return;
         catalogResults=(Array.isArray(d.results)?d.results:[]).filter(x=>x.item_type===type);
-        renderCatalog();if(!catalogResults.length)el("pcCatalogResults").textContent="Ничего не найдено";if(d.unavailable?.length)catalogStatus("Часть источников временно недоступна: "+d.unavailable.join(", "),"err");
+        renderCatalog();if(!catalogResults.length)el("pcCatalogResults").textContent=tr("Ничего не найдено");if(d.unavailable?.length)catalogStatus(tr("Часть источников временно недоступна: ")+d.unavailable.join(", "),"err");
       }catch(e){if(generation===searchGeneration&&target()===id&&e.name!=="AbortError")el("pcCatalogResults").textContent=e.message}
     }
     async function importCollection(file){
       const id=target();if(!id||!file||collectionBusy)return;
       const format=file.name.split(".").pop().toLowerCase();
-      if(!["txt","csv","json"].includes(format)||file.size>200000){importStatus("Нужен TXT, CSV или JSON до 200 КБ.","err");return;}
-      const defaultType=el("pcImportType").value;setBusy(true);importReport=null;setReview(null);SCBulkImport.renderReview(el("pcImportReview"),null);importStatus("ИМПОРТ // "+file.name);
+      if(!["txt","csv","json"].includes(format)||file.size>200000){importStatus(tr("Нужен TXT, CSV или JSON до 200 КБ."),"err");return;}
+      const defaultType=el("pcImportType").value;setBusy(true);importReport=null;setReview(null);SCBulkImport.renderReview(el("pcImportReview"),null);importStatus(tr("ИМПОРТ // ")+file.name);
       try{
         const text=await file.text();
         const d=await SCBulkImport.run({text,format,defaultType,send:payload=>request(scope("/api/import",id),{method:"POST",body:JSON.stringify(payload)}),onProgress:p=>importStatus(SCBulkImport.progress(p))});
         closeEditor();
         importReport=d;refreshImportReview();const report=SCBulkImport.formatReport(d);
-        try{await readCollection(id);collectionStatus("КОЛЛЕКЦИЯ ОБНОВЛЕНА","ok")}
-        catch(e){resetCollection();collectionStatus("Откройте коллекцию заново: "+e.message+"\n"+report,"err")}
+        try{await readCollection(id);collectionStatus(tr("КОЛЛЕКЦИЯ ОБНОВЛЕНА"),"ok")}
+        catch(e){resetCollection();collectionStatus(tr("Откройте коллекцию заново: ")+e.message+"\n"+report,"err")}
       }catch(e){importStatus("IMPORT_ERROR // "+e.message,"err")}
       finally{setBusy(false);el("pcCollectionFile").value=""}
     }
 
     async function load(){
-      el("pcRefresh").disabled=true;status("SYNC // ЗАГРУЖАЕМ ДАННЫЕ МАСТЕР-ПАНЕЛИ...");
-      try{const d=await request("/api/admin");snapshot={applications:d.applications||[],streamers:d.streamers||[]};el("pcAuth").textContent="OWNER AUTHENTICATED";el("pcAuth").className="pc-pill ok";status("CONNECTED // Данные платформы успешно обновлены.","ok");el("ownerGate").hidden=true;el("ownerWorkspace").hidden=false;render()}
-      catch(e){el("ownerWorkspace").hidden=true;el("ownerGate").hidden=false;el("ownerGateStatus").textContent="Доступ владельца: "+e.message;el("pcAuth").textContent="ACCESS ERROR";el("pcAuth").className="pc-pill bad";status("ACCESS_ERROR // "+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?" · войди через Twitch как владелец через Creator Console":""),"err")}
+      el("pcRefresh").disabled=true;status(tr("SYNC // ЗАГРУЖАЕМ ДАННЫЕ МАСТЕР-ПАНЕЛИ..."));
+      try{const d=await request("/api/admin");snapshot={applications:d.applications||[],streamers:d.streamers||[]};el("pcAuth").textContent="OWNER AUTHENTICATED";el("pcAuth").className="pc-pill ok";status(tr("CONNECTED // Данные платформы успешно обновлены."),"ok");el("ownerGate").hidden=true;el("ownerWorkspace").hidden=false;render()}
+      catch(e){el("ownerWorkspace").hidden=true;el("ownerGate").hidden=false;el("ownerGateStatus").textContent=tr("Доступ владельца: ")+e.message;el("pcAuth").textContent="ACCESS ERROR";el("pcAuth").className="pc-pill bad";status("ACCESS_ERROR // "+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?tr(" · войди через Twitch как владелец через Creator Console"):""),"err")}
       finally{el("pcRefresh").disabled=false}
     }
     let featureBusy=false;
     async function loadFeatures(){
       if(featureBusy)return;
       featureBusy=true;el("pcFeatureRefresh").disabled=true;
-      const list=el("pcFeatureList"),out=el("pcFeatureStatus");list.replaceChildren();out.textContent="Loading…";
+      const list=el("pcFeatureList"),out=el("pcFeatureStatus");list.replaceChildren();out.textContent=tr("Loading…");
       try{
         const state=await request("/api/admin?feature_controls=1");
-        out.textContent=state.ready?"Ready":state.runtime?"Migration required — read-only":"Runtime controls disabled — read-only";
+        out.textContent=state.ready?tr("Ready"):state.runtime?tr("Migration required — read-only"):tr("Runtime controls disabled — read-only");
         for(const provider of state.providers||[]){
           const row=document.createElement("label");row.style.cssText="display:flex;align-items:center;gap:12px;padding:8px 0";
-          const check=document.createElement("input");check.type="checkbox";check.checked=provider.enabled;check.disabled=!state.ready||!provider.available;
-          const name=document.createElement("span");name.textContent=provider.name.toUpperCase()+(provider.available?"":" — not configured");
+          const check=document.createElement("input");check.type="checkbox";check.checked=provider.requested;check.disabled=!state.ready||!provider.available;
+          const name=document.createElement("span");name.textContent=provider.name.toUpperCase()+(provider.available?(provider.enabled?" · ON":" · OFF"):tr(" — not configured"));
           row.append(check,name);list.append(row);
           check.addEventListener("change",async()=>{
             if(featureBusy)return;
             featureBusy=true;for(const c of list.querySelectorAll("input"))c.disabled=true;
             try{await request("/api/admin",{method:"POST",body:JSON.stringify({action:"set_feature_control",name:provider.name,enabled:check.checked,revision:state.revision})});}
-            catch(e){out.textContent=e.message;check.checked=provider.enabled;featureBusy=false;el("pcFeatureRefresh").disabled=false;return;}
+            catch(e){out.textContent=e.message;check.checked=provider.requested;featureBusy=false;el("pcFeatureRefresh").disabled=false;return;}
             featureBusy=false;await loadFeatures();
           });
         }
@@ -595,28 +596,28 @@
     el("pcFeatureRefresh").addEventListener("click",loadFeatures);
     el("pcFeaturePanel").addEventListener("toggle",()=>{if(el("pcFeaturePanel").open)loadFeatures()});
     async function act(id,action){
-      const destructive=["reject","revoke"].includes(action),name=({approve:"одобрить подключение",reject:"отклонить заявку",suspend:"приостановить доступ",revoke:"отозвать доступ"})[action]||action;
-      if(destructive&&!confirm("Подтверди действие: "+name+"?"))return;
+      const destructive=["reject","revoke"].includes(action),name=({approve:tr("одобрить подключение"),reject:tr("отклонить заявку"),suspend:tr("приостановить доступ"),revoke:tr("отозвать доступ")})[action]||action;
+      if(destructive&&!confirm(tr("Подтверди действие: ")+name+"?"))return;
       try{status("ACTION // "+name.toUpperCase()+"...");await request("/api/admin",{method:"POST",body:JSON.stringify({twitch_user_id:id,action})});status("SUCCESS // "+name,"ok");await load()}
       catch(e){status("ACTION_FAILED // "+e.message,"err")}
     }
     el("pcReviewers").addEventListener("click",async()=>{
       const button=el("pcReviewers"),output=el("pcReviewersStatus");
-      if(button.disabled||!confirm("Подключить два официальных аккаунта проверки Twitch как обычных стримеров?"))return;
-      button.disabled=true;output.textContent="Проверяем Twitch ID...";
+      if(button.disabled||!confirm(tr("Подключить два официальных аккаунта проверки Twitch как обычных стримеров?")))return;
+      button.disabled=true;output.textContent=tr("Проверяем Twitch ID...");
       try {
         const d=await request("/api/admin",{method:"POST",body:JSON.stringify({action:"provision_twitch_reviewers"})});
         await load();
         output.textContent=(d.reviewers||[]).map(x=>x.twitch_login+": "+label(x.access_status)).join(" · ");
-      } catch(e) {output.textContent="Не удалось подключить: "+e.message;}
+      } catch(e) {output.textContent=tr("Не удалось подключить: ")+e.message;}
       finally {button.disabled=false;}
     });
     el("pcRefresh").addEventListener("click",load);el("pcSearch").addEventListener("input",renderStreamers);
     el("platformControl").addEventListener("click",e=>{const b=e.target.closest("button[data-pc-action]");if(b)act(b.dataset.pcId,b.dataset.pcAction)});
     el("pcCollectionLoad").addEventListener("click",loadCollection);
     el("pcMyCollection").addEventListener("click",()=>{const owner=(snapshot.streamers||[]).find(x=>x.account_role==="owner");if(owner&&!collectionBusy){el("pcCollectionStreamer").value=owner.twitch_user_id;loadCollection()}});
-    el("pcModeratorList").addEventListener("click",async e=>{const b=e.target.closest("[data-pc-moderator-revoke]"),id=target();if(!b||!id||collectionBusy||!confirm("Отозвать доступ модератора выбранного канала?"))return;setBusy(true);try{await request("/api/admin",{method:"POST",body:JSON.stringify({action:"revoke_moderator",twitch_user_id:id,moderator_id:b.dataset.pcModeratorRevoke})});await readModeratorTeam(id);collectionStatus("ДОСТУП МОДЕРАТОРА ОТОЗВАН","ok")}catch(e){collectionStatus(e.message,"err")}finally{setBusy(false)}});
-    el("pcCollectionStreamer").addEventListener("change",()=>{resetCollection();collectionStatus("ОТКРОЙТЕ КОЛЛЕКЦИЮ")});
+    el("pcModeratorList").addEventListener("click",async e=>{const b=e.target.closest("[data-pc-moderator-revoke]"),id=target();if(!b||!id||collectionBusy||!confirm(tr("Отозвать доступ модератора выбранного канала?")))return;setBusy(true);try{await request("/api/admin",{method:"POST",body:JSON.stringify({action:"revoke_moderator",twitch_user_id:id,moderator_id:b.dataset.pcModeratorRevoke})});await readModeratorTeam(id);collectionStatus(tr("ДОСТУП МОДЕРАТОРА ОТОЗВАН"),"ok")}catch(e){collectionStatus(e.message,"err")}finally{setBusy(false)}});
+    el("pcCollectionStreamer").addEventListener("change",()=>{resetCollection();collectionStatus(tr("ОТКРОЙТЕ КОЛЛЕКЦИЮ"))});
     let collectionFrame;
     el("pcCollectionSearch").addEventListener("input",()=>{if(collectionFrame)cancelAnimationFrame(collectionFrame);collectionFrame=requestAnimationFrame(()=>{el("pcCollectionList").scrollTop=0;renderCollection()})});
     el("pcCollectionAdd").addEventListener("click",()=>openEditor());
@@ -626,13 +627,13 @@
       clearTimeout(catalogTimer);catalogController?.abort();searchGeneration++;catalogResults=[];renderCatalog();
       const q=el("pcCatalogQuery").value.trim();
       if(!target()||collectionBusy)return;
-      el("pcCatalogResults").textContent=q.length>=2?"ПОИСК...":q?"Введите минимум 2 символа":"";
+      el("pcCatalogResults").textContent=q.length>=2?tr("ПОИСК..."):q?tr("Введите минимум 2 символа"):"";
       if(q.length>=2)catalogTimer=setTimeout(searchCatalog,350);
     }
     el("pcCatalogQuery").addEventListener("input",scheduleScopedSearch);
     el("pcCatalogSearch").addEventListener("click",searchCatalog);
     el("pcCatalogQuery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchCatalog()}});
-    function setReview(entry){reviewActive=entry;el("pcReviewContext").hidden=!entry;el("pcReviewContextTitle").textContent=entry?"Уточнение: "+entry.title:"";}
+    function setReview(entry){reviewActive=entry;el("pcReviewContext").hidden=!entry;el("pcReviewContextTitle").textContent=entry?tr("Уточнение: ")+entry.title:"";}
     function refreshImportReview(){
       if(!importReport)return;
       importStatus(SCBulkImport.formatReport(importReport),importReport.stopped?"err":"");
@@ -643,12 +644,12 @@
     async function addCatalogItem(x){
       const id=target();if(!id||collectionBusy||!x)return;
       const entry=reviewActive,previous=catalogResults.slice(),query=el("pcCatalogQuery").value;
-      if(duplicate(x)){if(entry){clearCatalog();finishReview(entry);catalogStatus("Уже в коллекции · "+x.title,"ok")}return}
+      if(duplicate(x)){if(entry){clearCatalog();finishReview(entry);catalogStatus(tr("Уже в коллекции · ")+x.title,"ok")}return}
       await SCBulkImport.saveCatalogSelection({
-        hide:()=>{clearCatalog();setBusy(true);catalogStatus("Сохраняем · "+x.title)},
+        hide:()=>{clearCatalog();setBusy(true);catalogStatus(tr("Сохраняем · ")+x.title)},
         save:()=>request(scope("/api/collection",id),{method:"POST",body:JSON.stringify(x)}),
-        accept:item=>{if(target()!==id)return;collectionItems=SCBulkImport.mergeSavedItem(collectionItems,item);finishReview(entry);catalogStatus("Добавлено · "+item.title,"ok");renderCollection()},
-        restore:e=>{if(target()!==id)return;catalogStatus(e.message==="INVALID_SAVE_RESPONSE"?"Ответ не подтверждён. Открой коллекцию заново перед повторной попыткой.":"Не удалось сохранить · "+e.message,"err");if(["OWNER_ONLY","AUTH_REQUIRED","MODERATOR_ACCESS_DENIED"].includes(e.message)){resetCollection();collectionStatus("Доступ к коллекции закрыт: "+e.message,"err");return}catalogResults=previous;el("pcCatalogQuery").value=query;renderCatalog()}
+        accept:item=>{if(target()!==id)return;collectionItems=SCBulkImport.mergeSavedItem(collectionItems,item);finishReview(entry);catalogStatus(tr("Добавлено · ")+item.title,"ok");renderCollection()},
+        restore:e=>{if(target()!==id)return;catalogStatus(e.message==="INVALID_SAVE_RESPONSE"?tr("Ответ не подтверждён. Открой коллекцию заново перед повторной попыткой."):tr("Не удалось сохранить · ")+e.message,"err");if(["OWNER_ONLY","AUTH_REQUIRED","MODERATOR_ACCESS_DENIED"].includes(e.message)){resetCollection();collectionStatus(tr("Доступ к коллекции закрыт: ")+e.message,"err");return}catalogResults=previous;el("pcCatalogQuery").value=query;renderCatalog()}
       });
       setBusy(false);
     }

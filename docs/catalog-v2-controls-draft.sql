@@ -2,12 +2,13 @@
 begin;
 create table if not exists public.sc_catalog_controls (
  id integer primary key check (id=1),
- enabled jsonb not null default '{"igdb":false,"steam":false,"omdb":false,"wikidata":false}'::jsonb,
+ enabled jsonb not null default '{"catalog_v2":false,"igdb":false,"steam":false,"omdb":false,"wikidata":false}'::jsonb,
  revision integer not null default 0 check (revision>=0),
  updated_at timestamptz not null default now(),
  updated_by text check (updated_by is null or updated_by ~ '^[0-9]{1,32}$'),
  check (jsonb_typeof(enabled)='object'
-   and enabled - array['igdb','steam','omdb','wikidata'] = '{}'::jsonb
+   and enabled - array['catalog_v2','igdb','steam','omdb','wikidata'] = '{}'::jsonb
+   and jsonb_typeof(enabled->'catalog_v2') is not distinct from 'boolean'
    and jsonb_typeof(enabled->'igdb') is not distinct from 'boolean'
    and jsonb_typeof(enabled->'steam') is not distinct from 'boolean'
    and jsonb_typeof(enabled->'omdb') is not distinct from 'boolean'

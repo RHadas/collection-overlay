@@ -18,12 +18,27 @@ test("missing runtime controls fail closed without disabling primary RAWG",async
  assert.equal(await effectiveEnv(db(null),{...env,CATALOG_RUNTIME_CONTROLS:"false"}).then(x=>x.IGDB_ENABLED),"true");
 });
 test("owner switches require opt-in and matching revision, cannot bypass provider settings",async()=>{
- const d=db({revision:0,enabled:{igdb:false,steam:false,omdb:false,wikidata:false}});
+ const d=db({revision:0,enabled:{catalog_v2:true,igdb:false,steam:false,omdb:false,wikidata:false}});
  assert.equal((await setControl(d,{name:"steam",enabled:true,revision:0},"123",env)).status,409);
  assert.equal((await setControl(d,{name:"__proto__",enabled:true,revision:0},"123",env)).status,400);
  assert.equal((await setControl(d,{name:"igdb",enabled:true,revision:0},"123",env)).status,200);
  assert.equal((await effectiveEnv(d,env)).IGDB_ENABLED,"true");
  assert.equal((await setControl(d,{name:"igdb",enabled:false,revision:0},"123",env)).status,409);
  assert.equal((await inspectControls(d,env)).revision,1);
+ assert.equal((await setControl(d,{name:"catalog_v2",enabled:false,revision:1},"123",env)).status,200);
+ assert.equal((await effectiveEnv(d,env)).CATALOG_V2_ENABLED,"false");
+ assert.equal((await effectiveEnv(d,env)).IGDB_ENABLED,"false");
+ assert.equal((await inspectControls(d,env)).providers.find(x=>x.name==="igdb").requested,true);
+ assert.equal((await setControl(d,{name:"catalog_v2",enabled:true,revision:2},"123",env)).status,200);
+ assert.equal((await effectiveEnv(d,env)).IGDB_ENABLED,"true");
  assert.equal(validFlags({igdb:"true"}),false);
+});
+test("locale respects explicit and scoped saved choice; unknown locales fall back to English",()=>{
+ const {choose,translate}=require("../sc-i18n");
+ assert.equal(choose({explicit:"en",saved:"ru",twitch:"ru-RU"}),"en");
+ assert.equal(choose({saved:"ru",twitch:"en-US"}),"ru");
+ assert.equal(choose({twitch:"ru-RU",browser:"en-US"}),"ru");
+ assert.equal(choose({browser:"fi-FI"}),"en");
+ assert.equal(translate("ИГРЫ","en"),"GAMES");
+ assert.equal(translate("Произвольное название","en"),"Произвольное название");
 });
