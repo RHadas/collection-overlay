@@ -174,3 +174,28 @@ test("selected game/movie catalog resolves cross-type ambiguity while preserving
    if(tmdb===undefined)delete process.env.TMDB_API_KEY;else process.env.TMDB_API_KEY=tmdb;
  }
 });
+
+test("selected game aliases resolve to exact catalog identities, preserve reviews, and do not accept a wrong edition",async()=>{
+ reset();
+ const oldFetch=global.fetch,rawg=process.env.RAWG_API_KEY;
+ process.env.RAWG_API_KEY="test";
+ rows.push({id:"00000000-0000-0000-0000-000000000100",twitch_user_id:friend,item_type:"game",title:"GTA 5",external_source:"manual",external_id:null,personal_rating:10,personal_comment:"keep",metadata:{}});
+ const seen=[];
+ global.fetch=async input=>{
+   const u=new URL(input),query=u.searchParams.get("search");seen.push(query);
+   const titles={"Grand Theft Auto V":[{name:"Grand Theft Auto V",id:300},{name:"Grand Theft Auto VI",id:301}],"Outlast":[{name:"Outlast 2",id:400}],"Red Dead Redemption 2":[{name:"Red Dead Redemption 2",id:500},{name:"Red Dead Redemption II",id:501}]};
+   return {ok:true,json:async()=>({results:titles[query]||[]})};
+ };
+ try{
+   const body={text:"GTA 5\noutlast 1\nRed Dead Redemption II\nРУТИНА",format:"txt",default_type:"game"};
+   let r=await request(importer,"POST",owner,friend,body);
+   assert.equal(r.code,200);assert.deepEqual([r.body.added,r.body.updated,r.body.failed],[0,1,3]);
+   assert.deepEqual(seen,["Grand Theft Auto V","Outlast","Red Dead Redemption 2","РУТИНА"]);
+   assert.equal(r.body.results[1].reason,"TITLE_NOT_FOUND");
+   assert.equal(r.body.results[2].reason,"TITLE_AMBIGUOUS");
+   assert.equal(r.body.results[3].query,"Routine");assert.equal(r.body.results[3].item_type,"game");
+   const existing=rows.find(x=>x.title==="GTA 5");assert.equal(existing.external_id,"300");assert.equal(existing.personal_rating,10);assert.equal(existing.personal_comment,"keep");
+   r=await request(importer,"POST",owner,friend,body);assert.deepEqual([r.body.added,r.body.updated,r.body.skipped,r.body.failed],[0,0,1,3]);
+   assert.equal(rows.filter(x=>x.external_id==="300").length,1);
+ }finally{global.fetch=oldFetch;if(rawg===undefined)delete process.env.RAWG_API_KEY;else process.env.RAWG_API_KEY=rawg}
+});

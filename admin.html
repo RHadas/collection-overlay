@@ -343,6 +343,7 @@
           </div>
           <div class="hint">TXT, CSV, JSON · до 500 названий в файле · до 200 КБ. Выбери тип для списка только игр или фильмов. Явные типы в файле сохраняются; дубликаты обрабатываются автоматически.</div>
           <div id="pcCollectionImportStatus" class="pc-status" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></div>
+          <details id="pcImportReview" hidden></details>
           <div class="pc-editor-actions">
             <input id="pcCatalogQuery" autocomplete="off" type="search" placeholder="Поиск в каталоге RAWG / TMDB" style="flex:1 1 180px">
             <button type="button" class="secondary sm" id="pcCatalogSearch">Найти</button>
@@ -387,7 +388,7 @@
 </div>
 
 </div>
-<script src="/bulk-import.js?v=20261229-r7-import-type"></script><script>
+<script src="/bulk-import.js?v=20261229-r7-import-alias"></script><script>
   // Clear credentials saved by older versions; live administration never requests keys.
   try { for(const key of ["admin_rawgKey","admin_tmdbKey","admin_ghToken"]) localStorage.removeItem(key); } catch (_) {}
   // PLATFORM CONTROL // integrated owner workspace
@@ -458,7 +459,7 @@
     }
     function closeEditor(){editingCollectionItem=null;el("pcCollectionEditor").hidden=true;}
     function clearCatalog(){clearTimeout(catalogTimer);catalogController?.abort();searchGeneration++;catalogResults=[];el("pcCatalogQuery").value="";renderCatalog();}
-    function resetCollection(){el("pcModeratorPanel").hidden=true;el("pcModeratorList").textContent="";el("pcModeratorActivity").textContent="";loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");renderCollection();}
+    function resetCollection(){el("pcModeratorPanel").hidden=true;el("pcModeratorList").textContent="";el("pcModeratorActivity").textContent="";loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");SCBulkImport.renderReview(el("pcImportReview"),null);renderCollection();}
     async function readCollection(id){
       const d=await request(scope("/api/collection",id));
       if(el("pcCollectionStreamer").value!==id)return false;
@@ -538,13 +539,13 @@
       const id=target();if(!id||!file||collectionBusy)return;
       const format=file.name.split(".").pop().toLowerCase();
       if(!["txt","csv","json"].includes(format)||file.size>200000){importStatus("Нужен TXT, CSV или JSON до 200 КБ.","err");return;}
-      const defaultType=el("pcImportType").value;setBusy(true);importStatus("ИМПОРТ // "+file.name);
+      const defaultType=el("pcImportType").value;setBusy(true);SCBulkImport.renderReview(el("pcImportReview"),null);importStatus("ИМПОРТ // "+file.name);
       try{
         const text=await file.text();
         const d=await SCBulkImport.run({text,format,defaultType,send:payload=>request(scope("/api/import",id),{method:"POST",body:JSON.stringify(payload)}),onProgress:p=>importStatus(SCBulkImport.progress(p))});
         closeEditor();
         const report=SCBulkImport.formatReport(d);
-        importStatus(report,d.failed||d.stopped?"err":"ok");
+        importStatus(report,d.failed||d.stopped?"err":"ok");SCBulkImport.renderReview(el("pcImportReview"),d,x=>{if(collectionBusy||target()!==id)return;if(["game","movie"].includes(x.item_type)&&x.item_type!==collectionType){el("pcCollectionsPanel").querySelector('[data-pc-collection-type="'+x.item_type+'"]').click()}el("pcCatalogQuery").value=x.query||x.title;el("pcCatalogQuery").scrollIntoView({behavior:"smooth",block:"center"});el("pcCatalogQuery").focus();searchCatalog()});
         try{await readCollection(id);collectionStatus("КОЛЛЕКЦИЯ ОБНОВЛЕНА","ok")}
         catch(e){resetCollection();collectionStatus("Откройте коллекцию заново: "+e.message+"\n"+report,"err")}
       }catch(e){importStatus("IMPORT_ERROR // "+e.message,"err")}
