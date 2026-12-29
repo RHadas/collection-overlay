@@ -67,7 +67,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
 const $=id=>document.getElementById(id);
 let secret="",state=null,selected=null,busy=false,page=0;
 const statuses={draft:tr("Черновик"),pending:tr("Ожидает подтверждения"),sending:tr("Отправляется / проверьте канал"),published:tr("Опубликовано"),rejected:tr("Отклонено"),uncertain:tr("Результат не подтверждён")};
-const errors={MEDIA_DISABLED:"Media Center выключен или не настроен.",MEDIA_AUTH_REQUIRED:"Неверный пароль.",PAIR_REQUIRED:"Сначала подключите бота и привяжите владельца.",DATABASE_ERROR:"Хранилище Media Center недоступно.",DUPLICATE_POST:"Этот текст уже есть в очереди.",INTERNAL_DATA_BLOCKED:"В тексте обнаружены внутренние ссылки или секретные поля.",TELEGRAM_UNCERTAIN:"Telegram не подтвердил операцию. Проверьте личный чат и канал.",TELEGRAM_REJECTED:"Telegram отклонил запрос.",STALE_POST:"Черновик изменился. Обновите список.",PHOTO_CAPTION_TOO_LONG:"Текст с фото не может быть длиннее 1024 символов.",INVALID_PHOTO:"Неверный идентификатор фото.",RELEASE_NOT_CONFIRMED:"Необходимо подтвердить релиз.",RATE_LIMIT_EXCEEDED:"Слишком много запросов. Попробуйте через минуту."};
+const errors={MEDIA_DISABLED:tr("Media Center выключен или не настроен."),MEDIA_AUTH_REQUIRED:tr("Неверный пароль."),PAIR_REQUIRED:tr("Сначала подключите бота и привяжите владельца."),DATABASE_ERROR:tr("Хранилище Media Center недоступно."),DUPLICATE_POST:tr("Этот текст уже есть в очереди."),INTERNAL_DATA_BLOCKED:tr("В тексте обнаружены внутренние ссылки или секретные поля."),TELEGRAM_UNCERTAIN:tr("Telegram не подтвердил операцию. Проверьте личный чат и канал."),TELEGRAM_REJECTED:tr("Telegram отклонил запрос."),STALE_POST:tr("Черновик изменился. Обновите список."),PHOTO_CAPTION_TOO_LONG:tr("Текст с фото не может быть длиннее 1024 символов."),INVALID_PHOTO:tr("Неверный идентификатор фото."),RELEASE_NOT_CONFIRMED:tr("Необходимо подтвердить релиз."),RATE_LIMIT_EXCEEDED:tr("Слишком много запросов. Попробуйте через минуту.")};
 function note(t,kind=""){ $("status").textContent=t;$("status").className="status "+kind }
 async function api(action,values={}){
  const opts={headers:{Authorization:"Bearer "+secret},cache:"no-store"};
@@ -77,7 +77,7 @@ async function api(action,values={}){
 }
 async function run(fn){
  if(busy)return;busy=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);
- try{await fn()}catch(err){note(errors[err.message]||"Операция не выполнена: "+err.message,"warn")}finally{busy=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);$("prev").disabled=page===0;$("next").disabled=!state?.has_more;}
+ try{await fn()}catch(err){note(errors[err.message]||tr("Операция не выполнена: ")+err.message,"warn")}finally{busy=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);$("prev").disabled=page===0;$("next").disabled=!state?.has_more;}
 }
 function elem(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function action(text,fn,cls){const b=elem("button",text,cls);b.type="button";b.onclick=()=>run(fn);return b}
@@ -111,10 +111,10 @@ $("prev").onclick=()=>run(()=>navigate(-1));$("next").onclick=()=>run(()=>naviga
 function updateLocal(post){if(!state||!post||!state.posts.some(x=>x.id===post.id))return false;state.posts=state.posts.map(x=>x.id===post.id?post:x);render();return true;}
 $("login").onsubmit=e=>{e.preventDefault();run(async()=>{secret=$("secret").value;try{await refresh()}catch(e){secret="";throw e}$("secret").value="";$("gate").hidden=true;$("workspace").hidden=false;note(tr("Доступ подтверждён."),"ok");})};
 $("logout").onclick=()=>{secret="";state=null;page=0;choose(null);$("posts").replaceChildren();$("workspace").hidden=true;$("gate").hidden=false;$("pairCommand").textContent="";note(tr("Вы вышли."));};
-$("setup").onclick=()=>run(async()=>{await api("setup");await refresh();note("Бот и webhook зарегистрированы. Теперь привяжите владельца.","ok")});
-$("pair").onclick=()=>run(async()=>{const r=await api("pair");$("pairCommand").textContent=r.command;$("pairBox").hidden=false;note("Одноразовый код создан.","ok")});
+$("setup").onclick=()=>run(async()=>{await api("setup");await refresh();note(tr("Бот и webhook зарегистрированы. Теперь привяжите владельца."),"ok")});
+$("pair").onclick=()=>run(async()=>{const r=await api("pair");$("pairCommand").textContent=r.command;$("pairBox").hidden=false;note(tr("Одноразовый код создан."),"ok")});
 $("reload").onclick=()=>run(refresh);
-$("seed").onclick=()=>run(async()=>{await api("seed");await refresh();note("Стартовые посты добавлены. Ничего не опубликовано.","ok")});
+$("seed").onclick=()=>run(async()=>{await api("seed");await refresh();note(tr("Стартовые посты добавлены. Ничего не опубликовано."),"ok")});
 $("new").onclick=()=>choose(null);
 $("body").oninput=$("photo").oninput=preview;
 $("editor").onsubmit=e=>{e.preventDefault();run(async()=>{const values={title:$("title").value,body:$("body").value,photo_file_id:$("photo").value,release_only:$("release").checked};const r=selected?await api("edit",{...values,id:selected.id,revision:selected.revision}):await api("create",values);choose(r.post);if(!updateLocal(r.post)){page=0;await refresh();}note(tr("Черновик сохранён. Ничего не опубликовано."),"ok")})};

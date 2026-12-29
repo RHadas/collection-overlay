@@ -142,3 +142,11 @@ test("queue paging keeps legacy response, returns exact bounded pages and no own
  assert.equal(validQueuePage("201"),false);assert.equal(validQueuePage(["0"]),false);
  await assert.rejects(readQueue(db,"-1"),/INVALID_PAGE/);
 });
+test("media locale is independent and only UI constants are translated",()=>{
+ const {choose,translate}=require("../sc-i18n");
+ assert.equal(choose({saved:"ru",browser:"en-US"}),"ru");
+ assert.equal(choose({browser:"fi-FI"}),"en");
+ assert.equal(translate("Черновики","en"),"Drafts");
+ assert.equal(translate("Произвольный текст поста","en"),"Произвольный текст поста");
+ assert.match(fs.readFileSync("media-center.html","utf8"),/data-sc-surface="media"/);
+});

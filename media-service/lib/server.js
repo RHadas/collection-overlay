@@ -1,11 +1,13 @@
 "use strict";
 const {createClient}=require("@supabase/supabase-js");
 const crypto=require("node:crypto");
+let cachedDb=null,cachedKey=null;
 function getSupabase(){
  const url=process.env.MEDIA_SUPABASE_URL,key=process.env.MEDIA_SUPABASE_SECRET_KEY;
  // Fixed media-only project. Never allow a fallback to the Twitch database.
  if(url!=="https://npdgmelpfwgghqkofqev.supabase.co"||!key)throw new Error("MEDIA_DB_CONFIG_MISSING");
- return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ if(cachedDb&&cachedKey===key)return cachedDb;
+ cachedDb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});cachedKey=key;return cachedDb;
 }
 function send(res,status,body){res.status(status).setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","no-store");return res.end(JSON.stringify(body))}
 function method(req,res,allowed){if(!allowed.includes(req.method)){res.setHeader("Allow",allowed.join(", "));send(res,405,{error:"METHOD_NOT_ALLOWED"});return false;}return true;}

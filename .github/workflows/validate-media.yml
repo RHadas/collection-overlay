@@ -1,0 +1,26 @@
+name: Validate isolated Media Center
+on:
+  pull_request:
+    branches: [feature/media-center]
+  push:
+    branches: [internal-release-audit-media-v2]
+permissions:
+  contents: read
+jobs:
+  media-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: media-service
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run check
+      - run: npm test
+      - run: node scripts/build-public.js
