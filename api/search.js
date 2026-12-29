@@ -1,3 +1,4 @@
+const {catalogQuery}=require("../search-core");
 const { rankSuggestions } = require("../lib/catalog-suggestions");
 const { requireCollectionScope } = require("../lib/collection-scope");
 const { getSupabase, send, getSession, checkRateLimit, method } = require("../lib/server");
@@ -15,7 +16,7 @@ module.exports = async function handler(req, res) {
     if (type === "game") {
       if (!process.env.RAWG_API_KEY) return send(res, 503, { error: "RAWG_NOT_CONFIGURED" });
       const url = new URL("https://api.rawg.io/api/games");
-      url.searchParams.set("key", process.env.RAWG_API_KEY); url.searchParams.set("search", q); url.searchParams.set("page_size", "20");
+      url.searchParams.set("key", process.env.RAWG_API_KEY); url.searchParams.set("search", catalogQuery(q,type)); url.searchParams.set("page_size", "20");
       const r = await fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) return send(res, 502, { error: "RAWG_UPSTREAM_ERROR" });
       const data = await r.json();
       return send(res, 200, { results: rankSuggestions(q,(data.results || []).map(x => ({
@@ -25,7 +26,7 @@ module.exports = async function handler(req, res) {
     }
     if (!process.env.TMDB_API_KEY) return send(res, 503, { error: "TMDB_NOT_CONFIGURED" });
     const url = new URL("https://api.themoviedb.org/3/search/movie");
-    url.searchParams.set("api_key", process.env.TMDB_API_KEY); url.searchParams.set("query", q); url.searchParams.set("include_adult", "false");
+    url.searchParams.set("api_key", process.env.TMDB_API_KEY); url.searchParams.set("query", catalogQuery(q,type)); url.searchParams.set("include_adult", "false");
     const r = await fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) return send(res, 502, { error: "TMDB_UPSTREAM_ERROR" });
     const data = await r.json();
     return send(res, 200, { results: rankSuggestions(q,(data.results || []).map(x => ({

@@ -25,3 +25,8 @@ test("Twitch app-token role check follows pagination, verifies exact channel and
  try{assert.deepEqual([...await moderatedChannels("42",["123"])],["123"]);assert.equal(calls,2);consent=false;await assert.rejects(moderatedChannels("42",["123"]),/MODERATOR_LOGIN_REQUIRED/)}
  finally{global.fetch=prev}
 });
+test("catalog ranks abbreviation and requested sequel ahead of other candidates",()=>{
+ const items=[item(1,"Grand Theft Auto VI"),item(2,"Grand Theft Auto V"),item(3,"Unrelated Game")];
+ assert.equal(rankSuggestions("гта 5",items)[0].title,"Grand Theft Auto V");
+ assert.equal(rankSuggestions("GTA VI",items)[0].title,"Grand Theft Auto VI");
+});

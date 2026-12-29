@@ -51,7 +51,7 @@
         },
         {
           "key": "X-SC-UI-Version",
-          "value": "SC-20261229-R7"
+          "value": "SC-20261229-R9"
         },
         {
           "key": "Content-Security-Policy",
@@ -97,7 +97,7 @@
         },
         {
           "key": "X-SC-UI-Version",
-          "value": "SC-20261229-ADMIN-R7"
+          "value": "SC-20261229-ADMIN-R9"
         }
       ]
     }
