@@ -33,8 +33,9 @@ test('official support contact is provided in privacy notice and all client surf
  }
 });
 
-test('R7 release markers agree and Twitch component does not duplicate native launcher or close controls',()=>{
- for(const name of ['index.html','config.html','creator.html'])assert.match(fs.readFileSync(path.join(root,name),'utf8'),/name="sc-ui-version" content="SC-20261229-R7"/);
+test('Twitch R8 and web-console R7 release markers remain distinct and component uses native controls',()=>{
+ for(const name of ['index.html','config.html'])assert.match(fs.readFileSync(path.join(root,name),'utf8'),/name="sc-ui-version" content="SC-20261229-R8"/);
+ assert.match(fs.readFileSync(path.join(root,'creator.html'),'utf8'),/name="sc-ui-version" content="SC-20261229-R7"/);
  const admin=fs.readFileSync(path.join(root,'admin.html'),'utf8');assert.match(admin,/name="sc-ui-version" content="SC-20261229-ADMIN-R7"/);
  const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
  for(const selector of ['launcher-btn','header','collapse-btn'])assert.match(index,new RegExp('body\\.twitch-mode \\.'+selector+' \\{ display: none'));

@@ -330,6 +330,13 @@ const IS_TWITCH_MODE = window.self !== window.top;
     });
   }
 
+  // Bound the numbered buttons so the counter never competes with an unlimited row.
+  function visiblePageNumbers(current, total, limit) {
+    const count=Math.min(limit,total);
+    const first=Math.max(1,Math.min(current-Math.floor(count/2),total-count+1));
+    return Array.from({length:count},(_,i)=>first+i);
+  }
+
   function renderList() {
     const { entries, sectionText } = getFilteredEntries();
     const total = entries.length;
@@ -402,10 +409,14 @@ const IS_TWITCH_MODE = window.self !== window.top;
     nextPageBtn.disabled = currentPage >= totalPages;
 
     pageNumbers.innerHTML = "";
-    for (let p = 1; p <= totalPages; p++) {
+    for (const p of visiblePageNumbers(currentPage, totalPages, IS_TWITCH_MODE ? 3 : 5)) {
       const btn = document.createElement("button");
       btn.className = "page-btn" + (p === currentPage ? " active" : "");
+      btn.type = "button";
       btn.textContent = String(p).padStart(2, "0");
+      btn.title = `Страница ${p} из ${totalPages}`;
+      btn.setAttribute("aria-label",btn.title);
+      if(p===currentPage)btn.setAttribute("aria-current","page");
       btn.onclick = () => {
         currentPage = p;
         listAreaWrap.scrollTop = 0;
