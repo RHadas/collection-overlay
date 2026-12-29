@@ -29,6 +29,16 @@ module.exports = async function handler(req, res) {
     return send(res, 200, { applications: apps.data || [], streamers: streamers.data || [] });
   }
   const b = req.body || {};
+  if (b.action === "provision_twitch_reviewers") {
+    // Owner-authenticated, same-origin POST; fixed official account list only.
+    try {
+      const reviewers = await require("../lib/twitch-reviewers").provisionReviewers(supabase, auth.session.sub);
+      return send(res, 200, { reviewers });
+    } catch (e) {
+      const error = ["TWITCH_USER_NOT_FOUND","TWITCH_VERIFICATION_UNAVAILABLE","TWITCH_REVIEW_IDENTITY_MISMATCH"].includes(e.message) ? e.message : "DATABASE_ERROR";
+      return send(res, error === "DATABASE_ERROR" ? 500 : 503, { error });
+    }
+  }
   if(b.action==="revoke_moderator"){
     if(typeof b.twitch_user_id!=="string"||!/^\d{1,32}$/.test(b.twitch_user_id)||typeof b.moderator_id!=="string"||!/^\d{1,32}$/.test(b.moderator_id))return send(res,400,{error:"INVALID_TWITCH_USER"});
     const {error}=await supabase.from("collection_moderators").delete().eq("channel_id",b.twitch_user_id).eq("moderator_id",b.moderator_id);

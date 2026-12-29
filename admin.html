@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Streamer Collection // Admin</title>
-  <meta name="sc-ui-version" content="SC-20261229-ADMIN-R4">
+  <meta name="sc-ui-version" content="SC-20261229-ADMIN-R7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -316,6 +316,7 @@
     <details class="pc-sub" open>
       <summary>02 // ПОДКЛЮЧЁННЫЕ СТРИМЕРЫ <span class="pc-pill info" id="pcStreamerCount">0</span></summary>
       <div class="pc-sub-body">
+        <div class="row" style="align-items:center;margin-bottom:8px"><button type="button" class="secondary sm" id="pcReviewers">Подключить проверяющих Twitch</button><span class="hint" id="pcReviewersStatus" role="status">Только qa_moderation и qa_moderation3. Существующие ограничения сохраняются.</span></div>
         <div class="pc-toolbar"><input id="pcSearch" type="search" placeholder="Поиск по имени, Twitch login или ID..."><span class="pc-pill" id="pcFilterCount">0 / 0</span></div>
         <div id="pcStreamers" class="pc-empty">ЗАГРУЗКА...</div>
       </div>
@@ -562,6 +563,17 @@
       try{status("ACTION // "+name.toUpperCase()+"...");await request("/api/admin",{method:"POST",body:JSON.stringify({twitch_user_id:id,action})});status("SUCCESS // "+name,"ok");await load()}
       catch(e){status("ACTION_FAILED // "+e.message,"err")}
     }
+    el("pcReviewers").addEventListener("click",async()=>{
+      const button=el("pcReviewers"),output=el("pcReviewersStatus");
+      if(button.disabled||!confirm("Подключить два официальных аккаунта проверки Twitch как обычных стримеров?"))return;
+      button.disabled=true;output.textContent="Проверяем Twitch ID...";
+      try {
+        const d=await request("/api/admin",{method:"POST",body:JSON.stringify({action:"provision_twitch_reviewers"})});
+        await load();
+        output.textContent=(d.reviewers||[]).map(x=>x.twitch_login+": "+label(x.access_status)).join(" · ");
+      } catch(e) {output.textContent="Не удалось подключить: "+e.message;}
+      finally {button.disabled=false;}
+    });
     el("pcRefresh").addEventListener("click",load);el("pcSearch").addEventListener("input",renderStreamers);
     el("platformControl").addEventListener("click",e=>{const b=e.target.closest("button[data-pc-action]");if(b)act(b.dataset.pcId,b.dataset.pcAction)});
     el("pcCollectionLoad").addEventListener("click",loadCollection);
@@ -595,5 +607,5 @@
   })();
 
 </script>
-<details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></details></body>
+<p style="margin:8px 10px 0;font:11px/1.5 sans-serif;color:#9da9ba">Поддержка: <a href="mailto:streamercollection.app@proton.me" style="color:inherit;overflow-wrap:anywhere">streamercollection.app@proton.me</a> · <a href="/privacy.html" style="color:inherit">Конфиденциальность</a></p><details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><img src="tmdb-logo.svg" width="44" alt="The Movie Database (TMDB)" style="display:block;height:auto;max-width:100%;margin:6px 0 0"><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></details></body>
 </html>
