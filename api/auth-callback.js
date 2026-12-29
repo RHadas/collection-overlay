@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { MODERATOR_SCOPE } = require("../lib/twitch-moderators");
 const { getSupabase, send, cookie, setSession, checkRateLimit } = require("../lib/server");
 
 module.exports = async function handler(req, res) {
@@ -34,7 +35,8 @@ module.exports = async function handler(req, res) {
   const code = typeof req.query.code === "string" ? req.query.code : "";
   const state = typeof req.query.state === "string" ? req.query.state : "";
   const expected = cookie(req, "__Host-sc_oauth_state");
-  res.setHeader("Set-Cookie", "__Host-sc_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+  const mode = cookie(req,"__Host-sc_oauth_mode");
+  res.setHeader("Set-Cookie", ["__Host-sc_oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0","__Host-sc_oauth_mode=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"]);
 
   if (req.query.error) return res.redirect("/creator.html?auth_error=" + encodeURIComponent(String(req.query.error)));
   const validFormat = /^[a-f0-9]{48}$/i.test(state) && /^[a-f0-9]{48}$/i.test(expected);
@@ -69,6 +71,12 @@ module.exports = async function handler(req, res) {
     const profile = await verify.json();
     const user = profile.data && profile.data[0];
     if (!verify.ok || !user || !user.id) throw new Error("TWITCH_PROFILE_FAILED");
+
+    if(mode==="moderator"){
+      if(!Array.isArray(token.scope)||!token.scope.includes(MODERATOR_SCOPE))return res.redirect("/creator.html?auth_error=moderator_scope_required");
+      setSession(res,user,"moderator");
+      return res.redirect("/creator.html?mode=moderator");
+    }
 
     const { data: existing, error: lookupError } = await supabase.from("streamers")
       .select("twitch_user_id,access_status,account_role")

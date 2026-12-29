@@ -1,7 +1,12 @@
 const { getSupabase, send, getSession, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
+const { moderatorWrite } = require("../lib/moderator-access");
 const { requireCollectionScope } = require("../lib/collection-scope");
 const { normalizeCoverUrl, normalizeTitle, normalizeMetadata } = require("../lib/security");
 
+function writeFailure(res,error){
+  if(error.code==="42501")return send(res,403,{error:"MODERATOR_ACCESS_DENIED"});
+  return send(res,error.code==="23505"?409:500,{error:error.code==="23505"?"DUPLICATE":"DATABASE_ERROR"});
+}
 function invalidField(error) {
   return ["INVALID_COVER_URL", "INVALID_TITLE", "INVALID_METADATA", "METADATA_TOO_LARGE"].includes(error.message);
 }
@@ -43,16 +48,16 @@ module.exports = async function handler(req, res) {
       external_id: source === "manual" ? null : b.external_id || null,
       cover_url, metadata
     };
-    const { data, error } = await supabase.from("collection_items").insert(row).select("*").single();
-    if (error) return send(res, error.code === "23505" ? 409 : 500, { error: error.code === "23505" ? "DUPLICATE" : "DATABASE_ERROR" });
+    const { data, error } = auth.moderator ? await moderatorWrite(supabase,auth,"insert",null,row) : await supabase.from("collection_items").insert(row).select("*").single();
+    if (error) return writeFailure(res,error);
     return send(res, 201, { item: data });
   }
 
   const id = req.query?.id || (req.body && req.body.id);
   if (typeof id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return send(res, 400, { error: "ITEM_ID_REQUIRED" });
   if (req.method === "DELETE") {
-    const { data, error } = await supabase.from("collection_items").delete().eq("id", id).eq("twitch_user_id", owner).select("id").maybeSingle();
-    if (error) return send(res, 500, { error: "DATABASE_ERROR" });
+    const { data, error } = auth.moderator ? await moderatorWrite(supabase,auth,"delete",id) : await supabase.from("collection_items").delete().eq("id", id).eq("twitch_user_id", owner).select("id").maybeSingle();
+    if (error) return writeFailure(res,error);
     if (!data) return send(res, 404, { error: "NOT_FOUND" });
     return send(res, 200, { ok: true });
   }
@@ -87,9 +92,9 @@ module.exports = async function handler(req, res) {
   }
   if (!Object.keys(patch).length) return send(res, 400, { error: "EMPTY_UPDATE" });
   patch.updated_at = new Date().toISOString();
-  const { data, error } = await supabase.from("collection_items").update(patch).eq("id", id)
+  const { data, error } = auth.moderator ? await moderatorWrite(supabase,auth,"update",id,patch) : await supabase.from("collection_items").update(patch).eq("id", id)
     .eq("twitch_user_id", owner).select("*").maybeSingle();
-  if (error) return send(res, error.code === "23505" ? 409 : 500, { error: error.code === "23505" ? "DUPLICATE" : "DATABASE_ERROR" });
+  if (error) return writeFailure(res,error);
   if (!data) return send(res, 404, { error: "NOT_FOUND" });
   return send(res, 200, { item: data });
 };

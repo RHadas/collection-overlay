@@ -51,7 +51,7 @@
         },
         {
           "key": "X-SC-UI-Version",
-          "value": "SC-20261229-R2"
+          "value": "SC-20261229-R4"
         }
       ]
     },
@@ -89,7 +89,7 @@
         },
         {
           "key": "X-SC-UI-Version",
-          "value": "SC-20261229-ADMIN-R1"
+          "value": "SC-20261229-ADMIN-R2"
         }
       ]
     }

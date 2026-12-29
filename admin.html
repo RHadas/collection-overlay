@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Streamer Collection // Admin</title>
-  <meta name="sc-ui-version" content="SC-20261229-ADMIN-R1">
+  <meta name="sc-ui-version" content="SC-20261229-ADMIN-R2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -364,12 +364,13 @@
           <div class="hint">TXT, CSV, JSON · до 40 названий за раз · до 200 КБ. Тип и дубликаты определяются автоматически.</div>
           <div id="pcCollectionImportStatus" class="pc-status" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></div>
           <div class="pc-editor-actions">
-            <input id="pcCatalogQuery" type="search" placeholder="Поиск в каталоге RAWG / TMDB" style="flex:1 1 180px">
+            <input id="pcCatalogQuery" autocomplete="off" type="search" placeholder="Поиск в каталоге RAWG / TMDB" style="flex:1 1 180px">
             <button type="button" class="secondary sm" id="pcCatalogSearch">Найти</button>
           </div>
           <div id="pcCatalogResults" class="pc-collection-list"></div>
         </div>
         <div id="pcCollectionStatus" role="status" class="pc-status">ВЫБЕРИТЕ СТРИМЕРА</div>
+        <div id="pcModeratorPanel" hidden style="margin:12px 0"><div class="pc-status">МОДЕРАТОРЫ // ВЫДАННЫЕ ПРАВА</div><div id="pcModeratorList" class="pc-status"></div><details><summary>Последние действия модераторов</summary><div id="pcModeratorActivity" class="pc-status"></div></details></div>
         <div id="pcCollectionList" class="pc-collection-list"><div class="pc-empty">Коллекция ещё не загружена.</div></div>
         <div id="pcCollectionEditor" class="pc-editor" hidden>
           <strong class="card-code" id="pcEditorTitle">РЕДАКТИРОВАНИЕ ЗАПИСИ</strong>
@@ -411,7 +412,7 @@
         </div>
         <label id="searchLabel">QUERY // game title</label>
         <div class="row">
-          <input id="searchInput" placeholder="Например: GTA 6 или Elden Ring" style="flex:1" onkeydown="if(event.key==='Enter') doSearch()" />
+          <input id="searchInput" autocomplete="off" placeholder="Например: GTA 6 или Elden Ring" style="flex:1" onkeydown="if(event.key==='Enter') doSearch()" />
           <button onclick="doSearch()">Найти</button>
         </div>
         <div id="searchStatus" class="status"></div>
@@ -640,55 +641,57 @@
     $("tabMovies").classList.toggle("active", t === "movies");
     $("searchLabel").textContent = t === "games" ? "QUERY // game title" : "QUERY // film title";
     $("searchInput").placeholder = t === "games" ? "Например: GTA 6 или Elden Ring" : "Например: Дюна или Интерстеллар";
+    cancelLegacySearch();
     $("searchResults").innerHTML = "";
     $("searchStatus").textContent = "";
+    if($("searchInput").value.trim().length>=2)scheduleLegacySearch();
   }
 
-  async function doSearch() {
-    const q = $("searchInput").value.trim();
-    if (!q) return;
-    $("searchStatus").textContent = "QUERYING...";
-    $("searchResults").innerHTML = "";
-    if (currentType === 'games') await searchGames(q);
-    else await searchMovies(q);
+  let legacySearchGen=0,legacyTimer=null,legacyController=null;
+  function cancelLegacySearch(){clearTimeout(legacyTimer);legacySearchGen++;legacyController?.abort();}
+  function scheduleLegacySearch(){
+    cancelLegacySearch();$("searchResults").replaceChildren();
+    const q=$("searchInput").value.trim();
+    $("searchStatus").textContent=q.length>=2?"ПОИСК...":q?"Введите минимум 2 символа":"";
+    if(q.length>=2)legacyTimer=setTimeout(doSearch,500);
   }
-
-  async function searchGames(q) {
-    const key = $("rawgKey").value.trim();
-    if (!key) return setStatus($("searchStatus"), "API_ERR // RAWG Key required", false);
-    try {
-      const res = await fetch(`https://api.rawg.io/api/games?key=${key}&search=${encodeURIComponent(q)}&page_size=8`);
-      const data = await res.json();
-      const results = data.results || [];
-      if (!results.length) return setStatus($("searchStatus"), "NO_RESULTS", false);
-      $("searchStatus").textContent = `FOUND: ${results.length}`;
-      const box = $("searchResults");
-      results.forEach(g => {
-        const platforms = (g.platforms || []).map(p => p.platform.name).join(", ");
-        const div = document.createElement("div");
-        div.className = "search-result";
-        div.innerHTML = `<img src="${htmlEscape(g.background_image || '')}" alt=""><div class="info"><strong>${htmlEscape(g.name)}</strong><small>${htmlEscape(g.released || "—")} // ${htmlEscape(platforms || "—")}</small></div>`;
-        div.onclick = () => pickGame(g);
-        div.querySelector("[data-edit]").onclick=()=>editItem(type,item.id);
-      div.querySelector("[data-delete]").onclick=()=>deleteItem(type,item.id);
-      box.appendChild(div);
-      });
-    } catch (e) { setStatus($("searchStatus"), "RAWG_ERR: " + e.message, false); }
+  $("searchInput").addEventListener("input",scheduleLegacySearch);
+  function draftFromCatalog(x){
+    const m=x.metadata||{}, year=String(m.released||m.release_date||"").slice(0,4);
+    return {id:(x.item_type==="game"?"g":"m")+Date.now()+Math.random().toString(36).slice(2,7),title:x.title,sub:(m.genres||[]).join(", ")||(x.item_type==="game"?"Игра":"Фильм"),tags:[x.title,m.original_title,...(m.genres||[])].filter(Boolean).map(v=>String(v).toLowerCase()),score:"—",meta:year,desc:m.overview||"",rating:"Статус: в планах",cover:x.cover_url||""};
   }
-
-  async function pickGame(g) {
-    const key = $("rawgKey").value.trim();
-    setStatus($("searchStatus"), "FETCHING_DETAILS...", true);
-    let details = g;
-    try {
-      const r = await fetch(`https://api.rawg.io/api/games/${g.id}?key=${key}`);
-      if (r.ok) details = await r.json();
-    } catch (_) {}
-    const item = buildGameItem(details);
-    editingId = null;
-    fillFormFromItem(item);
-    updatePreview();
-    setStatus($("searchStatus"), "RECORD_LOADED", true);
+  async function detailedDraft(x){
+    const type=x.item_type,key=$(type==="game"?"rawgKey":"tmdbKey").value.trim();
+    if(!key||!/^\d+$/.test(String(x.external_id)))return draftFromCatalog(x);
+    try{
+      const url=type==="game"?new URL("https://api.rawg.io/api/games/"+x.external_id):new URL("https://api.themoviedb.org/3/movie/"+x.external_id);
+      url.searchParams.set(type==="game"?"key":"api_key",key);if(type==="movie")url.searchParams.set("language","ru-RU");
+      const res=await fetch(url,{signal:AbortSignal.timeout(6000)});if(res.ok){const d=await res.json();return type==="game"?buildGameItem(d):buildMovieItem(d)}
+    }catch(_){}
+    return draftFromCatalog(x)
+  }
+  async function doSearch(){
+    cancelLegacySearch();const generation=legacySearchGen,q=$("searchInput").value.trim(),type=currentType;
+    $("searchResults").replaceChildren();
+    if(q.length<2){$("searchStatus").textContent=q?"Введите минимум 2 символа":"";return}
+    const controller=new AbortController();legacyController=controller;$("searchStatus").textContent="ПОИСК...";
+    try{
+      const response=await fetch("/api/search?type="+(type==="games"?"game":"movie")+"&q="+encodeURIComponent(q),{credentials:"same-origin",signal:controller.signal});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||"REQUEST_FAILED");
+      if(generation!==legacySearchGen||type!==currentType)return;
+      const results=(data.results||[]).filter(x=>x.item_type===(type==="games"?"game":"movie"));
+      $("searchStatus").textContent=results.length?"НАЙДЕНО: "+results.length:"Ничего не найдено";
+      for(const x of results){
+        const div=document.createElement("div");div.className="search-result";
+        const original=x.metadata?.original_title,year=String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4);
+        div.innerHTML='<img src="'+htmlEscape(x.cover_url||"")+'" alt=""><div class="info"><strong>'+htmlEscape(x.title)+'</strong><small>'+htmlEscape([original&&original!==x.title?original:"",year].filter(Boolean).join(" · "))+'</small></div><button class="secondary sm" data-preview>Изменить</button><button class="sm" data-add-draft>Добавить</button>';
+        const add=div.querySelector("[data-add-draft]"),exists=()=>DATA[type].some(y=>normalizeForDedup(y.title)===normalizeForDedup(x.title));
+        const updateButton=()=>{add.disabled=exists();add.textContent=exists()?"✓ Уже добавлено":"Добавить"};updateButton();
+        div.querySelector("[data-preview]").onclick=async()=>{if(type!==currentType)return;const item=await detailedDraft(x);if(type!==currentType||generation!==legacySearchGen)return;editingId=null;fillFormFromItem(item);updatePreview();setStatus($("searchStatus"),"RECORD_LOADED",true)};
+        add.onclick=()=>{if(type!==currentType||exists())return;DATA[type].push(draftFromCatalog(x));renderAll();updateButton();setStatus($("searchStatus"),"Добавлено в локальный черновик",true)};
+        $("searchResults").appendChild(div);
+      }
+    }catch(e){if(generation===legacySearchGen&&e.name!=="AbortError")setStatus($("searchStatus"),e.message,false)}
   }
 
   function buildGameItem(details) {
@@ -714,43 +717,6 @@
     };
     if (appid) item.appid = Number(appid);
     return item;
-  }
-
-  async function searchMovies(q) {
-    const key = $("tmdbKey").value.trim();
-    if (!key) return setStatus($("searchStatus"), "API_ERR // TMDB Key required", false);
-    try {
-      const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(q)}&language=ru-RU&page=1`);
-      const data = await res.json();
-      const results = data.results || [];
-      if (!results.length) return setStatus($("searchStatus"), "NO_RESULTS", false);
-      $("searchStatus").textContent = `FOUND: ${results.length}`;
-      const box = $("searchResults");
-      results.forEach(m => {
-        const img = m.backdrop_path ? `https://image.tmdb.org/t/p/w300${m.backdrop_path}` : (m.poster_path ? `https://image.tmdb.org/t/p/w300${m.poster_path}` : "");
-        const div = document.createElement("div");
-        div.className = "search-result";
-        div.innerHTML = `<img src="${htmlEscape(img)}" alt=""><div class="info"><strong>${htmlEscape(m.title)}</strong><small>${htmlEscape((m.release_date || "").slice(0,4) || "—")}</small></div>`;
-        div.onclick = () => pickMovie(m.id);
-        div.querySelector("[data-edit]").onclick=()=>editItem(type,item.id);
-      div.querySelector("[data-delete]").onclick=()=>deleteItem(type,item.id);
-      box.appendChild(div);
-      });
-    } catch (e) { setStatus($("searchStatus"), "TMDB_ERR: " + e.message, false); }
-  }
-
-  async function pickMovie(id) {
-    const key = $("tmdbKey").value.trim();
-    setStatus($("searchStatus"), "FETCHING_DETAILS...", true);
-    try {
-      const r = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${key}&language=ru-RU`);
-      const m = await r.json();
-      const item = buildMovieItem(m);
-      editingId = null;
-      fillFormFromItem(item);
-      updatePreview();
-      setStatus($("searchStatus"), "RECORD_LOADED", true);
-    } catch (e) { setStatus($("searchStatus"), "DETAILS_ERR: " + e.message, false); }
   }
 
   function buildMovieItem(det) {
@@ -1106,7 +1072,7 @@
       el("pcStreamers").innerHTML=rows.length?rows.map(x=>record(x,"streamer")).join(""):'<div class="pc-empty">Совпадений нет</div>';
     }
     let collectionItems=[],collectionType="game",editingCollectionItem=null,loadedStreamerId=null;
-    let collectionBusy=false, catalogResults=[], searchGeneration=0;
+    let collectionBusy=false, catalogResults=[], searchGeneration=0, catalogTimer=null, catalogController=null;
     const collectionStatus=(m,k)=>{el("pcCollectionStatus").textContent=m;el("pcCollectionStatus").className="pc-status"+(k?" "+k:"")};
     const importStatus=(m,k)=>{el("pcCollectionImportStatus").textContent=m;el("pcCollectionImportStatus").className="pc-status"+(k?" "+k:"")};
     const target=()=>loadedStreamerId&&loadedStreamerId===el("pcCollectionStreamer").value?loadedStreamerId:null;
@@ -1115,7 +1081,7 @@
     const coverMarkup=x=>{const url=safeCover(x);return url?'<img src="'+esc(url)+'" alt="" referrerpolicy="no-referrer">':'<div></div>'};
     const duplicate=x=>collectionItems.some(y=>x.item_type===y.item_type&&((x.external_id&&y.external_source===x.external_source&&String(y.external_id)===String(x.external_id))||String(y.title||"").trim().toLowerCase()===String(x.title||"").trim().toLowerCase()));
     function renderCatalog(){
-      el("pcCatalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(x.external_source)+' · '+esc(x.metadata?.released||x.metadata?.release_date||"")+'</small></div><button class="secondary sm" data-pc-catalog-add="'+i+'" '+(duplicate(x)||collectionBusy?'disabled':'')+'>'+(duplicate(x)?"✓ Уже добавлено":"Добавить")+'</button></div>').join("");
+      el("pcCatalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(x.external_source)+' · '+esc([x.metadata?.original_title!==x.title?x.metadata?.original_title:"",String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4)].filter(Boolean).join(" · "))+'</small></div><button class="secondary sm" data-pc-catalog-add="'+i+'" '+(duplicate(x)||collectionBusy?'disabled':'')+'>'+(duplicate(x)?"✓ Уже добавлено":"Добавить")+'</button></div>').join("");
     }
     function renderCollection(){
       const q=el("pcCollectionSearch").value.trim().toLowerCase();
@@ -1132,17 +1098,28 @@
       renderCollection();
     }
     function closeEditor(){editingCollectionItem=null;el("pcCollectionEditor").hidden=true;}
-    function clearCatalog(){searchGeneration++;catalogResults=[];el("pcCatalogQuery").value="";renderCatalog();}
-    function resetCollection(){loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");renderCollection();}
+    function clearCatalog(){clearTimeout(catalogTimer);catalogController?.abort();searchGeneration++;catalogResults=[];el("pcCatalogQuery").value="";renderCatalog();}
+    function resetCollection(){el("pcModeratorPanel").hidden=true;el("pcModeratorList").textContent="";el("pcModeratorActivity").textContent="";loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");renderCollection();}
     async function readCollection(id){
       const d=await request(scope("/api/collection",id));
       if(el("pcCollectionStreamer").value!==id)return false;
       loadedStreamerId=id;collectionItems=Array.isArray(d.items)?d.items:[];renderCollection();return true;
     }
+    async function readModeratorTeam(id){
+      try{
+        const d=await request("/api/admin?moderators_for="+encodeURIComponent(id));
+        if(target()!==id)return;
+        el("pcModeratorPanel").hidden=false;
+        const mods=d.moderators||[],activity=d.activity||[],names=new Map(mods.map(x=>[x.moderator_id,"@"+x.twitch_login]));
+        el("pcModeratorList").textContent=mods.length?mods.map(x=>x.display_name+" (@"+x.twitch_login+")").join(" · "):"Нет выданных прав";
+        el("pcModeratorActivity").replaceChildren(...activity.map(x=>{const div=document.createElement("div");div.textContent=(names.get(x.moderator_id)||x.moderator_id)+" · "+({insert:"Добавление",update:"Изменение",delete:"Удаление"}[x.action]||x.action)+" · "+new Date(x.created_at).toLocaleString("ru-RU")+" · "+x.item_id;return div}));
+        if(!activity.length)el("pcModeratorActivity").textContent="Действий пока нет";
+      }catch(e){if(target()===id){el("pcModeratorPanel").hidden=false;el("pcModeratorList").textContent="Не удалось загрузить: "+e.message}}
+    }
     async function loadCollection(){
       const id=el("pcCollectionStreamer").value;if(!id||collectionBusy)return;
       resetCollection();setBusy(true);collectionStatus("ЗАГРУЖАЕМ КОЛЛЕКЦИЮ...");
-      try{if(await readCollection(id))collectionStatus("ЗАГРУЖЕНО // "+collectionItems.length+" ЗАПИСЕЙ","ok")}
+      try{if(await readCollection(id)){collectionStatus("ЗАГРУЖЕНО // "+collectionItems.length+" ЗАПИСЕЙ","ok");await readModeratorTeam(id)}}
       catch(e){resetCollection();collectionStatus("LOAD_ERROR // "+e.message,"err")}
       finally{setBusy(false)}
     }
@@ -1182,17 +1159,19 @@
       return mutate(id,()=>request(scope("/api/collection",id,itemId),{method:"DELETE"}),"DELETED // ЗАПИСЬ УДАЛЕНА");
     }
     async function searchCatalog(){
+      clearTimeout(catalogTimer);catalogController?.abort();
       const id=target(),q=el("pcCatalogQuery").value.trim(),type=collectionType,generation=++searchGeneration;
       if(!id||collectionBusy)return;
       catalogResults=[];renderCatalog();
       if(q.length<2){el("pcCatalogResults").textContent="Введите минимум 2 символа";return;}
       el("pcCatalogResults").textContent="ПОИСК...";
+      const controller=new AbortController();catalogController=controller;
       try{
-        const d=await request("/api/search?type="+encodeURIComponent(type)+"&q="+encodeURIComponent(q));
+        const d=await request("/api/search?type="+encodeURIComponent(type)+"&q="+encodeURIComponent(q),{signal:controller.signal});
         if(generation!==searchGeneration||target()!==id||collectionType!==type)return;
         catalogResults=(Array.isArray(d.results)?d.results:[]).filter(x=>x.item_type===type);
         renderCatalog();if(!catalogResults.length)el("pcCatalogResults").textContent="Ничего не найдено";
-      }catch(e){if(generation===searchGeneration&&target()===id)el("pcCatalogResults").textContent=e.message}
+      }catch(e){if(generation===searchGeneration&&target()===id&&e.name!=="AbortError")el("pcCatalogResults").textContent=e.message}
     }
     async function importCollection(file){
       const id=target();if(!id||!file||collectionBusy)return;
@@ -1231,6 +1210,14 @@
     el("pcCollectionAdd").addEventListener("click",()=>openEditor());
     el("pcCollectionImport").addEventListener("click",()=>{if(target()&&!collectionBusy)el("pcCollectionFile").click()});
     el("pcCollectionFile").addEventListener("change",e=>importCollection(e.target.files[0]));
+    function scheduleScopedSearch(){
+      clearTimeout(catalogTimer);catalogController?.abort();searchGeneration++;catalogResults=[];renderCatalog();
+      const q=el("pcCatalogQuery").value.trim();
+      if(!target()||collectionBusy)return;
+      el("pcCatalogResults").textContent=q.length>=2?"ПОИСК...":q?"Введите минимум 2 символа":"";
+      if(q.length>=2)catalogTimer=setTimeout(searchCatalog,500);
+    }
+    el("pcCatalogQuery").addEventListener("input",scheduleScopedSearch);
     el("pcCatalogSearch").addEventListener("click",searchCatalog);
     el("pcCatalogQuery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchCatalog()}});
     el("pcCatalogResults").addEventListener("click",e=>{const b=e.target.closest("[data-pc-catalog-add]");if(!b)return;const x=catalogResults[Number(b.dataset.pcCatalogAdd)],id=target();if(x&&!duplicate(x))mutate(id,()=>request(scope("/api/collection",id),{method:"POST",body:JSON.stringify(x)}),"ADDED // "+x.title)});

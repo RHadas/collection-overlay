@@ -1,3 +1,4 @@
+const { listModeratorChannels } = require("../lib/moderator-access");
 const { send, getSession, getSupabase, checkRateLimit } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "METHOD_NOT_ALLOWED" });
@@ -11,7 +12,10 @@ module.exports = async function handler(req, res) {
       .eq("twitch_user_id", session.sub)
       .maybeSingle();
     if (error) return send(res, 500, { error: "DATABASE_ERROR" });
-    return send(res, 200, { authenticated: true, user: session, streamer: data });
+    let moderator_channels=[],moderator_error=null;
+    try{moderator_channels=await listModeratorChannels(supabase,session.sub)}
+    catch(error){moderator_error=error.message==="MODERATOR_LOGIN_REQUIRED"?error.message:"MODERATOR_VERIFICATION_UNAVAILABLE"}
+    return send(res, 200, { authenticated: true, user: session, streamer: data,moderator_channels,moderator_error });
   } catch (error) {
     console.error("Me API:", error.message);
     return send(res, 500, { error: "SERVER_CONFIG_ERROR" });
