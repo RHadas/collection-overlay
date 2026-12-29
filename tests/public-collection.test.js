@@ -37,6 +37,7 @@ function depsFor({ streamer, items = [] } = {}) {
             select() { return this; },
             eq(key, value) { calls[calls.length - 1][key] = value; return this; },
             order() { return this; },
+            range(from,to) { return Promise.resolve({...result,data:result.data.slice(from,to+1)}); },
             maybeSingle() { return Promise.resolve(result); },
             then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); }
           };

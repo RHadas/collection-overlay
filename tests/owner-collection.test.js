@@ -21,7 +21,7 @@ const db={
     const filters=[];let operation="select",values;
     const source=()=>table==="streamers"?channels:rows;
     const query={
-      select(){return this},eq(key,value){filters.push([key,value]);return this},order(){return this},limit(){return this},
+      select(){return this},eq(key,value){filters.push([key,value]);return this},order(){return this},limit(){return this},range(from,to){const r=this.run();return Promise.resolve({...r,data:r.data?.slice(from,to+1)})},
       insert(value){operation="insert";values=value;return this},
       update(value){operation="update";values=value;return this},
       delete(){operation="delete";return this},
@@ -199,3 +199,4 @@ test("selected game aliases resolve to exact catalog identities, preserve review
    assert.equal(rows.filter(x=>x.external_id==="300").length,1);
  }finally{global.fetch=oldFetch;if(rawg===undefined)delete process.env.RAWG_API_KEY;else process.env.RAWG_API_KEY=rawg}
 });
+

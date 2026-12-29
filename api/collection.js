@@ -1,3 +1,5 @@
+const {readPages}=require("../lib/read-pages");
+const {effectiveEnv}=require("../lib/feature-controls");
 const { getSupabase, send, getSession, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
 const { normalizePersonalRating, normalizePersonalComment } = require("../lib/personal-review");
 const { moderatorWrite } = require("../lib/moderator-access");
@@ -33,8 +35,8 @@ module.exports = async function handler(req, res) {
   const owner = auth.collectionId;
 
   if (req.method === "GET") {
-    const { data, error } = await supabase.from("collection_items").select("*")
-      .eq("twitch_user_id", owner).order("item_type").order("title");
+    const { data, error } = await readPages(()=>supabase.from("collection_items").select("*")
+      .eq("twitch_user_id", owner).order("item_type").order("title").order("id"));
     if (error) return send(res, 500, { error: "DATABASE_ERROR" });
     return send(res, 200, { items: data || [] });
   }
@@ -55,7 +57,7 @@ module.exports = async function handler(req, res) {
     const source = b.external_source ?? "manual";
     if (!sourceAllowed(b.item_type,source)) return send(res,400,{error:"INVALID_EXTERNAL_SOURCE"});
     if (b.external_id != null && (typeof b.external_id !== "string" || b.external_id.length > 128)) return send(res,400,{error:"INVALID_EXTERNAL_ID"});
-    if(!["manual","rawg","tmdb"].includes(source)&&(!enabled(b.item_type).includes(source)||!validId(source,b.external_id)))return send(res,400,{error:"INVALID_EXTERNAL_SOURCE"});
+    if(!["manual","rawg","tmdb"].includes(source)&&(!enabled(b.item_type,await effectiveEnv(supabase)).includes(source)||!validId(source,b.external_id)))return send(res,400,{error:"INVALID_EXTERNAL_SOURCE"});
     metadata=cleanCatalogIds(metadata,b.item_type,source,b.external_id);
     const row = {
       twitch_user_id: owner, item_type: b.item_type, title,
@@ -64,7 +66,7 @@ module.exports = async function handler(req, res) {
       cover_url, metadata, personal_rating, personal_comment, personal_comment_author: personal_comment ? reviewLogin(auth.session) : null
     };
     if(process.env.CATALOG_V2_ENABLED==="true"){
-      const existing=await supabase.from("collection_items").select("id,item_type,title,external_id,external_source,metadata").eq("twitch_user_id",owner).eq("item_type",row.item_type);
+      const existing=await readPages(()=>supabase.from("collection_items").select("id,item_type,title,external_id,external_source,metadata").eq("twitch_user_id",owner).eq("item_type",row.item_type).order("id"));
       if(existing.error)return send(res,500,{error:"DATABASE_ERROR"});
       if((existing.data||[]).some(x=>sameCatalogItem(x,row)))return send(res,409,{error:"DUPLICATE"});
     }
@@ -116,7 +118,7 @@ module.exports = async function handler(req, res) {
     const externalId = b.external_id === undefined ? (patch.external_id === null ? null : current.external_id) : b.external_id;
     if (!sourceAllowed(type,source)) return send(res,400,{error:"INVALID_EXTERNAL_SOURCE"});
     if (externalId != null && (typeof externalId !== "string" || externalId.length > 128)) return send(res,400,{error:"INVALID_EXTERNAL_ID"});
-    if(!["manual","rawg","tmdb"].includes(source)&&(process.env.CATALOG_V2_ENABLED!=="true"||!validId(source,externalId)))return send(res,400,{error:"INVALID_EXTERNAL_SOURCE"});
+    if(!["manual","rawg","tmdb"].includes(source)&&(source!==current.external_source||externalId!==current.external_id)&&(!enabled(type,await effectiveEnv(supabase)).includes(source)||!validId(source,externalId)))return send(res,400,{error:"INVALID_EXTERNAL_SOURCE"});
     patch.external_source = source;
     patch.external_id = source === "manual" ? null : externalId || null;
   }

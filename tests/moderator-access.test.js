@@ -24,7 +24,7 @@ const db={
   const filters=[];let op="select",values,columns;
   function source(){return table==="collection_moderators"?grants:table==="streamers"?channels:table==="collection_items"?rows:[]}
   const chain={
-   select(c){columns=c;return this},eq(k,v){filters.push([k,v]);return this},order(){return this},limit(){return this},
+   select(c){columns=c;return this},eq(k,v){filters.push([k,v]);return this},order(){return this},limit(){return this},range(from,to){const r=this.run();return Promise.resolve({...r,data:r.data?.slice(from,to+1)})},
    upsert(v){op="upsert";values=v;return this},insert(v){if(table!=="collection_items")registrationWrites++;op="insert";values=v;return this},update(v){op="update";values=v;return this},delete(){op="delete";return this},
    run(){
     let result=source().filter(x=>filters.every(([k,v])=>x[k]===v));
@@ -155,3 +155,4 @@ test("catalog endpoint expands Russian aliases for both providers without bypass
   r=await request(search,"GET",MOD,{moderator_for:OTHER,q:"гта",type:"game"});assert.equal(r.code,403);assert.equal(calls.length,2);
  }finally{global.fetch=prev}
 });
+

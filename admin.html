@@ -323,6 +323,14 @@
         <div id="pcStreamers" class="pc-empty">ЗАГРУЗКА...</div>
       </div>
     </details>
+    <details class="pc-sub" id="pcFeaturePanel">
+      <summary>05 // Catalog V2 · Feature controls</summary>
+      <div class="pc-sub-body">
+        <p class="hint">Источники можно включать только после настройки ключей и разрешений. Рабочие коллекции не удаляются.</p>
+        <button type="button" class="secondary sm" id="pcFeatureRefresh">Обновить</button>
+        <div id="pcFeatureStatus" class="pc-status" role="status"></div><div id="pcFeatureList"></div>
+      </div>
+    </details>
     <details class="pc-sub" id="pcCollectionsPanel">
       <summary>03 // КОЛЛЕКЦИИ СТРИМЕРОВ <span class="pc-pill info">OWNER EDIT</span></summary>
       <div class="pc-sub-body">
@@ -560,6 +568,32 @@
       catch(e){el("ownerWorkspace").hidden=true;el("ownerGate").hidden=false;el("ownerGateStatus").textContent="Доступ владельца: "+e.message;el("pcAuth").textContent="ACCESS ERROR";el("pcAuth").className="pc-pill bad";status("ACCESS_ERROR // "+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?" · войди через Twitch как владелец через Creator Console":""),"err")}
       finally{el("pcRefresh").disabled=false}
     }
+    let featureBusy=false;
+    async function loadFeatures(){
+      if(featureBusy)return;
+      featureBusy=true;el("pcFeatureRefresh").disabled=true;
+      const list=el("pcFeatureList"),out=el("pcFeatureStatus");list.replaceChildren();out.textContent="Loading…";
+      try{
+        const state=await request("/api/admin?feature_controls=1");
+        out.textContent=state.ready?"Ready":state.runtime?"Migration required — read-only":"Runtime controls disabled — read-only";
+        for(const provider of state.providers||[]){
+          const row=document.createElement("label");row.style.cssText="display:flex;align-items:center;gap:12px;padding:8px 0";
+          const check=document.createElement("input");check.type="checkbox";check.checked=provider.enabled;check.disabled=!state.ready||!provider.available;
+          const name=document.createElement("span");name.textContent=provider.name.toUpperCase()+(provider.available?"":" — not configured");
+          row.append(check,name);list.append(row);
+          check.addEventListener("change",async()=>{
+            if(featureBusy)return;
+            featureBusy=true;for(const c of list.querySelectorAll("input"))c.disabled=true;
+            try{await request("/api/admin",{method:"POST",body:JSON.stringify({action:"set_feature_control",name:provider.name,enabled:check.checked,revision:state.revision})});}
+            catch(e){out.textContent=e.message;check.checked=provider.enabled;featureBusy=false;el("pcFeatureRefresh").disabled=false;return;}
+            featureBusy=false;await loadFeatures();
+          });
+        }
+      }catch(e){out.textContent=e.message}
+      finally{featureBusy=false;el("pcFeatureRefresh").disabled=false}
+    }
+    el("pcFeatureRefresh").addEventListener("click",loadFeatures);
+    el("pcFeaturePanel").addEventListener("toggle",()=>{if(el("pcFeaturePanel").open)loadFeatures()});
     async function act(id,action){
       const destructive=["reject","revoke"].includes(action),name=({approve:"одобрить подключение",reject:"отклонить заявку",suspend:"приостановить доступ",revoke:"отозвать доступ"})[action]||action;
       if(destructive&&!confirm("Подтверди действие: "+name+"?"))return;
