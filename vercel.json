@@ -63,6 +63,35 @@
           "value": "no-store, max-age=0"
         }
       ]
+    },
+    {
+      "source": "/admin.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://extension-files.twitch.tv; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https:; connect-src 'self' https://rhadas.github.io https://collection-overlay.vercel.app https://api.rawg.io https://api.themoviedb.org https://id.twitch.tv https://api.twitch.tv; frame-ancestors 'none'; form-action 'self' https://id.twitch.tv; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-SC-UI-Version",
+          "value": "SC-20261229-ADMIN-R1"
+        }
+      ]
     }
   ],
   "redirects": [

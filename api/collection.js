@@ -1,4 +1,5 @@
-const { getSupabase, send, getSession, requireUser, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
+const { getSupabase, send, getSession, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
+const { requireCollectionScope } = require("../lib/collection-scope");
 const { normalizeCoverUrl, normalizeTitle, normalizeMetadata } = require("../lib/security");
 
 function invalidField(error) {
@@ -12,8 +13,8 @@ module.exports = async function handler(req, res) {
   const session = getSession(req);
   const requestLimit = req.method === "GET" ? 120 : 40;
   if (!(await checkRateLimit(req, res, supabase, "collection_" + req.method.toLowerCase(), requestLimit, 60, session && session.sub))) return;
-  const auth = await requireUser(req, res, supabase); if (!auth) return;
-  const owner = auth.session.sub;
+  const auth = await requireCollectionScope(req, res, supabase); if (!auth) return;
+  const owner = auth.collectionId;
 
   if (req.method === "GET") {
     const { data, error } = await supabase.from("collection_items").select("*")
@@ -33,10 +34,13 @@ module.exports = async function handler(req, res) {
     } catch (error) {
       return send(res, 400, { error: invalidField(error) ? error.message : "INVALID_ITEM" });
     }
+    const source = [ "rawg", "tmdb", "manual" ].includes(b.external_source) ? b.external_source : "manual";
+    if (source !== "manual" && source !== (b.item_type === "game" ? "rawg" : "tmdb")) return send(res,400,{error:"INVALID_EXTERNAL_SOURCE"});
+    if (b.external_id != null && (typeof b.external_id !== "string" || b.external_id.length > 128)) return send(res,400,{error:"INVALID_EXTERNAL_ID"});
     const row = {
       twitch_user_id: owner, item_type: b.item_type, title,
-      external_source: ["rawg", "tmdb", "manual"].includes(b.external_source) ? b.external_source : "manual",
-      external_id: b.external_id == null || b.external_id === "" ? null : String(b.external_id).slice(0, 128),
+      external_source: source,
+      external_id: source === "manual" ? null : b.external_id || null,
       cover_url, metadata
     };
     const { data, error } = await supabase.from("collection_items").insert(row).select("*").single();
@@ -44,7 +48,7 @@ module.exports = async function handler(req, res) {
     return send(res, 201, { item: data });
   }
 
-  const id = req.query.id || (req.body && req.body.id);
+  const id = req.query?.id || (req.body && req.body.id);
   if (typeof id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) return send(res, 400, { error: "ITEM_ID_REQUIRED" });
   if (req.method === "DELETE") {
     const { data, error } = await supabase.from("collection_items").delete().eq("id", id).eq("twitch_user_id", owner).select("id").maybeSingle();
@@ -68,6 +72,18 @@ module.exports = async function handler(req, res) {
     if(error) return send(res,500,{error:"DATABASE_ERROR"});
     if(!current) return send(res,404,{error:"NOT_FOUND"});
     if(current.item_type!==b.item_type){patch.external_source="manual";patch.external_id=null;}
+  }
+  if (auth.delegated && (b.external_source !== undefined || b.external_id !== undefined)) {
+    const { data: current, error } = await supabase.from("collection_items").select("item_type,external_source,external_id").eq("id",id).eq("twitch_user_id",owner).maybeSingle();
+    if (error) return send(res, 500, { error: "DATABASE_ERROR" });
+    if (!current) return send(res, 404, { error: "NOT_FOUND" });
+    const type = patch.item_type || current.item_type;
+    const source = b.external_source ?? patch.external_source ?? current.external_source;
+    const externalId = b.external_id === undefined ? (patch.external_id === null ? null : current.external_id) : b.external_id;
+    if (!["manual", type === "game" ? "rawg" : "tmdb"].includes(source)) return send(res,400,{error:"INVALID_EXTERNAL_SOURCE"});
+    if (externalId != null && (typeof externalId !== "string" || externalId.length > 128)) return send(res,400,{error:"INVALID_EXTERNAL_ID"});
+    patch.external_source = source;
+    patch.external_id = source === "manual" ? null : externalId || null;
   }
   if (!Object.keys(patch).length) return send(res, 400, { error: "EMPTY_UPDATE" });
   patch.updated_at = new Date().toISOString();
