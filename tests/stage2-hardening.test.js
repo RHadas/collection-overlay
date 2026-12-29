@@ -52,3 +52,23 @@ test("dedupe race draft is scoped, non-destructive and not a public privileged R
  assert.match(sql,/revoke all on function .* from public, anon, authenticated/i);
  assert.doesNotMatch(sql,/security definer|delete from public\.collection_items/i);
 });
+test("creator and master list pagination bounds rendering and clamps after deletions",()=>{
+ const {pageItems}=require("../search-core");
+ const rows=Array.from({length:101},(_,id)=>({id}));
+ assert.equal(pageItems(rows,0).items.length,50);
+ assert.equal(pageItems(rows,1).items[0].id,50);
+ assert.equal(pageItems(rows,2).items[0].id,100);
+ assert.equal(pageItems(rows.slice(0,99),2).page,1);
+ assert.equal(pageItems([],300).page,0);
+ assert.equal(pageItems(rows,-1).page,0);
+ for(const file of ["creator.html","admin.html"])assert.match(require("node:fs").readFileSync(file,"utf8"),/SCSearch\.pageItems\(/);
+});
+test("page navigation reuses filtered collection and new arrays invalidate it",()=>{
+ const filter=require("../search-core").createCollectionFilter();
+ const rows=[{title:"Routine",item_type:"game"},{title:"Dune",item_type:"movie"}];
+ const first=filter(rows,"game","routine");
+ assert.equal(filter(rows,"game","routine"),first);
+ assert.equal(filter(rows,"movie","routine").items.length,0);
+ const updated=[...rows,{title:"Routine 2",item_type:"game"}];
+ assert.equal(filter(updated,"game","routine").items.length,2);
+});

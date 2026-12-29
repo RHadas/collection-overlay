@@ -145,6 +145,22 @@
     const date=x=>String(x.metadata?.released||x.metadata?.release_date||"");
     return /^\d{4}-\d{2}-\d{2}$/.test(date(a))&&date(a)===date(b);
   }
+  // Private list arrays are replaced after every confirmed server mutation.
+  // Cache only the last filter result so page navigation never repeats fuzzy scoring.
+  function createCollectionFilter(){
+    let previous=null;
+    return (items,type,query)=>{
+      if(previous&&previous.source===items&&previous.type===type&&previous.query===query)return previous.result;
+      const category=items.filter(x=>x.item_type===type),result={category,items:filterItems(category,query)};
+      previous={source:items,type,query,result};return result;
+    };
+  }
+  function pageItems(items,requested=0,size=50){
+    if(!Number.isSafeInteger(size)||size<1||size>100)throw new Error("INVALID_PAGE_SIZE");
+    const totalPages=Math.max(1,Math.ceil(items.length/size));
+    const page=Math.min(totalPages-1,Math.max(0,Number.isSafeInteger(requested)?requested:0));
+    return {page,totalPages,items:items.slice(page*size,(page+1)*size)};
+  }
   function filterItems(items,query){
     const q=normalize(query);
     if(!q)return items;
@@ -273,6 +289,6 @@
     return total;
   }
 
-  return {normalize,transliterate,levenshtein,fuzzyTokenMatch,buildSearchEntry,scoreEntry,filterItems,catalogQuery,filterAccounts,sameCatalogItem};
+  return {normalize,transliterate,levenshtein,fuzzyTokenMatch,buildSearchEntry,scoreEntry,filterItems,pageItems,createCollectionFilter,catalogQuery,filterAccounts,sameCatalogItem};
 });
 

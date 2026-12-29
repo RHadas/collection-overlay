@@ -269,6 +269,7 @@
 
 .import-review-list{max-height:300px;overflow:auto;overscroll-behavior:contain;margin-top:8px}.import-review-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #29313e}.import-review-title{min-width:0;flex:1}.import-review-title strong,.import-review-title small{display:block;overflow-wrap:anywhere}.import-review-title strong{font-size:12px}.import-review-title small{font-size:10px;color:#8b949e}.import-review-row button{flex-shrink:0;padding:6px 9px}.review-context{display:flex;gap:7px;align-items:center;margin-top:5px;font-size:11px;color:#a7b5c7}.review-context[hidden]{display:none}.review-context span{flex:1;overflow-wrap:anywhere}#pcCollectionList{max-height:clamp(240px,45vh,420px);overscroll-behavior:contain;scrollbar-gutter:stable}#pcCatalogResults{max-height:300px;overscroll-behavior:contain}#pcImportReview summary{cursor:pointer;font-size:12px;color:#d4deeb}
 @supports(content-visibility:auto){#pcCollectionList .pc-collection-item{content-visibility:auto;contain-intrinsic-size:auto 78px}}
+#pcCollectionPages[hidden]{display:none!important} #pcCollectionPages{margin:8px 0;justify-content:center}
 </style>
 </head>
 <body>
@@ -363,6 +364,7 @@
         <div id="pcCollectionStatus" role="status" class="pc-status">ВЫБЕРИТЕ СТРИМЕРА</div>
         <div id="pcModeratorPanel" hidden style="margin:12px 0"><div class="pc-status">МОДЕРАТОРЫ // ВЫДАННЫЕ ПРАВА</div><div id="pcModeratorList" class="pc-status"></div><details><summary>Последние действия модераторов</summary><div id="pcModeratorActivity" class="pc-status"></div></details></div>
         <div id="pcCollectionList" class="pc-collection-list"><div class="pc-empty">Коллекция ещё не загружена.</div></div>
+        <nav id="pcCollectionPages" class="row" aria-label="Страницы коллекции" hidden><button type="button" class="secondary sm" id="pcCollectionPrev" aria-label="Предыдущая страница">←</button><span id="pcCollectionPageInfo" class="hint" aria-live="polite"></span><button type="button" class="secondary sm" id="pcCollectionNext" aria-label="Следующая страница">→</button></nav>
         <div id="pcCollectionEditor" class="pc-editor" hidden>
           <strong class="card-code" id="pcEditorTitle">РЕДАКТИРОВАНИЕ ЗАПИСИ</strong>
           <div class="pc-editor-grid">
@@ -442,6 +444,8 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
       el("pcStreamers").innerHTML=rows.length?rows.map(x=>record(x,"streamer")).join(""):'<div class="pc-empty">'+tr("Совпадений нет")+'</div>';
     }
     const completion=type=>type==="movie"?tr("Просмотрено"):tr("Пройдено");
+    let collectionPage=0;
+    const filterCollection=SCSearch.createCollectionFilter();
     let collectionItems=[],collectionType="game",editingCollectionItem=null,loadedStreamerId=null;
     let collectionBusy=false, catalogResults=[], searchGeneration=0, catalogTimer=null, catalogController=null, importReport=null,reviewActive=null;
     const collectionStatus=(m,k)=>{el("pcCollectionStatus").textContent=m;el("pcCollectionStatus").className="pc-status"+(k?" "+k:"")};
@@ -455,13 +459,16 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     function renderCatalog(){
       el("pcCatalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(Object.keys(x.metadata?.catalog_ids||{[x.external_source]:true}).join(" + "))+' · '+esc([x.metadata?.original_title!==x.title?x.metadata?.original_title:"",String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4)].filter(Boolean).join(" · "))+'</small></div><button class="secondary sm" data-pc-catalog-add="'+i+'" '+((duplicate(x)&&!reviewActive)||collectionBusy?'disabled':'')+'>'+(duplicate(x)?(reviewActive?tr("Подтвердить"):tr("✓ Уже добавлено")):tr("Добавить"))+'</button></div>').join("");
     }
-    function renderCollection(){
+    function renderCollection(updateCatalog=true){
       const q=el("pcCollectionSearch").value.trim().toLowerCase();
-      const rows=SCSearch.filterItems(collectionItems.filter(x=>x.item_type===collectionType),q);
-      el("pcCollectionCount").textContent=rows.length+" / "+collectionItems.filter(x=>x.item_type===collectionType).length;
+      const {category,items:rows}=filterCollection(collectionItems,collectionType,q);
+      el("pcCollectionCount").textContent=rows.length+" / "+category.length;
       el("pcCollectionTools").hidden=!target();
-      el("pcCollectionList").innerHTML=rows.length?rows.map(x=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(completion(x.item_type)+(x.personal_rating!=null?' · '+x.personal_rating+' / 10':tr(' · Без оценки')))+'</small>'+(x.personal_comment?'<small>'+esc((x.personal_comment_author?"@"+x.personal_comment_author+": ":"")+x.personal_comment)+'</small>':'')+'</div><div class="pc-actions"><button class="secondary sm" '+(collectionBusy?'disabled':'')+' data-pc-edit-collection="'+esc(x.id)+'">'+tr("Изменить")+'</button><button class="danger sm" '+(collectionBusy?'disabled':'')+' data-pc-delete-collection="'+esc(x.id)+'">'+tr("Удалить")+'</button></div></div>').join(""):'<div class="pc-empty">'+(target()?tr("В этой категории записей не найдено."):tr("Коллекция ещё не загружена."))+'</div>';
-      renderCatalog();
+      const page=SCSearch.pageItems(rows,collectionPage);collectionPage=page.page;
+      el("pcCollectionPages").hidden=page.totalPages<=1;el("pcCollectionPageInfo").textContent=(page.page+1)+" / "+page.totalPages;
+      el("pcCollectionPrev").disabled=collectionBusy||page.page===0;el("pcCollectionNext").disabled=collectionBusy||page.page===page.totalPages-1;
+      el("pcCollectionList").innerHTML=page.items.length?page.items.map(x=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(completion(x.item_type)+(x.personal_rating!=null?' · '+x.personal_rating+' / 10':tr(' · Без оценки')))+'</small>'+(x.personal_comment?'<small>'+esc((x.personal_comment_author?"@"+x.personal_comment_author+": ":"")+x.personal_comment)+'</small>':'')+'</div><div class="pc-actions"><button class="secondary sm" '+(collectionBusy?'disabled':'')+' data-pc-edit-collection="'+esc(x.id)+'">'+tr("Изменить")+'</button><button class="danger sm" '+(collectionBusy?'disabled':'')+' data-pc-delete-collection="'+esc(x.id)+'">'+tr("Удалить")+'</button></div></div>').join(""):'<div class="pc-empty">'+(target()?tr("В этой категории записей не найдено."):tr("Коллекция ещё не загружена."))+'</div>';
+      if(updateCatalog)renderCatalog();
     }
     function setBusy(busy){
       collectionBusy=busy;
@@ -471,7 +478,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     }
     function closeEditor(){editingCollectionItem=null;el("pcCollectionEditor").hidden=true;}
     function clearCatalog(){clearTimeout(catalogTimer);catalogController?.abort();searchGeneration++;catalogResults=[];el("pcCatalogQuery").value="";renderCatalog();}
-    function resetCollection(){importReport=null;setReview(null);catalogStatus("");el("pcModeratorPanel").hidden=true;el("pcModeratorList").textContent="";el("pcModeratorActivity").textContent="";loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");SCBulkImport.renderReview(el("pcImportReview"),null);renderCollection();}
+    function resetCollection(){collectionPage=0;importReport=null;setReview(null);catalogStatus("");el("pcModeratorPanel").hidden=true;el("pcModeratorList").textContent="";el("pcModeratorActivity").textContent="";loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");SCBulkImport.renderReview(el("pcImportReview"),null);renderCollection();}
     async function readCollection(id){
       const d=await request(scope("/api/collection",id));
       if(el("pcCollectionStreamer").value!==id)return false;
@@ -619,7 +626,9 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     el("pcModeratorList").addEventListener("click",async e=>{const b=e.target.closest("[data-pc-moderator-revoke]"),id=target();if(!b||!id||collectionBusy||!confirm(tr("Отозвать доступ модератора выбранного канала?")))return;setBusy(true);try{await request("/api/admin",{method:"POST",body:JSON.stringify({action:"revoke_moderator",twitch_user_id:id,moderator_id:b.dataset.pcModeratorRevoke})});await readModeratorTeam(id);collectionStatus(tr("ДОСТУП МОДЕРАТОРА ОТОЗВАН"),"ok")}catch(e){collectionStatus(e.message,"err")}finally{setBusy(false)}});
     el("pcCollectionStreamer").addEventListener("change",()=>{resetCollection();collectionStatus(tr("ОТКРОЙТЕ КОЛЛЕКЦИЮ"))});
     let collectionFrame;
-    el("pcCollectionSearch").addEventListener("input",()=>{if(collectionFrame)cancelAnimationFrame(collectionFrame);collectionFrame=requestAnimationFrame(()=>{el("pcCollectionList").scrollTop=0;renderCollection()})});
+    el("pcCollectionPrev").onclick=()=>{if(!collectionBusy){collectionPage--;el("pcCollectionList").scrollTop=0;renderCollection(false)}};
+    el("pcCollectionNext").onclick=()=>{if(!collectionBusy){collectionPage++;el("pcCollectionList").scrollTop=0;renderCollection(false)}};
+    el("pcCollectionSearch").addEventListener("input",()=>{collectionPage=0;if(collectionFrame)cancelAnimationFrame(collectionFrame);collectionFrame=requestAnimationFrame(()=>{el("pcCollectionList").scrollTop=0;renderCollection(false)})});
     el("pcCollectionAdd").addEventListener("click",()=>openEditor());
     el("pcCollectionImport").addEventListener("click",()=>{if(target()&&!collectionBusy)el("pcCollectionFile").click()});
     el("pcCollectionFile").addEventListener("change",e=>importCollection(e.target.files[0]));
@@ -659,7 +668,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     el("pcCollectionCancel").addEventListener("click",closeEditor);
     el("pcEditType").addEventListener("change",()=>{el("pcEditSource").value="manual";el("pcEditExternalId").value="";updateReviewFields()});
     el("pcEditComment").addEventListener("input",updateReviewFields);
-    el("pcCollectionsPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pc-collection-type]");if(!b||collectionBusy)return;collectionType=b.dataset.pcCollectionType;setReview(null);el("pcImportType").value=collectionType;el("pcCollectionList").scrollTop=0;el("pcCollectionsPanel").querySelectorAll("[data-pc-collection-type]").forEach(x=>x.classList.toggle("active",x===b));closeEditor();clearCatalog();renderCollection()});
+    el("pcCollectionsPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pc-collection-type]");if(!b||collectionBusy)return;collectionPage=0;collectionType=b.dataset.pcCollectionType;setReview(null);el("pcImportType").value=collectionType;el("pcCollectionList").scrollTop=0;el("pcCollectionsPanel").querySelectorAll("[data-pc-collection-type]").forEach(x=>x.classList.toggle("active",x===b));closeEditor();clearCatalog();renderCollection()});
     renderCollection();
 
     load();
