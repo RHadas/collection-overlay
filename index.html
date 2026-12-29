@@ -575,7 +575,7 @@
 
     <div class="search-bar">
       <span class="search-prefix">&gt;</span>
-      <input type="text" class="search-input" id="searchInput" placeholder="QUERY // название, жанр, тег..." autocomplete="off" />
+      <input type="text" class="search-input" id="searchInput" maxlength="120" placeholder="QUERY // название, жанр, тег..." autocomplete="off" />
       <button class="search-clear" id="searchClear" title="Очистить">✕</button>
     </div>
 
@@ -593,6 +593,7 @@
       </div>
     </div>
 
+    <details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></details>
     <div class="detail-modal" id="detailModal">
       <div class="detail-topbar">
         <span class="detail-code">DOSSIER // RECORD</span>
@@ -605,9 +606,6 @@
       </div>
       <div class="detail-desc" id="detailDesc"></div>
       <div class="detail-rating" id="detailRating"></div>
-      <a class="detail-steam-link" id="detailSteamLink" target="_blank" rel="noopener noreferrer" style="display:none;">
-        <span class="steam-badge">S</span> Открыть в Steam
-      </a>
     </div>
   </div>
 </div>

@@ -8,6 +8,7 @@ function writeFailure(res,error){
   if(error.code==="42501")return send(res,403,{error:"MODERATOR_ACCESS_DENIED"});
   return send(res,error.code==="23505"?409:500,{error:error.code==="23505"?"DUPLICATE":"DATABASE_ERROR"});
 }
+function reviewLogin(session){ return typeof session.login === "string" && /^[a-z0-9_]{1,25}$/i.test(session.login) ? session.login.toLowerCase() : null; }
 function invalidField(error) {
   return ["INVALID_COVER_URL", "INVALID_TITLE", "INVALID_METADATA", "METADATA_TOO_LARGE", "INVALID_PERSONAL_RATING", "INVALID_PERSONAL_COMMENT"].includes(error.message);
 }
@@ -49,7 +50,7 @@ module.exports = async function handler(req, res) {
       twitch_user_id: owner, item_type: b.item_type, title,
       external_source: source,
       external_id: source === "manual" ? null : b.external_id || null,
-      cover_url, metadata, personal_rating, personal_comment
+      cover_url, metadata, personal_rating, personal_comment, personal_comment_author: personal_comment ? reviewLogin(auth.session) : null
     };
     const { data, error } = auth.moderator ? await moderatorWrite(supabase,auth,"insert",null,row) : await supabase.from("collection_items").insert(row).select("*").single();
     if (error) return writeFailure(res,error);
@@ -74,6 +75,13 @@ module.exports = async function handler(req, res) {
     if (b.personal_comment !== undefined) patch.personal_comment = normalizePersonalComment(b.personal_comment);
   } catch (error) {
     return send(res, 400, { error: invalidField(error) ? error.message : "INVALID_ITEM" });
+  }
+  if (b.personal_comment !== undefined) {
+    const {data:current,error}=await supabase.from("collection_items").select("personal_comment,personal_comment_author").eq("id",id).eq("twitch_user_id",owner).maybeSingle();
+    if(error)return send(res,500,{error:"DATABASE_ERROR"});
+    if(!current)return send(res,404,{error:"NOT_FOUND"});
+    if(patch.personal_comment===current.personal_comment && current.personal_comment_author)delete patch.personal_comment;
+    else patch.personal_comment_author=patch.personal_comment ? reviewLogin(auth.session) : null;
   }
   if (b.item_type !== undefined) {
     if (!["game", "movie"].includes(b.item_type)) return send(res, 400, { error: "INVALID_ITEM_TYPE" });

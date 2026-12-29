@@ -74,7 +74,7 @@ module.exports = async function handler(req, res) {
 
     if(mode==="moderator"){
       if(!Array.isArray(token.scope)||!token.scope.includes(MODERATOR_SCOPE))return res.redirect("/creator.html?auth_error=moderator_scope_required");
-      setSession(res,user,"moderator");
+      await setSession(res,user,"moderator",supabase);
       return res.redirect("/creator.html?mode=moderator");
     }
 
@@ -127,7 +127,7 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    setSession(res, user);
+    await setSession(res, user, "streamer", supabase);
     if (existing && existing.access_status === "approved") return res.redirect("/creator.html");
     return res.redirect("/creator.html?status=" + encodeURIComponent(existing ? existing.access_status : "pending"));
   } catch (error) {

@@ -12,7 +12,8 @@ test("preserves factual legacy game details and Steam app id, not unconfirmed pe
     } }
   });
   assert.equal(item.id, "db-game-1");
-  assert.equal(item.appid, 1245620);
+  assert.equal(item.appid, null);
+  assert.equal(item.cover,"https://cdn.cloudflare.steamstatic.com/steam/apps/1245620/header.jpg");
   assert.equal(item.title, "Elden Ring");
   assert.equal(item.sub, "Action RPG");
   assert.deepEqual(item.tags, ["soulslike"]);
@@ -40,10 +41,10 @@ test("maps TMDB poster and release date, never uses catalog synopsis as personal
 test("maps new RAWG records without treating catalog score as personal rating", () => {
   const item = toOverlayItem({
     id: "db-game-2", item_type: "game", title: "Hades",
-    cover_url: "https://example.test/hades.jpg",
+    cover_url: "https://media.rawg.io/hades.jpg",
     metadata: { released: "2020-09-17", rating: 4.4, genres: ["Action", "RPG"] }
   });
-  assert.equal(item.cover, "https://example.test/hades.jpg");
+  assert.equal(item.cover, "https://media.rawg.io/hades.jpg");
   assert.equal(item.sub, "Action / RPG");
   assert.equal(item.meta, "2020-09-17");
   assert.equal(item.score, "—");
@@ -77,4 +78,10 @@ test("does not pass through unsafe legacy image URLs", () => {
     metadata: { legacy: { cover: "javascript:alert(1)", title: "Unsafe" } }
   });
   assert.equal(item.cover, null);
+});
+
+test("public review uses attributed text, blocks arbitrary covers and safely maps hostile metadata",()=>{
+ const dangerous={toString:"not callable",valueOf:"bad"};
+ const item=toOverlayItem({id:"test",title:"Test",item_type:"game",personal_comment:"Review",personal_comment_author:"realmod",cover_url:"https://evil.test/track.jpg",metadata:{legacy:{meta:dangerous,sub:dangerous,appid:dangerous,tags:[dangerous,"ok"]},genre:dangerous,release_date:dangerous,genres:[dangerous]}});
+ assert.equal(item.cover,null);assert.equal(item.desc,"@realmod: Review");assert.equal(item.comment_author,"realmod");assert.deepEqual(item.tags,["ok"]);assert.equal(item.meta,"");assert.equal(item.sub,"Игра");
 });

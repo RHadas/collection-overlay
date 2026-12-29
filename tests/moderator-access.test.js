@@ -10,7 +10,7 @@ function reset(){
 }
 const db={
  async rpc(name,p){
-  if(name==="consume_api_rate_limit")return {data:true,error:null};
+  if(["consume_api_rate_limit","sc_session_active","sc_session_open","sc_session_revoke"].includes(name))return {data:true,error:null};
   assert.equal(name,"moderator_collection_write");
   operations.push(p);
   if(!grants.some(g=>g.channel_id===p.p_channel_id&&g.moderator_id===p.p_moderator_id)||!channels.some(c=>c.twitch_user_id===p.p_channel_id&&c.access_status==="approved"))return {data:null,error:{code:"42501"}};
@@ -46,8 +46,8 @@ twitch.moderatedChannels=async (id,wanted)=>{
 };
 const team=require("../api/moderators"),collection=require("../api/collection"),search=require("../api/search"),importer=require("../api/import"),admin=require("../api/admin"),me=require("../api/me"),authStart=require("../api/auth-twitch"),authCallback=require("../api/auth-callback");
 function cookie(id){
- if(!id)return "";const v=Buffer.from(JSON.stringify({sub:id,login:"tester",exp:Math.floor(Date.now()/1000)+3600})).toString("base64url");
- return "sc_session="+v+"."+crypto.createHmac("sha256",process.env.SESSION_SECRET).update(v).digest("base64url");
+ if(!id)return "";const v=Buffer.from(JSON.stringify({sid:"a".repeat(43),sub:id,login:"tester",exp:Math.floor(Date.now()/1000)+3600})).toString("base64url");
+ return "__Host-sc_session="+v+"."+crypto.createHmac("sha256",process.env.SESSION_SECRET).update(v).digest("base64url");
 }
 function response(){return {code:200,headers:{},status(c){this.code=c;return this},setHeader(k,v){this.headers[k]=v;return this},getHeader(k){return this.headers[k]},end(v){this.body=v?JSON.parse(v):null;return this},redirect(url){this.code=302;this.location=url;return this}}}
 async function request(handler,method,actor,query={},body={},origin="https://sc.example"){
@@ -118,7 +118,7 @@ test("moderator OAuth requests only readonly scope and never creates connection 
  const oldFetch=global.fetch;global.fetch=async url=>({ok:true,json:async()=>String(url).includes("oauth2/token")?{access_token:"test",scope:["user:read:moderated_channels"]}:{data:[{id:MOD,login:"realmod",display_name:"Mod"}]}});
  try{
   const req={method:"GET",query:{state,code:"test"},headers:{host:"sc.example",cookie:"__Host-sc_oauth_state="+state+"; __Host-sc_oauth_mode=moderator"}},res=response();
-  await authCallback(req,res);assert.equal(res.location,"/creator.html?mode=moderator");assert.equal(registrationWrites,0);assert.ok(res.headers["Set-Cookie"].some(x=>x.startsWith("sc_session=")));
+  await authCallback(req,res);assert.equal(res.location,"/creator.html?mode=moderator");assert.equal(registrationWrites,0);assert.ok(res.headers["Set-Cookie"].some(x=>x.startsWith("__Host-sc_session=")));
  }finally{global.fetch=oldFetch}
 });
 

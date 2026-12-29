@@ -14,7 +14,8 @@ test("local Supabase migration files match the applied database versions", () =>
     "20261225155421_enforce_collection_identity.sql",
     "20261225155549_drop_redundant_collection_identity_indexes.sql",
     "20261229014225_add_verified_collection_moderators.sql",
-    "20261229015630_add_personal_collection_reviews.sql"
+    "20261229015630_add_personal_collection_reviews.sql",
+    "20261229021559_release_session_revocation_and_review_author.sql"
   ]);
 });
 
@@ -44,4 +45,10 @@ test("personal reviews are separate bounded fields and guarded on moderator inse
  assert.match(sql,/personal_comment=case when p_values \? 'personal_comment'/i);
  assert.match(sql,/revoke all on function public\.moderator_collection_write.*from public, anon, authenticated/i);
  assert.doesNotMatch(sql,/update public\.collection_items.*set personal_rating.*metadata/i);
+});
+
+test("revocable session RPCs are invoker-only and not exposed to regular roles",()=>{
+ const sql=fs.readFileSync(path.join(__dirname,"..","supabase","migrations","20261229021559_release_session_revocation_and_review_author.sql"),"utf8");
+ assert.match(sql,/alter table private\.sc_sessions enable row level security/i);assert.match(sql,/revoke all on private\.sc_sessions from public, anon, authenticated/i);assert.match(sql,/revoke all on function public\.sc_session_open.*from public,anon,authenticated/i);
+ assert.match(sql,/session_hash=p_session_hash and twitch_user_id=p_user_id and expires_at>now\(\)/i);assert.match(sql,/add column personal_comment_author text/i);
 });
