@@ -267,7 +267,9 @@
 .pc-collection-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0}.pc-collection-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 10px}.pc-collection-tabs button.active{background:var(--accent-blue);color:var(--bg-void)}.pc-collection-list{max-height:460px;overflow:auto;border-top:1px solid var(--border-dim)}.pc-collection-item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-dim)}.pc-collection-item img{width:52px;height:68px;object-fit:cover;background:var(--bg-void);border:1px solid var(--border-mid)}.pc-collection-item strong{display:block;font-size:12px;overflow-wrap:anywhere}.pc-collection-item small{display:block;color:var(--text-secondary);font:9px var(--font-mono);margin-top:4px;overflow-wrap:anywhere}.pc-editor{margin-top:12px;padding:12px;border:1px solid var(--border-mid);background:var(--bg-void)}.pc-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pc-editor-grid>div{min-width:0}.pc-editor textarea{width:100%;min-height:110px}.pc-editor-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}@media(max-width:720px){.pc-editor-grid{grid-template-columns:1fr}.pc-collection-toolbar{grid-template-columns:1fr}.pc-collection-item{grid-template-columns:44px minmax(0,1fr) auto}.pc-collection-item img{width:44px;height:58px}}
 @media(max-width:720px){.pc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-record{align-items:flex-start;flex-wrap:wrap}.pc-record-main{flex-basis:100%}.pc-actions{width:100%;justify-content:flex-start}.pc-ops{grid-template-columns:1fr}}
 
-.import-review-list{max-height:300px;overflow:auto;overscroll-behavior:contain;margin-top:8px}.import-review-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #29313e}.import-review-title{min-width:0;flex:1}.import-review-title strong,.import-review-title small{display:block;overflow-wrap:anywhere}.import-review-title strong{font-size:12px}.import-review-title small{font-size:10px;color:#8b949e}.import-review-row button{flex-shrink:0;padding:6px 9px}.review-context{display:flex;gap:7px;align-items:center;margin-top:5px;font-size:11px;color:#a7b5c7}.review-context[hidden]{display:none}.review-context span{flex:1;overflow-wrap:anywhere}#pcCollectionList{max-height:clamp(240px,45vh,420px);overscroll-behavior:contain;scrollbar-gutter:stable}#pcCatalogResults{max-height:300px;overscroll-behavior:contain}#pcImportReview summary{cursor:pointer;font-size:12px;color:#d4deeb}</style>
+.import-review-list{max-height:300px;overflow:auto;overscroll-behavior:contain;margin-top:8px}.import-review-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #29313e}.import-review-title{min-width:0;flex:1}.import-review-title strong,.import-review-title small{display:block;overflow-wrap:anywhere}.import-review-title strong{font-size:12px}.import-review-title small{font-size:10px;color:#8b949e}.import-review-row button{flex-shrink:0;padding:6px 9px}.review-context{display:flex;gap:7px;align-items:center;margin-top:5px;font-size:11px;color:#a7b5c7}.review-context[hidden]{display:none}.review-context span{flex:1;overflow-wrap:anywhere}#pcCollectionList{max-height:clamp(240px,45vh,420px);overscroll-behavior:contain;scrollbar-gutter:stable}#pcCatalogResults{max-height:300px;overscroll-behavior:contain}#pcImportReview summary{cursor:pointer;font-size:12px;color:#d4deeb}
+@supports(content-visibility:auto){#pcCollectionList .pc-collection-item{content-visibility:auto;contain-intrinsic-size:auto 78px}}
+</style>
 </head>
 <body>
 <div id="ownerGate" class="card"><p id="ownerGateStatus">Проверка доступа владельца…</p><a href="/api/auth-twitch">Войти через Twitch</a></div>
@@ -363,7 +365,7 @@
             <div><label for="pcEditRating">Личная оценка</label><select id="pcEditRating"><option value="">Без оценки</option><option value="1">1 / 10</option><option value="2">2 / 10</option><option value="3">3 / 10</option><option value="4">4 / 10</option><option value="5">5 / 10</option><option value="6">6 / 10</option><option value="7">7 / 10</option><option value="8">8 / 10</option><option value="9">9 / 10</option><option value="10">10 / 10</option></select></div>
             <div style="grid-column:1/-1"><label for="pcEditComment">Комментарий для зрителей</label><textarea id="pcEditComment" maxlength="1000" rows="3" placeholder="Необязательно"></textarea><div class="hint" id="pcCommentCount">0 / 1000</div></div>
             <details style="grid-column:1/-1"><summary class="hint">Технические данные каталога</summary><div class="pc-editor-grid">
-            <div><label>Источник</label><select id="pcEditSource"><option value="rawg">RAWG</option><option value="tmdb">TMDB</option><option value="manual">MANUAL</option></select></div>
+            <div><label>Источник</label><select id="pcEditSource"><option value="rawg">RAWG</option><option value="tmdb">TMDB</option><option value="igdb">IGDB</option><option value="steam">Steam</option><option value="omdb">OMDb</option><option value="wikidata">Wikidata</option><option value="manual">MANUAL</option></select></div>
             <div><label>External ID</label><input id="pcEditExternalId"></div>
             <div style="grid-column:1/-1"><label>Metadata // JSON</label><textarea id="pcEditMetadata" spellcheck="false"></textarea></div></div></details>
           </div>
@@ -388,7 +390,7 @@
 </div>
 
 </div>
-<script src="/search-core.js?v=20261229-r9-smart"></script><script src="/bulk-import.js?v=20261229-r8-console-compact"></script><script>
+<script src="/search-core.js?v=catalog-v2-dev-1"></script><script src="/bulk-import.js?v=20261229-r8-console-compact"></script><script>
   // Clear credentials saved by older versions; live administration never requests keys.
   try { for(const key of ["admin_rawgKey","admin_tmdbKey","admin_ghToken"]) localStorage.removeItem(key); } catch (_) {}
   // PLATFORM CONTROL // integrated owner workspace
@@ -438,11 +440,11 @@
     const importStatus=(m,k)=>{el("pcCollectionImportStatus").textContent=m;el("pcCollectionImportStatus").className="pc-status"+(k?" "+k:"")};
     const target=()=>loadedStreamerId&&loadedStreamerId===el("pcCollectionStreamer").value?loadedStreamerId:null;
     const scope=(route,id,itemId)=>route+"?collection_for="+encodeURIComponent(id)+(itemId?"&id="+encodeURIComponent(itemId):"");
-    const safeCover=x=>{try{const u=new URL(x);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&["media.rawg.io","image.tmdb.org","cdn.cloudflare.steamstatic.com"].includes(u.hostname)?u.href:""}catch(_){return ""}};
+    const safeCover=x=>{try{const u=new URL(x);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&["media.rawg.io","image.tmdb.org","cdn.cloudflare.steamstatic.com","images.igdb.com"].includes(u.hostname)?u.href:""}catch(_){return ""}};
     const coverMarkup=x=>{const url=safeCover(x);return url?'<img src="'+esc(url)+'" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async">':'<div></div>'};
-    const duplicate=x=>collectionItems.some(y=>x.item_type===y.item_type&&((x.external_id&&y.external_source===x.external_source&&String(y.external_id)===String(x.external_id))||String(y.title||"").trim().toLowerCase()===String(x.title||"").trim().toLowerCase()));
+    const duplicate=x=>collectionItems.some(y=>SCSearch.sameCatalogItem(x,y));
     function renderCatalog(){
-      el("pcCatalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(x.external_source)+' · '+esc([x.metadata?.original_title!==x.title?x.metadata?.original_title:"",String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4)].filter(Boolean).join(" · "))+'</small></div><button class="secondary sm" data-pc-catalog-add="'+i+'" '+((duplicate(x)&&!reviewActive)||collectionBusy?'disabled':'')+'>'+(duplicate(x)?(reviewActive?"Подтвердить":"✓ Уже добавлено"):"Добавить")+'</button></div>').join("");
+      el("pcCatalogResults").innerHTML=catalogResults.map((x,i)=>'<div class="pc-collection-item">'+coverMarkup(x.cover_url)+'<div><strong>'+esc(x.title)+'</strong><small>'+esc(Object.keys(x.metadata?.catalog_ids||{[x.external_source]:true}).join(" + "))+' · '+esc([x.metadata?.original_title!==x.title?x.metadata?.original_title:"",String(x.metadata?.released||x.metadata?.release_date||"").slice(0,4)].filter(Boolean).join(" · "))+'</small></div><button class="secondary sm" data-pc-catalog-add="'+i+'" '+((duplicate(x)&&!reviewActive)||collectionBusy?'disabled':'')+'>'+(duplicate(x)?(reviewActive?"Подтвердить":"✓ Уже добавлено"):"Добавить")+'</button></div>').join("");
     }
     function renderCollection(){
       const q=el("pcCollectionSearch").value.trim().toLowerCase();
@@ -533,7 +535,7 @@
         const d=await request("/api/search?type="+encodeURIComponent(type)+"&q="+encodeURIComponent(q),{signal:controller.signal});
         if(generation!==searchGeneration||target()!==id||collectionType!==type)return;
         catalogResults=(Array.isArray(d.results)?d.results:[]).filter(x=>x.item_type===type);
-        renderCatalog();if(!catalogResults.length)el("pcCatalogResults").textContent="Ничего не найдено";
+        renderCatalog();if(!catalogResults.length)el("pcCatalogResults").textContent="Ничего не найдено";if(d.unavailable?.length)catalogStatus("Часть источников временно недоступна: "+d.unavailable.join(", "),"err");
       }catch(e){if(generation===searchGeneration&&target()===id&&e.name!=="AbortError")el("pcCatalogResults").textContent=e.message}
     }
     async function importCollection(file){
@@ -581,7 +583,8 @@
     el("pcMyCollection").addEventListener("click",()=>{const owner=(snapshot.streamers||[]).find(x=>x.account_role==="owner");if(owner&&!collectionBusy){el("pcCollectionStreamer").value=owner.twitch_user_id;loadCollection()}});
     el("pcModeratorList").addEventListener("click",async e=>{const b=e.target.closest("[data-pc-moderator-revoke]"),id=target();if(!b||!id||collectionBusy||!confirm("Отозвать доступ модератора выбранного канала?"))return;setBusy(true);try{await request("/api/admin",{method:"POST",body:JSON.stringify({action:"revoke_moderator",twitch_user_id:id,moderator_id:b.dataset.pcModeratorRevoke})});await readModeratorTeam(id);collectionStatus("ДОСТУП МОДЕРАТОРА ОТОЗВАН","ok")}catch(e){collectionStatus(e.message,"err")}finally{setBusy(false)}});
     el("pcCollectionStreamer").addEventListener("change",()=>{resetCollection();collectionStatus("ОТКРОЙТЕ КОЛЛЕКЦИЮ")});
-    el("pcCollectionSearch").addEventListener("input",renderCollection);
+    let collectionFrame;
+    el("pcCollectionSearch").addEventListener("input",()=>{if(collectionFrame)cancelAnimationFrame(collectionFrame);collectionFrame=requestAnimationFrame(()=>{el("pcCollectionList").scrollTop=0;renderCollection()})});
     el("pcCollectionAdd").addEventListener("click",()=>openEditor());
     el("pcCollectionImport").addEventListener("click",()=>{if(target()&&!collectionBusy)el("pcCollectionFile").click()});
     el("pcCollectionFile").addEventListener("change",e=>importCollection(e.target.files[0]));
@@ -590,7 +593,7 @@
       const q=el("pcCatalogQuery").value.trim();
       if(!target()||collectionBusy)return;
       el("pcCatalogResults").textContent=q.length>=2?"ПОИСК...":q?"Введите минимум 2 символа":"";
-      if(q.length>=2)catalogTimer=setTimeout(searchCatalog,500);
+      if(q.length>=2)catalogTimer=setTimeout(searchCatalog,350);
     }
     el("pcCatalogQuery").addEventListener("input",scheduleScopedSearch);
     el("pcCatalogSearch").addEventListener("click",searchCatalog);
@@ -628,5 +631,6 @@
   })();
 
 </script>
-<p style="margin:8px 10px 0;font:11px/1.5 sans-serif;color:#9da9ba">Поддержка: <a href="mailto:streamercollection.app@proton.me" style="color:inherit;overflow-wrap:anywhere">streamercollection.app@proton.me</a> · <a href="/privacy.html" style="color:inherit">Конфиденциальность</a></p><details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><img src="tmdb-logo.svg" width="44" alt="The Movie Database (TMDB)" style="display:block;height:auto;max-width:100%;margin:6px 0 0"><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></details></body>
+<p style="margin:8px 10px 0;font:11px/1.5 sans-serif;color:#9da9ba">Поддержка: <a href="mailto:streamercollection.app@proton.me" style="color:inherit;overflow-wrap:anywhere">streamercollection.app@proton.me</a> · <a href="/privacy.html" style="color:inherit">Конфиденциальность</a></p><details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><img src="tmdb-logo.svg" width="44" alt="The Movie Database (TMDB)" style="display:block;height:auto;max-width:100%;margin:6px 0 0"><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB. Additional catalogs when enabled: IGDB · Steam · Wikidata · OMDb.</p></details></body>
 </html>
+

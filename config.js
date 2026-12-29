@@ -66,13 +66,13 @@ function copyId() {
       }
       idEl.textContent = savedChannel;
 
-      const url = getApiBase() + "/api/extension-collection?channel_id=" + encodeURIComponent(savedChannel);
+      const url = getApiBase() + "/api/extension-collection?channel_id=" + encodeURIComponent(savedChannel) + "&summary=1";
       const data = await SCCollectionSync.fetchCollection(url, {
-        onRetry: () => { pill.textContent = "RETRYING..."; }
+        summary: true, onRetry: () => { pill.textContent = "RETRYING..."; }
       });
 
-      gEl.textContent = String(data.games.length).padStart(2, "0");
-      mEl.textContent = String(data.movies.length).padStart(2, "0");
+      gEl.textContent = String(data.counts?.games ?? data.games.length).padStart(2, "0");
+      mEl.textContent = String(data.counts?.movies ?? data.movies.length).padStart(2, "0");
       pill.textContent = "DATASET SYNCED";
       pill.classList.remove("err");
     } catch (error) {
@@ -90,3 +90,4 @@ function copyId() {
   document.getElementById("copyIdBtn").addEventListener("click", copyId);
   document.getElementById("retryStatsBtn").addEventListener("click", loadStats);
   loadStats();
+

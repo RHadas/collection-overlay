@@ -104,15 +104,16 @@ const IS_TWITCH_MODE = window.self !== window.top;
   });
 
   const {normalize,buildSearchEntry,scoreEntry}=SCSearch;
-  let SEARCH_INDEX=[];
+  let SEARCH_INDEX=[], filteredCache=null;
   function rebuildSearchIndex(){
+    filteredCache=null;
     SEARCH_INDEX=TABS.flatMap(tab=>(DATA[tab.id]||[]).map(item=>buildSearchEntry(item,tab.id,tab.short)));
   }
 
   function getItemImageUrl(item) {
     if (!item) return null;
     for (const candidate of [item.cover, item.poster]) {
-      try { const url=new URL(candidate); if(url.protocol==="https:"&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash&&["media.rawg.io","image.tmdb.org","cdn.cloudflare.steamstatic.com"].includes(url.hostname))return url.href; } catch (_) {}
+      try { const url=new URL(candidate); if(url.protocol==="https:"&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash&&["media.rawg.io","image.tmdb.org","cdn.cloudflare.steamstatic.com","images.igdb.com"].includes(url.hostname))return url.href; } catch (_) {}
     }
     if (/^\d+$/.test(String(item.appid || ""))) return `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg`;
     return null;
@@ -128,6 +129,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     label.hidden = true;
     const image = document.createElement("img");
     image.alt = "";
+    image.decoding = "async";
     image.referrerPolicy = "no-referrer";
     if (lazy) image.loading = "lazy";
     image.addEventListener("load", () => { label.hidden = true; }, { once: true });
@@ -139,8 +141,12 @@ const IS_TWITCH_MODE = window.self !== window.top;
     image.src = url;
   }
 
-  function getFilteredEntries() {
-    const q = normalize(searchQuery);
+  function getFilteredEntries(){
+    const q=normalize(searchQuery);
+    if(filteredCache?.tab===activeTab&&filteredCache.query===searchQuery)return filteredCache.value;
+    const value=computeFilteredEntries(q);filteredCache={tab:activeTab,query:searchQuery,value};return value;
+  }
+  function computeFilteredEntries(q) {
     if (!q) {
       const tabMeta = TABS.find(t => t.id === activeTab);
       return {
@@ -277,12 +283,13 @@ const IS_TWITCH_MODE = window.self !== window.top;
     listAreaWrap.scrollTop = 0;
   }
 
+  let searchRenderFrame;
   searchInput.addEventListener("input", () => {
     searchQuery = searchInput.value.slice(0,120);
     currentPage = 1;
     searchClear.classList.toggle("visible", !!searchQuery.trim());
-    renderTabs();
-    renderList();
+    if(searchRenderFrame)cancelAnimationFrame(searchRenderFrame);
+    searchRenderFrame=requestAnimationFrame(()=>{searchRenderFrame=null;renderList()});
   });
   searchClear.onclick = () => {
     searchInput.value = "";
@@ -424,3 +431,4 @@ const IS_TWITCH_MODE = window.self !== window.top;
       }
     });
   }
+

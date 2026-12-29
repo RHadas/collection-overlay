@@ -113,14 +113,38 @@
     const desc=normalize(item.desc||item.personal_comment);
     const tags=[...(Array.isArray(item.tags)?item.tags:[]),...(Array.isArray(metadata.tags)?metadata.tags:[]),...(Array.isArray(legacy.tags)?legacy.tags:[])].filter(x=>typeof x==="string").slice(0,100).map(normalize);
     const tagsTr=tags.map(t=>normalize(transliterate(t)));
-    const aliases=[...new Set([...aliasesForTitle(title,type),...(original?[original,...aliasesForTitle(original,type)]:[])])];
+    const aliases=[...new Set([...aliasesForTitle(title,type),...(original?[original,...aliasesForTitle(original,type)]:[]),...(Array.isArray(metadata.alternative_titles)?metadata.alternative_titles.slice(0,20).map(normalize):[])])];
     const aliasesTr=aliases.map(a=>normalize(transliterate(a)));
-    return {item,tabId,tabShort,title,titleTr,sub,meta,desc,tags,tagsTr,aliases,aliasesTr,titleNumbers:new Set([...numbers(title),...numbers(original)]),numberSet:new Set([...numbers(title),...numbers(original),...numbers(meta)])};
+    const searchable=[...new Set([title,titleTr,...tags,...tagsTr,...aliases,...aliasesTr].flatMap(value=>value.split(" ")).filter(word=>word.length>=2))];
+    return {item,tabId,tabShort,title,titleTr,sub,meta,desc,tags,tagsTr,aliases,aliasesTr,searchable,titleNumbers:new Set([...numbers(title),...numbers(original)]),numberSet:new Set([...numbers(title),...numbers(original),...numbers(meta)])};
+  }
+  const indexCache=new WeakMap();
+  function cachedSearchEntry(item){
+    const metadata=item.metadata||{},legacy=metadata.legacy||{};
+    const key=[item.title,item.original_title,metadata.original_title,item.sub,legacy.sub,metadata.genre,metadata.genres,item.meta,metadata.release_date,metadata.released,item.external_source,item.external_id,item.desc,item.personal_comment,item.tags,metadata.tags,legacy.tags,metadata.alternative_titles,item.item_type];
+    const previous=indexCache.get(item);
+    if(previous&&key.every((v,i)=>v===previous.key[i]))return previous.entry;
+    const entry=buildSearchEntry(item);indexCache.set(item,{key,entry});return entry;
+  }
+  function sameCatalogItem(a,b){
+    if(!a||!b||a.item_type!==b.item_type)return false;
+    const ids=x=>({...x.metadata?.catalog_ids,...(x.external_id&&x.external_source&&x.external_source!=="manual"?{[x.external_source]:String(x.external_id)}:{})});
+    const left=ids(a),right=ids(b),shared=Object.keys(left).filter(k=>right[k]);
+    if(shared.some(k=>String(left[k])!==String(right[k])))return false;
+    if(shared.length)return true;
+    const names=x=>[x.title,x.metadata?.original_title].filter(Boolean).map(normalize);
+    if(!names(a).some(n=>n&&names(b).includes(n)))return false;
+    // Manual records may be enriched; independently identified entries must
+    // have a verified link or an exact full release date, not just a year.
+    if(!Object.keys(left).length||!Object.keys(right).length)return true;
+    if(a.external_source===b.external_source)return false;
+    const date=x=>String(x.metadata?.released||x.metadata?.release_date||"");
+    return /^\d{4}-\d{2}-\d{2}$/.test(date(a))&&date(a)===date(b);
   }
   function filterItems(items,query){
     const q=normalize(query);
     if(!q)return items;
-    return items.map((item,i)=>({item,i,score:scoreEntry(buildSearchEntry(item),q)})).filter(x=>x.score>35).sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.item);
+    return items.map((item,i)=>({item,i,score:scoreEntry(cachedSearchEntry(item),q)})).filter(x=>x.score>35).sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.item);
   }
   const CATALOG_HINTS=[
     ...EXTRA_GROUPS,
@@ -170,13 +194,17 @@
     if(/^\d+$/.test(q))return accounts.filter(x=>String(x.twitch_user_id||"").includes(q));
     return accounts.map((item,i)=>({item,i,score:Math.max(...[item.display_name,item.twitch_login,item.access_status].map(title=>scoreEntry(buildSearchEntry({title}),q)))})).filter(x=>x.score>35).sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.item);
   }
+  let lastQuery=null;
+  function prepareQuery(query){
+    if(lastQuery?.raw===query)return lastQuery;
+    const q=romanNumbers(normalize(query).slice(0,120)),qTr=normalize(transliterate(q));
+    lastQuery={raw:query,q,qTr,nums:numbers(q),numeric:/^[0-9 ]+$/.test(q),tokens:q.split(" ").filter(Boolean),tokensTr:qTr.split(" ").filter(Boolean)};
+    return lastQuery;
+  }
   function scoreEntry(entry, query) {
-    const q = romanNumbers(normalize(query).slice(0,120));
+    const {q,qTr,nums,numeric,tokens,tokensTr}=prepareQuery(query);
     if (!q) return 0;
-    if(numbers(q).some(n=>!(/^[0-9 ]+$/.test(q)||n.length===4?entry.numberSet:entry.titleNumbers).has(n)))return 0;
-    const qTr = normalize(transliterate(q));
-    const tokens = q.split(" ").filter(Boolean);
-    const tokensTr = qTr.split(" ").filter(Boolean);
+    if(nums.some(n=>!(numeric||n.length===4?entry.numberSet:entry.titleNumbers).has(n)))return 0;
     let total = 0;
     if (entry.title === q || entry.titleTr === qTr) total += 1400;
     if (entry.title.startsWith(q) || entry.titleTr.startsWith(qTr)) total += 900;
@@ -205,13 +233,7 @@
 
     // Score each query word independently, so several small typos do not
     // cause the whole phrase to fail. Ignore tiny filler words.
-    const searchable = [
-      ...entry.title.split(" "), ...entry.titleTr.split(" "),
-      ...entry.tags.flatMap(tag => tag.split(" ")),
-      ...entry.tagsTr.flatMap(tag => tag.split(" ")),
-      ...entry.aliases.flatMap(alias => alias.split(" ")),
-      ...entry.aliasesTr.flatMap(alias => alias.split(" "))
-    ].filter(word => word.length >= 2);
+    const searchable=entry.searchable;
     let matchedTokens = 0;
     let tokenScore = 0;
     for (let i = 0; i < tokens.length; i++) {
@@ -219,7 +241,7 @@
       if (tok.length < 2) continue;
       let best = 0;
       for (const word of searchable) {
-        best = Math.max(best, ...(tokens.length===1&&tok.length<4?[word.includes(tok)||word.includes(tokTr)?0.9:0]:[fuzzyTokenMatch(tok, word), fuzzyTokenMatch(tokTr, word)]));
+        best = tokens.length===1&&tok.length<4?Math.max(best,word.includes(tok)||word.includes(tokTr)?0.9:0):Math.max(best,fuzzyTokenMatch(tok,word),tokTr===tok?0:fuzzyTokenMatch(tokTr,word));
       }
       if (best > 0) {
         matchedTokens++;
@@ -237,5 +259,6 @@
     return total;
   }
 
-  return {normalize,transliterate,levenshtein,fuzzyTokenMatch,buildSearchEntry,scoreEntry,filterItems,catalogQuery,filterAccounts};
+  return {normalize,transliterate,levenshtein,fuzzyTokenMatch,buildSearchEntry,scoreEntry,filterItems,catalogQuery,filterAccounts,sameCatalogItem};
 });
+
