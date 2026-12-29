@@ -146,3 +146,31 @@ test("review author is server-derived, client cannot impersonate, unrelated edit
  r=await request(collection,"PUT",friend,undefined,{title:"New title",personal_comment:"A review",personal_comment_author:"evil"},uid);assert.equal(r.code,200);assert.equal(r.body.item.personal_comment_author,"tester");
  r=await request(collection,"PUT",friend,undefined,{personal_comment:null},uid);assert.equal(r.code,200);assert.equal(r.body.item.personal_comment_author,null);
 });
+
+test("selected game/movie catalog resolves cross-type ambiguity while preserving explicit types and reviews",async()=>{
+ reset();
+ const {run}=require("../bulk-import"),oldFetch=global.fetch,rawg=process.env.RAWG_API_KEY,tmdb=process.env.TMDB_API_KEY;
+ process.env.RAWG_API_KEY="test";process.env.TMDB_API_KEY="test";
+ const urls=[];
+ global.fetch=async input=>{
+   const u=new URL(input),game=u.hostname==="api.rawg.io",title=u.searchParams.get(game?"search":"query");
+   urls.push({game,title});
+   const data=title==="Unmatched title"?[]:title==="Ambiguous title"?[1,2].map(id=>({title,name:title,id,genres:[]})):[{name:title,title,id:title==="Shared title"?10:11,genres:[]},{name:title+" 2",title:title+" 2",id:12,genres:[]}];
+   return {ok:true,json:async()=>({results:data})};
+ };
+ try{
+   const body={text:JSON.stringify(["Shared title","Unmatched title","Ambiguous title",{title:"Explicit Film",item_type:"movie"}]),format:"json",default_type:"game"};
+   let r=await request(importer,"POST",owner,friend,body);
+   assert.equal(r.code,200);assert.deepEqual([r.body.added,r.body.failed],[2,2]);assert.equal(r.body.results[1].reason,"TITLE_NOT_FOUND");assert.equal(r.body.results[2].reason,"TITLE_AMBIGUOUS");
+   assert.deepEqual(urls.map(x=>x.game),[true,true,true,false]);
+   const saved=rows.find(x=>x.title==="Shared title");assert.equal(saved.item_type,"game");saved.personal_rating=9;saved.personal_comment="keep";
+   r=await request(importer,"POST",owner,friend,body);assert.deepEqual([r.body.added,r.body.skipped,r.body.failed],[0,2,2]);assert.equal(saved.personal_rating,9);assert.equal(saved.personal_comment,"keep");
+   r=await request(importer,"POST",owner,friend,{text:"Shared title",format:"txt",default_type:"movie"});assert.equal(r.body.added,1);
+   assert.equal(rows.filter(x=>x.title==="Shared title").length,2);
+   r=await request(importer,"POST",owner,friend,{text:"X",default_type:"invalid"});assert.equal(r.code,400);
+ }finally{
+   global.fetch=oldFetch;
+   if(rawg===undefined)delete process.env.RAWG_API_KEY;else process.env.RAWG_API_KEY=rawg;
+   if(tmdb===undefined)delete process.env.TMDB_API_KEY;else process.env.TMDB_API_KEY=tmdb;
+ }
+});

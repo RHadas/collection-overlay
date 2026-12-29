@@ -44,3 +44,10 @@ test("aggregates server decisions without reclassifying or duplicating entries",
  const d=await run({text,format:"txt",send:async p=>{const jobs=parseJobs(p.text,p.format);return {added:0,updated:1,skipped:jobs.length-2,failed:1,results:jobs.map((j,i)=>({title:j.name,status:i===0?"UPDATED":i===1?"REVIEW":"SKIPPED"}))}}});
  assert.equal(d.updated,3);assert.equal(d.skipped,65);assert.equal(d.failed,3);assert.equal(d.processed,71);assert.equal(d.results.length,71);
 });
+test("selected catalog hint travels with every batch without overriding explicit records",async()=>{
+ const input=Array.from({length:71},(_,i)=>i===70?{title:"Film",item_type:"movie"}:"Game "+i);
+ const calls=[];
+ const d=await run({text:JSON.stringify(input),format:"json",defaultType:"game",send:async p=>{assert.equal(p.default_type,"game");const jobs=parseJobs(p.text,p.format);calls.push(...jobs);return ok(jobs)}});
+ assert.equal(d.processed,71);assert.equal(calls[0].explicit,false);assert.equal(calls[70].type,"movie");
+ await assert.rejects(run({text:"Title",format:"txt",defaultType:"other",send:async()=>assert.fail()}),/INVALID_IMPORT_TYPE/);
+});

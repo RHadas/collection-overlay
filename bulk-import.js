@@ -74,7 +74,8 @@ function parseJobs(input, format = "txt") {
 
 const MAX_ITEMS=500, BATCH_SIZE=25;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function run({text,format,send,onProgress=()=>{},sleep=pause}){
+async function run({text,format,defaultType="auto",send,onProgress=()=>{},sleep=pause}){
+  if(!["auto","game","movie"].includes(defaultType))throw new Error("INVALID_IMPORT_TYPE");
   if(typeof text!=="string"||!text.trim()||text.length>200000)throw new Error("Нужен непустой файл до 200 КБ.");
   const jobs=parseJobs(text,format);
   if(!jobs.length)throw new Error("Файл не содержит названий.");
@@ -83,6 +84,7 @@ async function run({text,format,send,onProgress=()=>{},sleep=pause}){
   for(let offset=0;offset<jobs.length;offset+=BATCH_SIZE){
     const chunk=jobs.slice(offset,offset+BATCH_SIZE);
     const payload=jobs.length<=BATCH_SIZE?{text,format}:{format:"json",text:JSON.stringify(chunk.map(j=>j.explicit?{title:j.name,item_type:j.type}:j.name))};
+    if(defaultType!=="auto")payload.default_type=defaultType;
     let retries=0;
     for(;;){
       onProgress({...result,waiting:0});
@@ -111,8 +113,10 @@ function progress(d){
   return "ИМПОРТ // "+d.processed+" / "+d.total+" · "+(d.waiting?"Ожидание лимита: "+d.waiting+" сек.":"Проверяем каталоги и коллекцию…")+" Не закрывай страницу.";
 }
 function formatReport(d){
-  const header=(d.stopped?"IMPORT_STOPPED":"IMPORT_DONE")+" // "+d.processed+" / "+d.total+" · "+d.added+" добавлено · "+d.updated+" обновлено · "+d.skipped+" пропущено · "+d.failed+" ошибок";
-  const details=d.results.map(x=>x.status+" // "+x.title+(x.reason?" · "+x.reason:"")).join("\n");
+  const header=(d.stopped?"IMPORT_STOPPED":"IMPORT_DONE")+" // "+d.processed+" / "+d.total+" · "+d.added+" добавлено · "+d.updated+" обновлено · "+d.skipped+" пропущено · "+d.failed+" требуют внимания";
+  const reasons={TYPE_UNCLEAR_USE_GAME_OR_MOVIE_PREFIX:"Тип или название неоднозначны. Выбери «Игры» или «Фильмы» и повтори импорт.",TYPE_NOT_FOUND_USE_GAME_OR_MOVIE_PREFIX:"Не найдено в каталогах. Выбери тип и уточни название.",TITLE_AMBIGUOUS:"Несколько похожих записей. Уточни название или издание через поиск.",TITLE_NOT_FOUND:"Нет уверенного совпадения. Проверь название через поиск.",CATALOG_LOOKUP_FAILED:"Каталог временно недоступен. Повтори позже."};
+  const labels={ADDED:"Добавлено",UPDATED:"Обновлено",SKIPPED:"Уже есть",REVIEW:"Требует уточнения",FAILED:"Ошибка"};
+  const details=d.results.map(x=>(labels[x.status]||x.status)+" // "+x.title+(x.reason?" · "+(reasons[x.reason]||x.reason):"")).join("\n");
   const stop=d.stopped?"\nОстановка: "+d.stopReason+". Не подтверждено: "+(d.total-d.processed)+". Можно повторить файл после устранения ошибки; существующие записи не дублируются.":"";
   return header+stop+(details?"\n"+details:"");
 }
