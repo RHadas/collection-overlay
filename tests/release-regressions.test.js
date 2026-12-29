@@ -26,9 +26,9 @@ test("ambiguous same-type exact matches require review",()=>{
 });
 test("viewer search filters strictly by active tab and retains fuzzy matching",()=>{
   const source=fs.readFileSync("viewer.js","utf8");
-  const start=source.indexOf("  const TRANSLIT_MAP ="),end=source.indexOf("  function getItemImageUrl",start);
+  const start=source.indexOf("  const {normalize,buildSearchEntry,scoreEntry}=SCSearch;"),end=source.indexOf("  function getItemImageUrl",start);
   const a=source.indexOf("  function getFilteredEntries()"),b=source.indexOf("  function renderTabs()",a);
-  const result=vm.runInNewContext(`let activeTab="games",searchQuery="cyberpnk";const DATA={games:[{title:"Cyberpunk 2077"}],movies:[{title:"Cyberpunk"}]},TABS=[{id:"games",short:"GAME"},{id:"movies",short:"FILM"}];`+source.slice(start,end)+source.slice(a,b)+`rebuildSearchIndex(); const games=getFilteredEntries().entries;activeTab="movies";[games.map(x=>x.tabId).join(),getFilteredEntries().entries.map(x=>x.tabId).join()]`);
+  const result=vm.runInNewContext(`let activeTab="games",searchQuery="cyberpnk";const DATA={games:[{title:"Cyberpunk 2077"}],movies:[{title:"Cyberpunk"}]},TABS=[{id:"games",short:"GAME"},{id:"movies",short:"FILM"}];`+source.slice(start,end)+source.slice(a,b)+`rebuildSearchIndex(); const games=getFilteredEntries().entries;activeTab="movies";[games.map(x=>x.tabId).join(),getFilteredEntries().entries.map(x=>x.tabId).join()]`,{SCSearch:require("../search-core")});
   assert.equal(result.join("|"),"games|movies");
 });
 test("owner and creator bindings reference existing DOM IDs",()=>{

@@ -143,3 +143,15 @@ test("master can revoke a selected channel moderator, never grant on behalf of a
  assert.equal(grants.length,0);
  assert.equal((await request(collection,"PUT",MOD,{moderator_for:CHANNEL,id:ITEM},{personal_rating:8})).code,403);
 });
+test("catalog endpoint expands Russian aliases for both providers without bypassing collection scope",async()=>{
+ reset();const prev=global.fetch;process.env.RAWG_API_KEY="test";process.env.TMDB_API_KEY="test";const calls=[];
+ global.fetch=async url=>{
+  const u=new URL(url);calls.push(u);
+  return {ok:true,json:async()=>({results:u.hostname==="api.rawg.io"?[{id:123,name:"Grand Theft Auto V",genres:[]}]:[{id:321,title:"Матрица",original_title:"The Matrix"}]})};
+ };
+ try{
+  let r=await request(search,"GET",MOD,{moderator_for:CHANNEL,q:"гта 5",type:"game"});assert.equal(r.code,200);assert.equal(calls[0].searchParams.get("search"),"Grand Theft Auto V");
+  r=await request(search,"GET",MOD,{moderator_for:CHANNEL,q:"матрица",type:"movie"});assert.equal(r.code,200);assert.equal(calls[1].searchParams.get("query"),"The Matrix");
+  r=await request(search,"GET",MOD,{moderator_for:OTHER,q:"гта",type:"game"});assert.equal(r.code,403);assert.equal(calls.length,2);
+ }finally{global.fetch=prev}
+});

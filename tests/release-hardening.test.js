@@ -3,7 +3,7 @@ const root=path.join(__dirname,'..');
 test('static Vercel output is explicit client-only allowlist',()=>{
  const config=JSON.parse(fs.readFileSync(path.join(root,'vercel.json')));assert.equal(config.outputDirectory,'public-build');assert.equal(config.buildCommand,'node scripts/build-public.js');
  cp.execFileSync(process.execPath,[path.join(root,'scripts/build-public.js')]);const files=fs.readdirSync(path.join(root,'public-build')).sort();
- assert.deepEqual(files,['admin.html','bulk-import.js','collection-sync.js','config.html','config.js','creator.html','index.html','platform-admin.html','privacy.html','streamers.html','tmdb-logo.svg','viewer.js']);
+ assert.deepEqual(files,['admin.html','bulk-import.js','collection-sync.js','config.html','config.js','creator.html','index.html','platform-admin.html','privacy.html','search-core.js','streamers.html','tmdb-logo.svg','viewer.js']);
 });
 test('review extension does not link to external store and only loads permitted cover domains',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),js=fs.readFileSync(path.join(root,'viewer.js'),'utf8');
@@ -33,10 +33,10 @@ test('official support contact is provided in privacy notice and all client surf
  }
 });
 
-test('Twitch R8 and web-console R7 release markers remain distinct and component uses native controls',()=>{
- for(const name of ['index.html','config.html'])assert.match(fs.readFileSync(path.join(root,name),'utf8'),/name="sc-ui-version" content="SC-20261229-R8"/);
- assert.match(fs.readFileSync(path.join(root,'creator.html'),'utf8'),/name="sc-ui-version" content="SC-20261229-R7"/);
- const admin=fs.readFileSync(path.join(root,'admin.html'),'utf8');assert.match(admin,/name="sc-ui-version" content="SC-20261229-ADMIN-R7"/);
+test('Twitch and web-console R9 release markers identify current build and component uses native controls',()=>{
+ for(const name of ['index.html','config.html'])assert.match(fs.readFileSync(path.join(root,name),'utf8'),/name="sc-ui-version" content="SC-20261229-R9"/);
+ assert.match(fs.readFileSync(path.join(root,'creator.html'),'utf8'),/name="sc-ui-version" content="SC-20261229-R9"/);
+ const admin=fs.readFileSync(path.join(root,'admin.html'),'utf8');assert.match(admin,/name="sc-ui-version" content="SC-20261229-ADMIN-R9"/);
  const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
  for(const selector of ['launcher-btn','header','collapse-btn'])assert.match(index,new RegExp('body\\.twitch-mode \\.'+selector+' \\{ display: none'));
  assert.match(index,/id="detailClose">← НАЗАД/);assert.match(index,/body:not\(\.twitch-mode\) \.detail-close \{ margin-right: 28px/);

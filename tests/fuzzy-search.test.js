@@ -4,22 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-function loadSearchFunctions() {
-  const html = fs.readFileSync(path.join(__dirname, "..", "viewer.js"), "utf8");
-  const start = html.indexOf("  const TRANSLIT_MAP =");
-  const end = html.indexOf("  function getItemImageUrl", start);
-  assert.ok(start >= 0 && end > start, "Search implementation block must exist in viewer.js");
-  const source = html.slice(start, end);
-  const context = vm.createContext({});
-  vm.runInContext(
-    "let activeTab = 'games';\n" + source +
-    "\nglobalThis.searchTest = { normalize, transliterate, levenshtein, fuzzyTokenMatch, buildSearchEntry, scoreEntry };",
-    context
-  );
-  return context.searchTest;
-}
-
-const search = loadSearchFunctions();
+const search = require("../search-core");
 const entry = (title, tags = []) => search.buildSearchEntry(
   { title, sub: "", meta: "", desc: "", tags }, "games", "GAMES"
 );
@@ -51,4 +36,35 @@ test("keeps an unrelated query below the viewer's visible-result threshold", () 
   // Entries in the active tab receive a small ranking boost (15 points),
   // while the viewer only displays matches scoring above 35.
   assert.ok(search.scoreEntry(entry("The Witcher 3: Wild Hunt"), "minecraft") <= 35);
+});
+
+test("GTA in both layouts finds the franchise, and numbered queries never confuse sequels",()=>{
+ const items=["Grand Theft Auto V","Grand Theft Auto VI","Grand Theft Auto: San Andreas","Elden Ring","Cyberpunk 2077"].map(title=>({title,item_type:"game"}));
+ for(const q of ["GTA","ГТА","гта"])assert.deepEqual(search.filterItems(items,q).map(x=>x.title),items.slice(0,3).map(x=>x.title));
+ for(const q of ["GTA 5","гта5","GTA V"])assert.deepEqual(search.filterItems(items,q).map(x=>x.title),["Grand Theft Auto V"]);
+ assert.deepEqual(search.filterItems(items,"ГТА VI").map(x=>x.title),["Grand Theft Auto VI"]);
+ assert.deepEqual(search.filterItems(items,"гта 7"),[]);
+ assert.deepEqual(search.filterItems(items,"cyberpnk").map(x=>x.title),["Cyberpunk 2077"]);
+});
+test("local search finds TMDB original title, translations, abbreviations and metadata",()=>{
+ const movies=[{title:"Матрица",item_type:"movie",metadata:{original_title:"The Matrix",release_date:"1999-03-31"}},{title:"Интерстеллар",item_type:"movie"}];
+ assert.equal(search.filterItems(movies,"matrix")[0].title,"Матрица");
+ assert.equal(search.filterItems(movies,"1999")[0].title,"Матрица");
+ assert.equal(search.filterItems(movies,"interstellar")[0].title,"Интерстеллар");
+ assert.equal(search.filterItems([{title:"Counter-Strike 2",item_type:"game"}],"кс2")[0].title,"Counter-Strike 2");
+});
+test("provider query expansion stays within requested media type and uses one known canonical query",()=>{
+ assert.equal(search.catalogQuery("гта","game"),"Grand Theft Auto");
+ assert.equal(search.catalogQuery("GTA5","game"),"Grand Theft Auto V");
+ assert.equal(search.catalogQuery("гта 6","game"),"Grand Theft Auto VI");
+ assert.equal(search.catalogQuery("cyberpnk","game"),"Cyberpunk");
+ assert.equal(search.catalogQuery("матрица","movie"),"The Matrix");
+ assert.equal(search.catalogQuery("гта","movie"),"гта");
+ assert.equal(search.catalogQuery("unknown title","game"),"unknown title");
+});
+test("account filter tolerates login typos, never treats numeric IDs as fuzzy identities",()=>{
+ const a=[{display_name:"Arcannof",twitch_login:"arcannof",twitch_user_id:"12345"},{display_name:"Other",twitch_login:"other",twitch_user_id:"12346"}];
+ assert.deepEqual(search.filterAccounts(a,"arcannf"),[a[0]]);
+ assert.deepEqual(search.filterAccounts(a,"12345"),[a[0]]);
+ assert.deepEqual(search.filterAccounts(a,"12347"),[]);
 });
