@@ -1,7 +1,8 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const m=require("../lib/media-telegram"),drafts=require("../lib/media-drafts");
-const {handleWebhook,draftValues}=require("../api/media")._test;
+const {handleWebhook,draftValues,dispatchDraft}=require("../api/media")._test;
+const crypto=require("node:crypto");
 const env={VERCEL_ENV:"production",VERCEL_PROJECT_PRODUCTION_URL:"streamer-collection-media.vercel.app",TELEGRAM_BOT_TOKEN:"123456:"+"a".repeat(36),MEDIA_CENTER_ADMIN_SECRET:"z".repeat(40),TELEGRAM_CHANNEL_ID:"@StreamerCollection"};
 const c=m.config(env);
 const id="00000000-0000-4000-8000-000000000001",revision="a".repeat(16);
@@ -84,4 +85,47 @@ test("only service role has access to new isolated database tables",()=>{
  const sql=fs.readFileSync("supabase/migrations/20261229143207_media_center_isolated.sql","utf8");
  for(const table of ["sc_media_settings","sc_media_posts"])assert.match(sql,new RegExp("alter table public\\."+table+" enable row level security","i"));
  assert.match(sql,/revoke all .* from public,anon,authenticated/);assert.doesNotMatch(sql,/alter table public\.(streamers|collection_items)/);
+});
+test("dispatch signature is bounded to exact draft, revision and expiry",()=>{
+ const secret="a".repeat(64),ts=1700000000,body={id,revision,issued_at:ts};
+ const sign=b=>crypto.createHmac("sha256",secret).update("sc-media-dispatch-v1|"+b.id+"|"+b.revision+"|"+b.issued_at).digest("hex");
+ const sig=sign(body);
+ assert.equal(m.verifyDispatch(secret,sig,body,ts*1000),true);
+ assert.equal(m.verifyDispatch(secret,sig,body,(ts+301)*1000),false);
+ assert.equal(m.verifyDispatch(secret,sig,body,(ts-31)*1000),false);
+ assert.equal(m.verifyDispatch("b".repeat(64),sig,body,ts*1000),false);
+ assert.equal(m.verifyDispatch(undefined,sig,body,ts*1000),false);
+ assert.equal(m.verifyDispatch(secret,"bad",body,ts*1000),false);
+ assert.equal(m.verifyDispatch(secret,sig,{...body,revision:"b".repeat(16)},ts*1000),false);
+ assert.equal(m.verifyDispatch(secret,sig,{...body,chat_id:channel},ts*1000),false);
+ assert.equal(m.verifyDispatch(secret,sig,{...body,action:"publish"},ts*1000),false);
+});
+test("on-demand dispatch sends only the photo preview to the owner, never the channel",async()=>{
+ const db=database({status:"draft",photo_file_id:"valid_file_id"}),calls=[];
+ const tg=async (method,b)=>{calls.push({method,b});return {message_id:4,chat:{id:owner}}};
+ const r=await dispatchDraft(db,tg,{id,revision});
+ assert.deepEqual(r,{ok:true,status:"pending",delivery:"owner"});
+ assert.equal(calls.length,1);assert.equal(calls[0].method,"sendPhoto");assert.equal(calls[0].b.chat_id,String(owner));
+ assert.equal(calls[0].b.caption,"EN / RU");assert.equal(calls[0].b.reply_markup.inline_keyboard[0].length,2);
+ assert.equal(db.rows.sc_media_posts[0].status,"pending");
+ assert.notEqual(db.rows.sc_media_posts[0].revision,revision);
+ await assert.rejects(dispatchDraft(db,tg,{id,revision}),/STALE_POST/);
+ assert.equal(calls.length,1);
+});
+test("release-only, already-published and unpaired drafts cannot be dispatched",async()=>{
+ let calls=0;const tg=async()=>{calls++;return {}};
+ await assert.rejects(dispatchDraft(database({status:"draft",release_only:true}),tg,{id,revision}),/RELEASE_NOT_CONFIRMED/);
+ await assert.rejects(dispatchDraft(database({status:"published"}),tg,{id,revision}),/STALE_POST/);
+ await assert.rejects(dispatchDraft(database({status:"draft"},{owner_chat_id:null}),tg,{id,revision}),/PAIR_REQUIRED/);
+ assert.equal(calls,0);
+});
+test("on-demand Telegram failure does not create an unsafe duplicate",async()=>{
+ const db=database({status:"draft",review_after:null});
+ await assert.rejects(dispatchDraft(db,async()=>{throw new Error("TELEGRAM_REJECTED")},{id,revision}),/TELEGRAM_REJECTED/);
+ assert.equal(db.rows.sc_media_posts[0].status,"draft");
+ assert.notEqual(db.rows.sc_media_posts[0].revision,revision);
+ const rev2=db.rows.sc_media_posts[0].revision;
+ await assert.rejects(dispatchDraft(db,async()=>{throw new Error("TELEGRAM_UNCERTAIN")},{id,revision:rev2}),/TELEGRAM_UNCERTAIN/);
+ assert.equal(db.rows.sc_media_posts[0].status,"pending");
+ await assert.rejects(dispatchDraft(db,async()=>{throw new Error("must not retry")},{id,revision:rev2}),/STALE_POST/);
 });

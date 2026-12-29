@@ -43,6 +43,21 @@ function parseApproval(value) {
   const m = /^([ar]):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}):([a-f0-9]{16})$/.exec(value);
   return m ? { action:m[1],id:m[2],revision:m[3] } : null;
 }
+// A short-lived, purpose-bound signature from the isolated database. It cannot
+// authorize an admin action, a webhook callback, a different draft or a channel.
+function verifyDispatch(secret, signature, body, time=Date.now()) {
+  if(typeof secret!=="string"||! /^[a-f0-9]{64}$/.test(secret)||
+     typeof signature!=="string"||! /^[a-f0-9]{64}$/.test(signature)||
+     !body||typeof body!=="object"||Array.isArray(body)||
+     Object.keys(body).sort().join(",")!=="id,issued_at,revision"||
+     typeof body.id!=="string"||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(body.id)||
+     typeof body.revision!=="string"||! /^[a-f0-9]{16}$/.test(body.revision)||
+     !Number.isSafeInteger(body.issued_at))return false;
+  const age=Math.floor(time/1000)-body.issued_at;
+  if(age>300||age< -30)return false;
+  const payload="sc-media-dispatch-v1|"+body.id+"|"+body.revision+"|"+body.issued_at;
+  return equal(signature,crypto.createHmac("sha256",secret).update(payload,"utf8").digest("hex"));
+}
 function makeTelegram(c, fetchImpl=fetch) {
   return async(method, body={})=>{
     if(!/^(getMe|getChat|getChatMember|getWebhookInfo|setWebhook|sendMessage|sendPhoto|answerCallbackQuery|editMessageReplyMarkup)$/.test(method)) throw new Error("INVALID_TELEGRAM_METHOD");
@@ -71,4 +86,4 @@ function webhookUrl(c){
   if(c.deployment!=="streamer-collection-media.vercel.app")throw new Error("INVALID_MEDIA_HOST");
   return "https://"+c.deployment+"/api/media?webhook=1";
 }
-module.exports={config,equal,hash,webhookSecret,webhookUrl,cleanText,privateSender,approvalData,parseApproval,makeTelegram,verifyBot};
+module.exports={config,equal,hash,webhookSecret,webhookUrl,cleanText,privateSender,approvalData,parseApproval,verifyDispatch,makeTelegram,verifyBot};

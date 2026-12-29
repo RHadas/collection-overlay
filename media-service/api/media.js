@@ -34,10 +34,20 @@ async function requestReview(db,tg,s,p,confirmed=false){
  media.cleanText(p.body);
  const pending=await change(db,p.id,p.revision,p.status,{status:"pending",release_confirmed:p.release_only&&confirmed,revision:rev(),review_after:null});
  if(!pending)throw new Error("STALE_POST");
- await telegramPost(tg,s.owner_chat_id,pending,{inline_keyboard:[[
-   {text:"✓ Опубликовать",callback_data:media.approvalData("a",pending.id,pending.revision)},
-   {text:"✕ Отклонить",callback_data:media.approvalData("r",pending.id,pending.revision)}
- ]]});
+ try{
+   const sent=await telegramPost(tg,s.owner_chat_id,pending,{inline_keyboard:[[
+     {text:"✓ Опубликовать",callback_data:media.approvalData("a",pending.id,pending.revision)},
+     {text:"✕ Отклонить",callback_data:media.approvalData("r",pending.id,pending.revision)}
+   ]]});
+   if(!Number.isSafeInteger(sent?.message_id)||String(sent.chat?.id)!==s.owner_chat_id)throw new Error("TELEGRAM_UNCERTAIN");
+ }catch(e){
+   // Only a definitive Telegram rejection is safe to restore. A network timeout
+   // may already have delivered the preview, so leave it pending, never auto-retry.
+   if(e.message==="TELEGRAM_REJECTED"){
+     try{await change(db,pending.id,pending.revision,"pending",{status:p.status,release_confirmed:p.release_confirmed===true,revision:p.status==="pending"?p.revision:rev(),review_after:p.review_after||null})}catch{}
+   }
+   throw e;
+ }
  return pending;
 }
 async function notifyDue(db,tg){
@@ -46,6 +56,18 @@ async function notifyDue(db,tg){
  const rows=result(await db.from(posts).select(publicFields).eq("status","draft").eq("release_only",false).lte("review_after",now()).order("review_after",{ascending:true}).limit(1));
  if(!rows?.length)return false;
  await requestReview(db,tg,s,rows[0]);return true;
+}
+async function dispatchDraft(db,tg,b){
+ const s=await loadSettings(db);
+ if(!s.owner_chat_id||!s.channel_id)throw new Error("PAIR_REQUIRED");
+ const post=result(await db.from(posts).select(publicFields).eq("id",b.id).eq("revision",b.revision).eq("status","draft").maybeSingle());
+ if(!post)throw new Error("STALE_POST");
+ // Explicit launch approval remains exclusively in the password-protected UI.
+ // The dispatch signature is only valid for a non-release draft.
+ if(post.release_only||post.release_confirmed)throw new Error("RELEASE_NOT_CONFIRMED");
+ if(post.photo_file_id&&post.body.length>1024)throw new Error("PHOTO_CAPTION_TOO_LONG");
+ const pending=await requestReview(db,tg,s,post,false);
+ return {ok:true,status:pending.status,delivery:"owner"};
 }
 async function handleWebhook(db,tg,c,update){
  const s=await loadSettings(db);
@@ -104,6 +126,17 @@ module.exports=async function handler(req,res){
  if(req.headers.host!=="streamer-collection-media.vercel.app"&&!(req.query?.cron==="1"&&req.headers.host===process.env.VERCEL_URL))return send(res,404,{error:"MEDIA_DISABLED"});
  if(!c)return send(res,404,{error:"MEDIA_DISABLED"});
  const tg=media.makeTelegram(c);
+ if(req.query?.dispatch==="1"){
+   if(!method(req,res,["POST"]))return;
+   if(req.headers.host!=="streamer-collection-media.vercel.app"||req.query.cron!==undefined||req.query.webhook!==undefined||
+      !media.verifyDispatch(process.env.MEDIA_DISPATCH_SIGNING_KEY,req.headers["x-sc-dispatch-signature"],req.body))return send(res,403,{error:"FORBIDDEN"});
+   try{return send(res,200,await dispatchDraft(server.getSupabase(),tg,req.body));}
+   catch(e){
+     const safeCodes=["PAIR_REQUIRED","STALE_POST","RELEASE_NOT_CONFIRMED","INVALID_TEXT","INTERNAL_DATA_BLOCKED","PHOTO_CAPTION_TOO_LONG","TELEGRAM_REJECTED","TELEGRAM_UNCERTAIN","DATABASE_ERROR"];
+     const code=safeCodes.includes(e.message)?e.message:"DISPATCH_UNAVAILABLE";
+     return send(res,["PAIR_REQUIRED","STALE_POST","RELEASE_NOT_CONFIRMED","INVALID_TEXT","INTERNAL_DATA_BLOCKED","PHOTO_CAPTION_TOO_LONG"].includes(code)?409:503,{error:code});
+   }
+ }
  if(req.query?.cron==="1"){
    if(!method(req,res,["GET"]))return;
    const secret=process.env.CRON_SECRET;
@@ -177,4 +210,4 @@ module.exports=async function handler(req,res){
    return send(res,clientErrors.has(error)?400:503,{error});
  }
 };
-module.exports._test={handleWebhook,change,draftValues,telegramPost,requestReview,notifyDue};
+module.exports._test={handleWebhook,change,draftValues,telegramPost,requestReview,notifyDue,dispatchDraft};
