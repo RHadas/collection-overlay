@@ -68,3 +68,13 @@ permissions. No Vault/pg_net, production dispatch credentials, bot or real
 database is involved. Do not treat this synthetic restore as a backup of
 the live Media Center; live backup/recovery and separate test-bot end-to-end
 verification remain explicit release gates.
+
+### Stage II V9 release rehearsal
+
+No Media Center feature or production code change. Added endpoint boundary
+regression coverage for host/environment, same-origin admin writes, owner
+authorization, cron/webhook/dispatch credentials, read-only queue diagnostic
+and denial when rate limited. Test credentials and mocked network only.
+Disposable backup/restore now also compares whole synthetic row content
+across posts, settings and rate-limit tables; no real records, Vault or pg_net.
+The isolated bot/hosted infrastructure and owner-approved release remain gates.

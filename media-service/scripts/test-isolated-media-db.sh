@@ -72,4 +72,9 @@ do $$ begin
  if has_table_privilege('anon','public.sc_media_posts','SELECT') or has_table_privilege('authenticated','public.sc_media_posts','UPDATE') then raise exception 'RESTORE_ACL_FAILED'; end if;
 end $$;
 SQL
+for table in sc_media_posts sc_media_settings sc_media_rate_limits; do
+ query="select md5(coalesce(string_agg(to_jsonb(row)::text, E'\\n' order by to_jsonb(row)::text),'')) from public.$table row"
+ [[ "$(restore -Atc "$query")" == "$(db -Atc "$query")" ]] || { echo "Restore content mismatch: $table"; exit 1; }
+done
+echo 'PASS: full synthetic Media Center row content equality after restore'
 echo 'PASS: Media Center disposable backup and restore, uncertain status, review schedule, revision, publication ID, and privileges preserved'
