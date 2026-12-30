@@ -39,3 +39,9 @@ test("catalog does not pad suggestions with unrelated provider results or fall b
  }
  assert.deepEqual(rankSuggestions("zzzzzz",items),[]);
 });
+test("strict title gate retains relevant non-Latin titles instead of normalizing them away",()=>{
+ const items=[item(1,"千と千尋の神隠し"),item(2,"となりのトトロ"),item(3,"한국 영화")];
+ assert.deepEqual(rankSuggestions("千と千尋",items).map(x=>x.external_id),["1"]);
+ assert.deepEqual(rankSuggestions("한국 영화",items).map(x=>x.external_id),["3"]);
+ assert.deepEqual(rankSuggestions("日本語",items),[]);
+});

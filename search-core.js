@@ -22,7 +22,7 @@
   ];
   function normalize(str) {
     return (typeof str==="string"||typeof str==="number"?String(str):"").slice(0,2000).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/ё/g, "е").replace(/[^a-zа-я0-9\s]/gi, " ").replace(/\s+/g, " ").trim();
+      .replace(/ё/g, "е").normalize("NFC").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   }
   function transliterate(str) {
     let out = "";
@@ -142,8 +142,8 @@
     if(previous&&key.every((v,i)=>v===previous.key[i]))return previous.entry;
     const entry=buildSearchEntry(item);indexCache.set(item,{key,entry});return entry;
   }
-  // Search normalization is intentionally NOT an identity function: stripping
-  // non-Latin characters could merge unrelated Japanese/Chinese titles.
+  // Search normalization is intentionally NOT an identity function: removing
+  // punctuation or accents could merge unrelated titles.
   function identityTitle(value){
     return typeof value==="string"?value.trim().normalize("NFC").toLowerCase().replace(/\s+/gu," "):"";
   }
