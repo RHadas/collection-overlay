@@ -27,6 +27,9 @@ jobs:
           npm run check
       - name: Run overlay mapping tests
         run: npm test
+      - name: Rehearse release packages locally, verify allowlists and reproducibility
+        if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
+        run: python3 scripts/verify-release-artifacts.py
       - name: Synthetic load and cache-boundary benchmark (no external traffic)
         if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
         run: node scripts/benchmark-stage2.cjs
@@ -82,7 +85,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          ref: 7764339cf811eff6579c3650cb495d857c674ead
+          ref: 404ef002292adf5ef6ca65f5b804c413fb5e067c
           path: .fixture-media
           persist-credentials: false
       - uses: actions/setup-node@v7

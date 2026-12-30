@@ -103,3 +103,23 @@ test("live locale message translation preserves suffixes and never requires a do
  assert.doesNotMatch(source,/\bconfirm\s*\(|location\.href\s*=/);
  assert.match(source,/sc:localechange/);
 });
+test("paging tolerates a 250-row server cap without extra count on later pages",async()=>{
+ const rows=Array.from({length:1001},(_,id)=>({id}));const calls=[];
+ const make=opts=>({range:async(a,b)=>{
+  calls.push({a,b,opts});
+  return {data:rows.slice(a,Math.min(b+1,a+250)),count:opts.count==="exact"?rows.length:null};
+ }});
+ const result=await readPages(make);
+ assert.deepEqual(result.data,rows);assert.deepEqual(calls.map(x=>x.a),[0,250,500,750,1000]);
+ assert.deepEqual(calls.map(x=>x.opts.count),["exact",undefined,undefined,undefined,undefined]);
+ assert.ok((await readPages(make,{maxRows:1000})).error);
+});
+test("paging rejects an incomplete counted result or endless tiny pages; absent count remains exhaustive",async()=>{
+ const r=await readPages(()=>({range:async(a)=>({count:50,data:a?[]:[{id:1}]})}));
+ assert.equal(r.error.message,"COLLECTION_CHANGED_DURING_READ");
+ let n=0;const limit=await readPages(()=>({range:async()=>({data:[{id:++n}]})}));
+ assert.equal(limit.error.message,"COLLECTION_PAGE_LIMIT_EXCEEDED");assert.equal(n,128);
+ const rows=Array.from({length:501},(_,id)=>({id}));
+ const uncounted=await readPages(()=>({range:async(a,b)=>({data:rows.slice(a,Math.min(b+1,a+250))})}));
+ assert.deepEqual(uncounted.data,rows);
+});

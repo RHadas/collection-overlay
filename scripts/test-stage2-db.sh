@@ -6,7 +6,7 @@ set -euo pipefail
 psql_fixture(){ docker exec -i "$SC_TEST_POSTGRES_CONTAINER" psql -X -U postgres -d sc_catalog_fixture -v ON_ERROR_STOP=1 "$@"; }
 [[ "$(psql_fixture -Atc 'SELECT current_database()')" == sc_catalog_fixture ]] || exit 2
 psql_fixture < tests/sql/stage2-fixture.sql
-for file in supabase/migrations/20261229014225_add_verified_collection_moderators.sql supabase/migrations/20261229015630_add_personal_collection_reviews.sql supabase/migrations/20261229021559_release_session_revocation_and_review_author.sql; do psql_fixture < "$file"; done
+for file in supabase/migrations/20261225150655_add_api_rate_limits.sql supabase/migrations/20261225150705_add_service_role_only_policies.sql supabase/migrations/20261225151257_persist_api_rate_limit_counters.sql supabase/migrations/20261229014225_add_verified_collection_moderators.sql supabase/migrations/20261229015630_add_personal_collection_reviews.sql supabase/migrations/20261229021559_release_session_revocation_and_review_author.sql; do psql_fixture < "$file"; done
 psql_fixture <<'SQL'
 set role service_role;
 insert into public.collection_items(id,twitch_user_id,item_type,title,external_source,external_id,metadata,personal_rating,personal_comment)
@@ -99,4 +99,9 @@ restored(){ docker exec -i "$SC_TEST_POSTGRES_CONTAINER" psql -X -U postgres -d 
 if restored < docs/catalog-v2-rollback-draft.sql >"$log/rollback" 2>&1; then echo 'Unsafe rollback unexpectedly accepted'; exit 1; fi
 grep -q CATALOG_V2_ROLLBACK_BLOCKED_BY_NEW_IDENTITIES "$log/rollback"
 [[ "$(restored -Atc 'select count(*) from public.collection_items')" == "$(psql_fixture -Atc 'select count(*) from public.collection_items')" ]]
+for table in collection_items streamers sc_catalog_controls sc_catalog_health sc_catalog_limits collection_moderators moderator_activity; do
+ query="select md5(coalesce(string_agg(to_jsonb(r)::text, E'\\n' order by to_jsonb(r)::text),'')) from public.$table as r"
+ [[ "$(restored -Atc "$query")" == "$(psql_fixture -Atc "$query")" ]] || { echo "Restore content mismatch: $table"; exit 1; }
+done
+echo 'PASS: full synthetic row content equality after restore across collections, roles, controls, health, limits and moderator records'
 echo 'PASS: disposable backup/restore, legacy data preserved, unsafe rollback with V2 identities refused'

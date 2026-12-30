@@ -1,0 +1,30 @@
+name: Stage II isolated keyed catalog probes
+on:
+  pull_request:
+    types: [labeled]
+    branches: [main, feature/multi-streamer-platform]
+permissions:
+  contents: read
+jobs:
+  keyed-contracts:
+    if: github.event.label.name == 'sc-stage2-live-probe' && github.event.pull_request.number == 31 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'internal-release-audit-catalog-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Explicit bounded keyed API tests (test credentials only)
+        env:
+          SC_TEST_LIVE_CATALOG: 'yes'
+          SC_TEST_RAWG_API_KEY: ${{ secrets.SC_TEST_RAWG_API_KEY }}
+          SC_TEST_IGDB_CLIENT_ID: ${{ secrets.SC_TEST_IGDB_CLIENT_ID }}
+          SC_TEST_IGDB_CLIENT_SECRET: ${{ secrets.SC_TEST_IGDB_CLIENT_SECRET }}
+          SC_TEST_STEAM_WEB_API_KEY: ${{ secrets.SC_TEST_STEAM_WEB_API_KEY }}
+          SC_TEST_TMDB_API_KEY: ${{ secrets.SC_TEST_TMDB_API_KEY }}
+          SC_TEST_OMDB_API_KEY: ${{ secrets.SC_TEST_OMDB_API_KEY }}
+        run: node scripts/live-catalog-matrix.cjs

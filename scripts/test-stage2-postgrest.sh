@@ -14,10 +14,11 @@ ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{println .IPAddress}
 [[ "$network" =~ ^[a-zA-Z0-9_.-]+$ && "$ip" =~ ^[0-9.]+$ ]] || exit 2
 container=$(docker run --detach --rm --network "$network" --publish 127.0.0.1::3000 \
   -e "PGRST_DB_URI=postgres://sc_fixture_authenticator:fixture-only-postgrest-password@$ip:5432/sc_catalog_fixture" \
-  -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_DB_MAX_ROWS=500 \
+  -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_DB_MAX_ROWS=250 \
   -e PGRST_JWT_SECRET=fixture-only-stage2-postgrest-jwt-not-a-secret \
   postgrest/postgrest:v12.2.12)
 trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
 addr=$(docker port "$container" 3000/tcp)
 [[ "$addr" =~ ^127\.0\.0\.1:[0-9]+$ ]] || exit 2
 SC_TEST_POSTGREST_PORT="${addr##*:}" node scripts/test-stage2-postgrest.cjs
+SC_TEST_POSTGREST_PORT="${addr##*:}" node scripts/test-stage2-http.cjs

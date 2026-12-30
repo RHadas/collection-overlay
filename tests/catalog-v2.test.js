@@ -182,3 +182,13 @@ test("server search rejects irrelevant provider hits while preserving distinct M
  // Import confidence logic still receives raw candidates, not UI suggestions.
  assert.equal((await lookup("movie","unrelatedzzz",{env,fetch,rank:false})).results.length,3);
 });
+test("OMDb direct IMDb lookup rejects a different provider identity",async()=>{
+ const fetch=async()=>reply({Response:"True",Type:"movie",imdbID:"tt1234567",Title:"The Matrix"});
+ await assert.rejects(lookup("movie","tt0133093",{env:{CATALOG_V2_ENABLED:"true",OMDB_ENABLED:"true",OMDB_API_KEY:"fixture"},fetch}),/CATALOG_LOOKUP_FAILED/);
+});
+test("IGDB refuses empty access token without calling downstream",async()=>{
+ let calls=0;
+ const fetch=async()=>{calls++;return reply({access_token:"",expires_in:3600})};
+ await assert.rejects(lookup("game","routine",{env:{CATALOG_V2_ENABLED:"true",IGDB_ENABLED:"true",IGDB_CLIENT_ID:"fixture",IGDB_CLIENT_SECRET:"fixture"},fetch}),/CATALOG_LOOKUP_FAILED/);
+ assert.equal(calls,1);
+});

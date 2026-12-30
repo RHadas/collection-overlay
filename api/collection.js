@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
   const owner = auth.collectionId;
 
   if (req.method === "GET") {
-    const { data, error } = await readPages(()=>supabase.from("collection_items").select("*")
+    const { data, error } = await readPages(options=>supabase.from("collection_items").select("*",options)
       .eq("twitch_user_id", owner).order("item_type").order("title").order("id"));
     if (error) return send(res, 500, { error: "DATABASE_ERROR" });
     return send(res, 200, { items: data || [] });
@@ -66,7 +66,7 @@ module.exports = async function handler(req, res) {
       cover_url, metadata, personal_rating, personal_comment, personal_comment_author: personal_comment ? reviewLogin(auth.session) : null
     };
     if(process.env.CATALOG_V2_ENABLED==="true"){
-      const existing=await readPages(()=>supabase.from("collection_items").select("id,item_type,title,external_id,external_source,metadata").eq("twitch_user_id",owner).eq("item_type",row.item_type).order("id"));
+      const existing=await readPages(options=>supabase.from("collection_items").select("id,item_type,title,external_id,external_source,metadata",options).eq("twitch_user_id",owner).eq("item_type",row.item_type).order("id"));
       if(existing.error)return send(res,500,{error:"DATABASE_ERROR"});
       if((existing.data||[]).some(x=>sameCatalogItem(x,row)))return send(res,409,{error:"DUPLICATE"});
     }
