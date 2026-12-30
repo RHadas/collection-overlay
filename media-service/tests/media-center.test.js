@@ -162,3 +162,23 @@ test("Telegram gateway, timeout, malformed success and rate-limit cannot become 
 test("an editorial seed without real screenshots is an announcement, never a demonstration",()=>{
  for(const key of ["creator","viewer","features"]){const post=drafts.find(d=>d.seed_key===key);assert.doesNotMatch(post.body,/демонстрация|feature preview/i);}
 });
+test("100 concurrent dispatches of the same draft send exactly one owner preview",async()=>{
+ const db=database({status:"draft",photo_file_id:"valid_file_id"});
+ let sent=0;const tg=async (method,b)=>{assert.equal(method,"sendPhoto");assert.equal(b.chat_id,String(owner));sent++;await new Promise(r=>setTimeout(r,5));return {message_id:4,chat:{id:owner}}};
+ const attempts=await Promise.allSettled(Array.from({length:100},()=>dispatchDraft(db,tg,{id,revision})));
+ assert.equal(attempts.filter(x=>x.status==="fulfilled").length,1);assert.equal(sent,1);
+ assert.equal(db.rows.sc_media_posts[0].status,"pending");
+});
+test("1000 repeated approval callbacks publish once in the synthetic race",async()=>{
+ const db=database(),t=telegram();
+ await Promise.all(Array.from({length:1000},()=>handleWebhook(db,t.tg,c,callback())));
+ assert.equal(t.count(),1);assert.equal(db.rows.sc_media_posts[0].status,"published");
+});
+test("large synthetic queue stays at 50 posts per request and retains legacy cap",async()=>{
+ const {readQueue}=require("../api/media")._test;
+ const posts=Array.from({length:10000},(_,i)=>({id:String(i),title:"Post "+i}));
+ let selected=0;
+ const db={from(){const q={select(){return q},eq(){return q},order(){return q},single:async()=>({data:{owner_chat_id:"secret",channel_id:"secret"}}),range:async(a,b)=>{selected=Math.max(selected,b-a+1);return{data:posts.slice(a,b+1)}},limit:async(n)=>({data:posts.slice(0,n)})};return q}};
+ for(const page of ["0","50","199","200"]){const r=await readQueue(db,page);assert.ok(r.posts.length<=50);assert.equal(r.has_more,Number(page)<199);}
+ assert.equal(selected,51);assert.equal((await readQueue(db)).posts.length,150);
+});

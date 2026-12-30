@@ -28,3 +28,13 @@ Localizes the Media Center header/owner-only label in both directions, keeps the
 
 ### Owner fixture feedback — instant language switching
 The language switch now relocalizes the existing document without confirmation, navigation, or a fresh API request. It preserves the in-memory owner session, draft form values, and current queue page. Only UI strings are translated. Publication approval and security behavior are unchanged.
+
+### Stage II: synthetic concurrency checkpoint
+The existing private approval flow is now rehearsed with 100 overlapping
+owner-preview dispatches and 1,000 repeated approval callbacks against the
+in-memory conditional-update fixture. Each must produce only one mock send.
+A 10,000-row synthetic queue must retain 50-row paging (51 fetched to detect
+the next page) and the existing 150-row legacy API cap. These are logic/race
+tests, not real Telegram throughput or a load test against Supabase.
+No bot, scheduler, webhook, credentials, production database or hosting
+configuration is changed by running these tests.
