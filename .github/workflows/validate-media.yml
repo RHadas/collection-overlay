@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 8
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_DB: sc_media_fixture
           POSTGRES_PASSWORD: fixture-only-not-a-real-secret

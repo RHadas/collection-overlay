@@ -78,3 +78,8 @@ and denial when rate limited. Test credentials and mocked network only.
 Disposable backup/restore now also compares whole synthetic row content
 across posts, settings and rate-limit tables; no real records, Vault or pg_net.
 The isolated bot/hosted infrastructure and owner-approved release remain gates.
+
+
+### V9 PostgreSQL major-version alignment
+
+The existing PostgreSQL 16 isolated queue/claim/migration/restore rehearsal passed. The review-only CI container now uses PostgreSQL 17 to match the previously observed major version of both hosted Supabase projects. The synthetic fixture still does not verify Supabase-managed Vault/pg_net, database grants or Telegram connectivity on hosted infrastructure. The existing bot, webhook, schedules, working databases, deployment and secret settings remain untouched. No new service or paid plan is required; any real end-to-end bot check must use an independently provisioned test bot and isolated database, not the live channel or webhook.
