@@ -24,9 +24,9 @@ global.fetch=async (input,opts={})=>{
  const u=new URL(String(input));
  if(u.origin===dbOrigin&&u.pathname.startsWith("/rest/v1/"))return realFetch(dbOrigin+u.pathname.slice(8)+u.search,{...opts,redirect:"error"});
  if(u.origin==="https://www.wikidata.org"&&u.pathname==="/w/api.php"){
-  providerCalls++;assert.equal(u.searchParams.get("ids"),"Q83495");assert.equal(u.searchParams.get("action"),"wbgetentities");
+  providerCalls++;assert.equal(u.searchParams.get("ids"),"Q9999988");assert.equal(u.searchParams.get("action"),"wbgetentities");
   const claim=value=>({mainsnak:{datavalue:{value}}});
-  return Response.json({entities:{Q83495:{id:"Q83495",labels:{en:{value:"The Matrix"}},claims:{P31:[claim({id:"Q11424"})],P345:[claim("tt0133093")],P4947:[claim("603")]}}}});
+  return Response.json({entities:{Q9999988:{id:"Q9999988",labels:{en:{value:"Fixture film catalog"}},claims:{P31:[claim({id:"Q11424"})],P345:[claim("tt9999999")],P4947:[claim("9999999")]}}}});
  }
  throw new Error("FIXTURE_OUTBOUND_BLOCKED");
 };
@@ -74,9 +74,9 @@ async function run(){
  assert.equal(publicRes.headers.get("access-control-allow-origin"),"https://fixture.ext-twitch.tv");
  assert.equal((await call("extension-collection?channel_id=900000002",{requestOrigin:"https://unrelated.invalid"})).headers.get("access-control-allow-origin"),null);
  assert.equal((await call("extension-collection?channel_id=900000003")).status,403);
- const found=await call("search?type=movie&q=wikidata%3AQ83495",ownerReq);
- assert.equal(found.status,200);assert.equal(found.body.results.length,1);const movie=found.body.results[0];assert.equal(movie.external_id,"Q83495");
- const again=await call("search?type=movie&q=wikidata%3AQ83495",ownerReq);assert.equal(again.status,200);assert.equal(providerCalls,1);
+ const found=await call("search?type=movie&q=wikidata%3AQ9999988",ownerReq);
+ assert.equal(found.status,200);assert.equal(found.body.results.length,1);const movie=found.body.results[0];assert.equal(movie.external_id,"Q9999988");
+ const again=await call("search?type=movie&q=wikidata%3AQ9999988",ownerReq);assert.equal(again.status,200);assert.equal(providerCalls,1);
  const add=await call("collection",{...ownerReq,method:"POST",body:{...movie,personal_rating:9,personal_comment:"Fixture review"}});
  assert.equal(add.status,201);const id=add.body.item.id;assert.equal(add.body.item.personal_comment_author,"fixture_owner");
  assert.equal((await call("collection",{...ownerReq,method:"POST",body:movie})).status,409);
@@ -84,11 +84,11 @@ async function run(){
  assert.equal(control.status,200);assert.ok(control.body.health.limits.ready);assert.ok(control.body.health.sources.find(s=>s.source==="wikidata").cache_hits>=1);
  const off=await call("admin",{...ownerReq,method:"POST",body:{action:"set_feature_control",name:"catalog_v2",enabled:false,revision:control.body.revision}});
  assert.equal(off.status,200);
- assert.equal((await call("search?type=movie&q=wikidata%3AQ83495",ownerReq)).status,503);assert.equal(providerCalls,1);
+ assert.equal((await call("search?type=movie&q=wikidata%3AQ9999988",ownerReq)).status,503);assert.equal(providerCalls,1);
  const disabledAdd=await call("collection",{...ownerReq,method:"POST",body:{...movie,title:"Other fixture",external_id:"Q12345",metadata:{}}});
  assert.equal(disabledAdd.status,400);
  const saved=await call("collection?id="+id,{...ownerReq,method:"PUT",body:{personal_rating:10}});
- assert.equal(saved.status,200);assert.equal(saved.body.item.external_id,"Q83495");assert.equal(saved.body.item.personal_comment,"Fixture review");
+ assert.equal(saved.status,200);assert.equal(saved.body.item.external_id,"Q9999988");assert.equal(saved.body.item.personal_comment,"Fixture review");
  const visible=await call("extension-collection?channel_id=900000001");
  assert.equal(visible.body.movies.find(x=>x.id===id).score,"10");
  // Same signed-account quota follows the identity across IP changes.

@@ -61,7 +61,7 @@ Workflow `.github/workflows/stage2-live-catalog.yml` runs only on a fresh
 `sc-stage2-live-probe` label event on same-repository draft PR #31 and its
 specific branch, checking out that exact head SHA. No automatic live keyed
 calls on pushes/PR synchronization. After keys are in place, the owner explicitly
-authorizes adding that label. Run bounded queries only; at most 4 requests per
+authorizes adding that label. Run a direct identity and a normal title probe per provider; at most 4 requests per
 provider (20 maximum for all five), no external data logs, no credentials in
 output, no deployment. Missing credential => blocked, not pass. Any blocked or
 failed provider makes the optional keyed contract job non-green. Remove label

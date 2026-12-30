@@ -67,3 +67,12 @@ test("Wikidata Russian title smoke requires two real-shape responses, filters no
  });
  assert.deepEqual(result,{source:"wikidata-search",status:"pass",requests:2});
 });
+test("test key smoke now checks routine title and localized film title as well as direct identity",async()=>{
+ const input={SC_TEST_LIVE_CATALOG:"yes",SC_TEST_RAWG_API_KEY:"fixture",SC_TEST_TMDB_API_KEY:"fixture",SC_TEST_OMDB_API_KEY:"fixture"};
+ const rawg=await smoke("rawg-search",input,async u=>{assert.equal(new URL(u).searchParams.get("search").toLowerCase(),"routine");return{ok:true,json:async()=>({results:[{name:"ROUTINE",id:12}]})}});
+ assert.equal(rawg.status,"pass");
+ const tmdb=await smoke("tmdb-search",input,async u=>{const p=new URL(u).searchParams;assert.equal(p.get("language"),"ru-RU");assert.ok(p.get("query"));return{ok:true,json:async()=>({results:[{id:603,title:"Матрица",original_title:"The Matrix"}]})}});
+ assert.equal(tmdb.status,"pass");
+ const omdb=await smoke("omdb-search",input,async u=>{assert.ok(new URL(u).searchParams.get("s"));return{ok:true,json:async()=>({Response:"True",Search:[{imdbID:"tt0133093",Title:"The Matrix",Type:"movie",Year:"1999"}]})}});
+ assert.equal(omdb.status,"pass");
+});

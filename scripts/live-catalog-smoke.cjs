@@ -11,7 +11,12 @@ const specs={
  tmdb:{type:"movie",q:"https://www.imdb.com/title/tt0133093/",keys:["TMDB_API_KEY"],expect:x=>x.external_id==="603"},
  omdb:{type:"movie",q:"tt0133093",keys:["OMDB_API_KEY"],flag:"OMDB_ENABLED",expect:x=>x.external_id==="tt0133093"},
  wikidata:{type:"movie",q:"wikidata:Q83495",keys:[],flag:"WIKIDATA_ENABLED",expect:x=>x.metadata.catalog_ids.omdb==="tt0133093"&&x.metadata.catalog_ids.tmdb==="603"&&/matrix/i.test(x.title)},
- "wikidata-search":{type:"movie",q:"Матрица",keys:[],flag:"WIKIDATA_ENABLED",expect:x=>x.metadata.catalog_ids.omdb==="tt0133093"&&x.metadata.catalog_ids.tmdb==="603"&&/matrix|матрица/i.test(x.title)}
+ "wikidata-search":{type:"movie",q:"Матрица",keys:[],flag:"WIKIDATA_ENABLED",expect:x=>x.metadata.catalog_ids.omdb==="tt0133093"&&x.metadata.catalog_ids.tmdb==="603"&&/matrix|матрица/i.test(x.title)},
+ "rawg-search":{type:"game",q:"Routine",keys:["RAWG_API_KEY"],expect:x=>/^routine$/i.test(x.title)},
+ "igdb-search":{type:"game",q:"Routine",keys:["IGDB_CLIENT_ID","IGDB_CLIENT_SECRET"],flag:"IGDB_ENABLED",expect:x=>/^routine$/i.test(x.title)},
+ "steam-search":{type:"game",q:"Routine",keys:["STEAM_WEB_API_KEY"],flag:"STEAM_CATALOG_ENABLED",expect:x=>x.external_id==="606160"},
+ "tmdb-search":{type:"movie",q:"Матрица",keys:["TMDB_API_KEY"],expect:x=>x.external_id==="603"},
+ "omdb-search":{type:"movie",q:"The Matrix",keys:["OMDB_API_KEY"],flag:"OMDB_ENABLED",expect:x=>x.external_id==="tt0133093"}
 };
 async function smoke(source,inputEnv=process.env,fetch=global.fetch){
  const spec=specs[source];if(!spec||!Object.hasOwn(specs,source))throw new Error("UNKNOWN_PROVIDER");
@@ -22,7 +27,7 @@ async function smoke(source,inputEnv=process.env,fetch=global.fetch){
  const boundedFetch=async(url,opts)=>{if(++calls>4)throw new Error("REQUEST_BUDGET_EXCEEDED");return fetch(url,opts)};
  try{
   let steamIndex;
-  if(source==="steam"){
+  if(source==="steam"||source==="steam-search"){
    const page=await fetchPage(env.STEAM_WEB_API_KEY,606159,100,boundedFetch);
    steamIndex=page.apps.map(a=>({id:String(a.appid),name:a.name,key:normalize(a.name)}));
   }
