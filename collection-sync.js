@@ -2,7 +2,7 @@
 (function (root) {
   async function fetchCollection(url, {
     fetchImpl = globalThis.fetch, signal, timeouts = [20000, 25000],
-    delay = ms => new Promise(resolve => setTimeout(resolve, ms)), onRetry = () => {}
+    delay = ms => new Promise(resolve => setTimeout(resolve, ms)), onRetry = () => {}, summary = false
   } = {}) {
     let lastError;
     for (let attempt = 0; attempt < timeouts.length; attempt++) {
@@ -23,6 +23,7 @@
           throw error;
         }
         const data = await response.json();
+        if(summary && data?.counts && ["games","movies"].every(k=>Number.isSafeInteger(data.counts[k])&&data.counts[k]>=0))return data;
         if (!data || !Array.isArray(data.games) || !Array.isArray(data.movies)) {
           retryable = false;
           throw new Error("INVALID_COLLECTION_RESPONSE");
@@ -44,3 +45,4 @@
   if (typeof module !== "undefined" && module.exports) module.exports = { fetchCollection };
   else root.SCCollectionSync = { fetchCollection };
 })(typeof window !== "undefined" ? window : globalThis);
+

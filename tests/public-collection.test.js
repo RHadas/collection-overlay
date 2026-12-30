@@ -37,6 +37,7 @@ function depsFor({ streamer, items = [] } = {}) {
             select() { return this; },
             eq(key, value) { calls[calls.length - 1][key] = value; return this; },
             order() { return this; },
+            range(from,to) { return Promise.resolve({...result,data:result.data.slice(from,to+1)}); },
             maybeSingle() { return Promise.resolve(result); },
             then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); }
           };
@@ -92,4 +93,21 @@ test("answers CORS preflight without querying the database", async () => {
   assert.equal(res.statusCode, 204);
   assert.equal(res.headers["Access-Control-Allow-Methods"], "GET, OPTIONS");
   assert.equal(deps.calls.length, 0);
+});
+
+test("count-only configuration response is available only for approved channels and does not fetch full items",async()=>{
+ const deps=depsFor({streamer:{access_status:"approved"}});
+ const calls=[];
+ deps.getSupabase=()=>({from(table){
+   let type;
+   return {select(fields,options){calls.push({table,fields,options});return this},eq(k,v){if(k==="item_type")type=v;return this},maybeSingle:async()=>({data:{access_status:"approved"},error:null}),then(resolve,reject){return Promise.resolve({count:type==="game"?45:9,error:null}).then(resolve,reject)}};
+ }});
+ const res=response();
+ await createExtensionCollectionHandler(deps)({method:"GET",query:{channel_id:"123",summary:"1"},headers:{}},res);
+ assert.equal(res.statusCode,200);assert.deepEqual(JSON.parse(res.body).counts,{games:45,movies:9});
+ assert.equal(calls.filter(x=>x.table==="collection_items").length,2);
+ assert.ok(calls.filter(x=>x.table==="collection_items").every(x=>x.options.head===true&&x.options.count==="exact"));
+ const denied=response();
+ await createExtensionCollectionHandler(depsFor({streamer:{access_status:"suspended"}}))({method:"GET",query:{channel_id:"123",summary:"1"},headers:{}},denied);
+ assert.equal(denied.statusCode,403);
 });

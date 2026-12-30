@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-sc-surface="viewer">
 <head>
   <meta charset="UTF-8" />
   <meta name="sc-ui-version" content="SC-20261229-R9">
@@ -180,11 +180,12 @@
       text-transform: uppercase;
     }
 
+    .tabs-row { display:flex; align-items:center; flex-shrink:0; background:var(--bg-void); border-bottom:1px solid var(--border-dim); }
     .tabs {
+      flex:1; min-width:0;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       background: var(--bg-void);
-      border-bottom: 1px solid var(--border-dim);
       flex-shrink: 0;
     }
     .tab-btn {
@@ -376,14 +377,15 @@
     body.twitch-mode .item-thumb { width: 56px; height: 34px; }
     body.twitch-mode .thumb-cat { font-size: 6.5px; padding: 1px 3px; }
     body.twitch-mode .item-title {
-      font-size: 13px;
+      font-size: 14px;
+      overflow-wrap: anywhere;
       white-space: normal;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    body.twitch-mode .item-sub { font-size: 10px; }
+    body.twitch-mode .item-sub { font-size: 11px; }
     body.twitch-mode .item-score { display: none; }
 
     .empty-state {
@@ -576,7 +578,7 @@
       </div>
     </div>
 
-    <div class="tabs" id="tabsContainer"></div>
+    <div class="tabs-row" data-sc-language><div class="tabs" id="tabsContainer"></div></div>
 
     <div class="search-bar">
       <span class="search-prefix">&gt;</span>
@@ -598,7 +600,7 @@
       </nav>
     </div>
 
-    <details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><img src="tmdb-logo.svg" width="44" alt="The Movie Database (TMDB)" style="display:block;height:auto;max-width:100%;margin:6px 0 0"><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p style="margin:5px 0 0;overflow-wrap:anywhere">Поддержка: streamercollection.app@proton.me</p></details>
+    <details class="sc-credits" style="font:10px/1.5 sans-serif;color:#9da9ba;padding:6px 10px;flex-shrink:0"><summary style="cursor:pointer">Источники данных // <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">RAWG ↗</a> · <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">TMDB ↗</a></summary><img src="tmdb-logo.svg" width="44" alt="The Movie Database (TMDB)" style="display:block;height:auto;max-width:100%;margin:6px 0 0"><p style="margin:5px 0 0">This product uses the TMDB API but is not endorsed or certified by TMDB. Additional catalogs when enabled: IGDB · Steam · Wikidata · OMDb.</p><p style="margin:5px 0 0;overflow-wrap:anywhere">Поддержка: streamercollection.app@proton.me</p></details>
     <div class="detail-modal" id="detailModal">
       <div class="detail-topbar">
         <span class="detail-code">DOSSIER // RECORD</span>
@@ -615,8 +617,10 @@
   </div>
 </div>
 
+<script src="./sc-i18n.js"></script>
 <script src="./collection-sync.js"></script>
 <script src="./search-core.js"></script>
 <script src="./viewer.js"></script>
 </body>
 </html>
+

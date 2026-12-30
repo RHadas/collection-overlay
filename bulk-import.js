@@ -72,14 +72,15 @@ function parseJobs(input, format = "txt") {
 }
 
 
+const tr=value=>globalThis.SC_I18N?.t(value)??value;
 const MAX_ITEMS=500, BATCH_SIZE=25;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function run({text,format,defaultType="auto",send,onProgress=()=>{},sleep=pause}){
   if(!["auto","game","movie"].includes(defaultType))throw new Error("INVALID_IMPORT_TYPE");
-  if(typeof text!=="string"||!text.trim()||text.length>200000)throw new Error("Нужен непустой файл до 200 КБ.");
+  if(typeof text!=="string"||!text.trim()||text.length>200000)throw new Error(tr("Нужен непустой файл до 200 КБ."));
   const jobs=parseJobs(text,format);
-  if(!jobs.length)throw new Error("Файл не содержит названий.");
-  if(jobs.length>MAX_ITEMS)throw new Error("Максимум "+MAX_ITEMS+" записей в одном файле.");
+  if(!jobs.length)throw new Error(tr("Файл не содержит названий."));
+  if(jobs.length>MAX_ITEMS)throw new Error(tr("Максимум ")+MAX_ITEMS+tr(" записей в одном файле."));
   const result={total:jobs.length,processed:0,added:0,updated:0,skipped:0,failed:0,results:[],stopped:false,stopReason:""};
   for(let offset=0;offset<jobs.length;offset+=BATCH_SIZE){
     const chunk=jobs.slice(offset,offset+BATCH_SIZE);
@@ -110,17 +111,17 @@ async function run({text,format,defaultType="auto",send,onProgress=()=>{},sleep=
   return result;
 }
 function progress(d){
-  return "ИМПОРТ // "+d.processed+" / "+d.total+" · "+(d.waiting?"Ожидание лимита: "+d.waiting+" сек.":"Проверяем каталоги и коллекцию…")+" Не закрывай страницу.";
+  return tr("ИМПОРТ // ")+d.processed+" / "+d.total+" · "+(d.waiting?tr("Ожидание лимита: ")+d.waiting+tr(" сек."):tr("Проверяем каталоги и коллекцию…"))+tr(" Не закрывай страницу.");
 }
 function pendingReviews(report){return (report?.results||[]).filter(x=>x.status==="REVIEW"&&!x.reviewResolved);}
 function markReviewResolved(report,entry){if(report?.results.includes(entry)&&entry.status==="REVIEW")entry.reviewResolved=true;}
 function formatReport(d){
   const remaining=pendingReviews(d).length,failed=d.results.filter(x=>x.status==="FAILED").length,resolved=d.results.filter(x=>x.reviewResolved).length;
-  const header=(d.stopped?"IMPORT_STOPPED":"IMPORT_DONE")+" // "+d.processed+" / "+d.total+" · "+d.added+" добавлено · "+d.updated+" обновлено · "+d.skipped+" уже есть"+(remaining?" · "+remaining+" уточнить":"")+(failed?" · "+failed+" ошибок":"")+(resolved?" · "+resolved+" уточнено":"");
-  return header+(d.stopped?"\nОстановка: "+d.stopReason+". Не подтверждено: "+(d.total-d.processed)+". Можно повторить файл после устранения ошибки.":"");
+  const header=(d.stopped?"IMPORT_STOPPED":"IMPORT_DONE")+" // "+d.processed+" / "+d.total+" · "+d.added+tr(" добавлено · ")+d.updated+tr(" обновлено · ")+d.skipped+tr(" уже есть")+(remaining?" · "+remaining+tr(" уточнить"):"")+(failed?" · "+failed+tr(" ошибок"):"")+(resolved?" · "+resolved+tr(" уточнено"):"");
+  return header+(d.stopped?(globalThis.SC_I18N?.locale==="en"?"\nStopped: ":"\nОстановка: ")+d.stopReason+tr(". Не подтверждено: ")+(d.total-d.processed)+tr(". Можно повторить файл после устранения ошибки."):"");
 }
 function reviewReason(reason){
- return ({TYPE_UNCLEAR_USE_GAME_OR_MOVIE_PREFIX:"Неоднозначный тип или название",TYPE_NOT_FOUND_USE_GAME_OR_MOVIE_PREFIX:"Не найдено в каталогах",TITLE_AMBIGUOUS:"Несколько совпадений",TITLE_NOT_FOUND:"Нет точного совпадения",CATALOG_LOOKUP_FAILED:"Каталог недоступен"})[reason]||"Не удалось обработать";
+ return ({TYPE_UNCLEAR_USE_GAME_OR_MOVIE_PREFIX:tr("Неоднозначный тип или название"),TYPE_NOT_FOUND_USE_GAME_OR_MOVIE_PREFIX:tr("Не найдено в каталогах"),TITLE_AMBIGUOUS:tr("Несколько совпадений"),TITLE_NOT_FOUND:tr("Нет точного совпадения"),CATALOG_LOOKUP_FAILED:tr("Каталог недоступен")})[reason]||tr("Не удалось обработать");
 }
 function renderReview(container,report,onSelect){
   const previousScroll=container.querySelector?.(".import-review-list")?.scrollTop||0;
@@ -128,15 +129,15 @@ function renderReview(container,report,onSelect){
   const reviews=pendingReviews(report),failures=(report?.results||[]).filter(x=>x.status==="FAILED");
   container.hidden=!reviews.length&&!failures.length;
   if(container.hidden)return;
-  const summary=document.createElement("summary");summary.textContent="Уточнить ("+reviews.length+")"+(failures.length?" · ошибок "+failures.length:"");container.append(summary);
+  const summary=document.createElement("summary");summary.textContent=tr("Уточнить (")+reviews.length+")"+(failures.length?tr(" · ошибок ")+failures.length:"");container.append(summary);
   const list=document.createElement("div");list.className="import-review-list";container.append(list);
   for(const entry of [...reviews,...failures]){
     const row=document.createElement("div");row.className="import-review-row";
     const text=document.createElement("div");text.className="import-review-title";
     const title=document.createElement("strong");title.textContent=entry.title;text.append(title);
     const reason=document.createElement("small");reason.textContent=reviewReason(entry.reason);text.append(reason);row.append(text);
-    if(entry.status==="REVIEW"){const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="Найти";button.setAttribute("aria-label","Найти "+entry.title);button.addEventListener("click",()=>onSelect(entry));row.append(button);}
-    else{const note=document.createElement("small");note.textContent="Повтори импорт";row.append(note);}
+    if(entry.status==="REVIEW"){const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=tr("Найти");button.setAttribute("aria-label",tr("Найти ")+entry.title);button.addEventListener("click",()=>onSelect(entry));row.append(button);}
+    else{const note=document.createElement("small");note.textContent=tr("Повтори импорт");row.append(note);}
     list.append(row);
   }
   container.open=true;list.scrollTop=previousScroll;
@@ -153,3 +154,4 @@ async function saveCatalogSelection({hide,save,accept,restore}){
 }
 return {parseJobs,run,progress,formatReport,renderReview,pendingReviews,markReviewResolved,mergeSavedItem,saveCatalogSelection,MAX_ITEMS,BATCH_SIZE};
 });
+

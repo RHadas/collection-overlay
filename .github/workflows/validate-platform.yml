@@ -27,3 +27,76 @@ jobs:
           npm run check
       - name: Run overlay mapping tests
         run: npm test
+      - name: Rehearse release packages locally, verify allowlists and reproducibility
+        if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
+        run: python3 scripts/verify-release-artifacts.py
+      - name: Synthetic load and cache-boundary benchmark (no external traffic)
+        if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
+        run: node scripts/benchmark-stage2.cjs
+      - name: Public Wikidata contract probe (one request, no secrets)
+        if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          SC_TEST_LIVE_CATALOG: 'yes'
+        run: node scripts/live-catalog-smoke.cjs wikidata
+      - name: Public Wikidata Russian title search (two requests, no secrets)
+        if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          SC_TEST_LIVE_CATALOG: 'yes'
+        run: node scripts/live-catalog-smoke.cjs wikidata-search
+
+  stage2-isolated-postgres:
+    if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: sc_catalog_fixture
+          POSTGRES_PASSWORD: fixture-only-not-a-real-secret
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sc_catalog_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate SQL drafts, service-only permissions and concurrent inserts
+        env:
+          SC_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/test-stage2-db.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test real PostgREST and Supabase client against the disposable fixture
+        env:
+          SC_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/test-stage2-postgrest.sh
+  stage2-isolated-browser:
+    if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 404ef002292adf5ef6ca65f5b804c413fb5e067c
+          path: .fixture-media
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install pinned browser test tooling (runner only)
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Build fixture-only stand and test all five panels without network
+        run: |
+          python3 scripts/isolated-demo/build.py --media .fixture-media/media-service --out "$RUNNER_TEMP/sc-stand/index.html"
+          node scripts/isolated-demo/test.cjs "$RUNNER_TEMP/sc-stand/index.html"
+          node scripts/isolated-demo/smoke.cjs "$RUNNER_TEMP/sc-stand/index.html"

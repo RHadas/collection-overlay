@@ -1,3 +1,4 @@
+const tr=value=>globalThis.SC_I18N?.t(value)??value;
 const IS_TWITCH_MODE = window.self !== window.top;
   if (IS_TWITCH_MODE) document.body.classList.add("twitch-mode");
 
@@ -12,11 +13,13 @@ const IS_TWITCH_MODE = window.self !== window.top;
   let DATA = { games: [], movies: [] };
   let twitchChannelId = null;
 
-  const TABS = [
-    { id: "games", label: "ИГРЫ", icon: "GAME", section: "DATASET // ПРОЙДЕНО", short: "GAME" },
-    { id: "movies", label: "ФИЛЬМЫ", icon: "FILM", section: "DATASET // ПРОСМОТРЕНО", short: "FILM" }
+  const localizedTabs = () => [
+    { id: "games", label: tr("ИГРЫ"), icon: tr("GAME"), section: tr("DATASET // ПРОЙДЕНО"), short: tr("GAME") },
+    { id: "movies", label: tr("ФИЛЬМЫ"), icon: tr("FILM"), section: tr("DATASET // ПРОСМОТРЕНО"), short: tr("FILM") }
   ];
 
+  let TABS=localizedTabs();
+  let openRecord=null;
   let activeTab = "games";
   let currentPage = 1;
   let searchQuery = "";
@@ -104,15 +107,16 @@ const IS_TWITCH_MODE = window.self !== window.top;
   });
 
   const {normalize,buildSearchEntry,scoreEntry}=SCSearch;
-  let SEARCH_INDEX=[];
+  let SEARCH_INDEX=[], filteredCache=null;
   function rebuildSearchIndex(){
+    filteredCache=null;
     SEARCH_INDEX=TABS.flatMap(tab=>(DATA[tab.id]||[]).map(item=>buildSearchEntry(item,tab.id,tab.short)));
   }
 
   function getItemImageUrl(item) {
     if (!item) return null;
     for (const candidate of [item.cover, item.poster]) {
-      try { const url=new URL(candidate); if(url.protocol==="https:"&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash&&["media.rawg.io","image.tmdb.org","cdn.cloudflare.steamstatic.com"].includes(url.hostname))return url.href; } catch (_) {}
+      try { const url=new URL(candidate); if(url.protocol==="https:"&&!url.username&&!url.password&&!url.port&&!url.search&&!url.hash&&["media.rawg.io","image.tmdb.org","cdn.cloudflare.steamstatic.com","images.igdb.com"].includes(url.hostname))return url.href; } catch (_) {}
     }
     if (/^\d+$/.test(String(item.appid || ""))) return `https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg`;
     return null;
@@ -128,6 +132,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     label.hidden = true;
     const image = document.createElement("img");
     image.alt = "";
+    image.decoding = "async";
     image.referrerPolicy = "no-referrer";
     if (lazy) image.loading = "lazy";
     image.addEventListener("load", () => { label.hidden = true; }, { once: true });
@@ -139,8 +144,12 @@ const IS_TWITCH_MODE = window.self !== window.top;
     image.src = url;
   }
 
-  function getFilteredEntries() {
-    const q = normalize(searchQuery);
+  function getFilteredEntries(){
+    const q=normalize(searchQuery);
+    if(filteredCache?.tab===activeTab&&filteredCache.query===searchQuery)return filteredCache.value;
+    const value=computeFilteredEntries(q);filteredCache={tab:activeTab,query:searchQuery,value};return value;
+  }
+  function computeFilteredEntries(q) {
     if (!q) {
       const tabMeta = TABS.find(t => t.id === activeTab);
       return {
@@ -195,18 +204,18 @@ const IS_TWITCH_MODE = window.self !== window.top;
     const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
     const pageEntries = entries.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 
-    sectionLabel.innerHTML = `<span>${escapeHtml(sectionText)}</span><span>REC: ${String(total).padStart(2, "0")}</span>`;
+    sectionLabel.innerHTML = `<span>${escapeHtml(sectionText.startsWith("QUERY // ")?tr("QUERY // ")+sectionText.slice("QUERY // ".length):sectionText)}</span><span>${escapeHtml(tr("REC: "))}${String(total).padStart(2, "0")}</span>`;
     listArea.innerHTML = "";
 
     if (!pageEntries.length) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = searchQuery.trim() && (DATA[activeTab] || []).length ? "Ничего не найдено" : (window.__EMPTY_TEXT || "Нет записей");
+      empty.textContent = searchQuery.trim() && (DATA[activeTab] || []).length ? tr("Ничего не найдено") : (window.__EMPTY_TEXT || tr("Нет записей"));
       if (syncState === "error" && (!IS_TWITCH_MODE || twitchChannelId)) {
         const retry = document.createElement("button");
         retry.type = "button";
         retry.className = "sync-retry";
-        retry.textContent = "Повторить";
+        retry.textContent = tr("Повторить");
         retry.addEventListener("click", () => loadData(true));
         empty.appendChild(document.createElement("br"));
         empty.appendChild(retry);
@@ -224,13 +233,15 @@ const IS_TWITCH_MODE = window.self !== window.top;
         let subText;
         if (IS_TWITCH_MODE) {
           const parts = [];
-          if (entry.isSearch) parts.push(entry.tabShort);
-          if (item.sub) parts.push(item.sub);
-          if (item.score && item.score !== "—") parts.push(`SCR ${item.score}`);
+          // The active tab already identifies the media type. Avoid "FILM // Film".
+          if (item.sub && !["Фильм","Игра","Film","Game"].includes(item.sub)) parts.push(item.sub);
+          const year=String(item.meta||"").match(/\b(?:19|20)\d{2}\b/)?.[0];
+          if (year) parts.push(year);
+          if (item.score && item.score !== "—") parts.push(`${tr("SCR ")}${item.score}`);
           subText = parts.join(" // ");
         } else {
           const parts = [];
-          if (item.sub) parts.push(item.sub);
+          if (item.sub) parts.push(["Фильм","Игра"].includes(item.sub)?tr(item.sub):item.sub);
           if (item.meta) parts.push(item.meta);
           subText = parts.join(" // ");
         }
@@ -264,7 +275,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
       btn.className = "page-btn" + (p === currentPage ? " active" : "");
       btn.type = "button";
       btn.textContent = String(p).padStart(2, "0");
-      btn.title = `Страница ${p} из ${totalPages}`;
+      btn.title = (globalThis.SC_I18N?.locale==="en"?`Page ${p} of ${totalPages}`:`Страница ${p} из ${totalPages}`);
       btn.setAttribute("aria-label",btn.title);
       if(p===currentPage)btn.setAttribute("aria-current","page");
       btn.onclick = () => {
@@ -277,12 +288,13 @@ const IS_TWITCH_MODE = window.self !== window.top;
     listAreaWrap.scrollTop = 0;
   }
 
+  let searchRenderFrame;
   searchInput.addEventListener("input", () => {
     searchQuery = searchInput.value.slice(0,120);
     currentPage = 1;
     searchClear.classList.toggle("visible", !!searchQuery.trim());
-    renderTabs();
-    renderList();
+    if(searchRenderFrame)cancelAnimationFrame(searchRenderFrame);
+    searchRenderFrame=requestAnimationFrame(()=>{searchRenderFrame=null;renderList()});
   });
   searchClear.onclick = () => {
     searchInput.value = "";
@@ -301,16 +313,17 @@ const IS_TWITCH_MODE = window.self !== window.top;
   };
 
   function openDetail(item, tabId) {
+    openRecord={item,tabId};
     const hero = document.getElementById("detailHero");
     hero.replaceChildren();
-    renderCover(hero, item, tabId === "movies" ? "FILM" : "GAME");
+    renderCover(hero, item, tabId === "movies" ? tr("FILM") : tr("GAME"));
     document.getElementById("detailTitle").textContent = item.title;
-    document.getElementById("detailMeta").textContent = item.meta || "METADATA_UNAVAILABLE";
-    document.getElementById("detailDesc").textContent = item.desc || "Комментарий не оставлен.";
-    document.getElementById("detailRating").textContent = item.rating || "";
+    document.getElementById("detailMeta").textContent = item.meta || tr("METADATA_UNAVAILABLE");
+    document.getElementById("detailDesc").textContent = item.desc || tr("Комментарий не оставлен.");
+    document.getElementById("detailRating").textContent = (globalThis.SC_I18N?.locale==="en"?String(item.rating||"").replace(/^(Пройдено|Просмотрено)( · Оценка: )?/,(_,status,rating)=>tr(status)+(rating?" · Rating: ":"")):item.rating) || "";
     detailModal.classList.add("open");
   }
-  function closeDetail() { detailModal.classList.remove("open"); }
+  function closeDetail() { openRecord=null;detailModal.classList.remove("open"); }
   document.getElementById("detailClose").onclick = closeDetail;
 
   function getApiBase() {
@@ -346,7 +359,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
       activeChannel = channel;
       DATA = { games: [], movies: [] };
       syncState = "loading";
-      window.__EMPTY_TEXT = channel ? "Загрузка коллекции…" : "Ожидание Twitch…";
+      window.__EMPTY_TEXT = channel ? tr("Загрузка коллекции…") : tr("Ожидание Twitch…");
       rebuildSearchIndex(); renderTabs(); renderList();
       if (channel) {
         const controller = new AbortController();
@@ -358,7 +371,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
               signal: controller.signal,
               onRetry: () => {
                 if (generation !== loadGeneration) return;
-                window.__EMPTY_TEXT = "Сервер отвечает медленно. Повторяем запрос…";
+                window.__EMPTY_TEXT = tr("Сервер отвечает медленно. Повторяем запрос…");
                 renderList();
               }
             }
@@ -367,14 +380,14 @@ const IS_TWITCH_MODE = window.self !== window.top;
           DATA = { games: fetched.games, movies: fetched.movies };
           loaded = true;
           syncState = "loaded";
-          window.__EMPTY_TEXT = "Нет записей";
+          window.__EMPTY_TEXT = tr("Нет записей");
         } catch (error) {
           if (generation !== loadGeneration) return;
           console.error("Platform collection API:", error);
           syncState = error.status === 403 ? "locked" : "error";
           window.__EMPTY_TEXT = error.status === 403
-            ? "Доступ к коллекции не открыт"
-            : "Не удалось загрузить коллекцию. Проверьте соединение и повторите.";
+            ? tr("Доступ к коллекции не открыт")
+            : tr("Не удалось загрузить коллекцию. Проверьте соединение и повторите.");
         } finally {
           if (generation === loadGeneration) { activeController = null; lastSyncAt = Date.now(); }
         }
@@ -384,23 +397,23 @@ const IS_TWITCH_MODE = window.self !== window.top;
       const requested = new URLSearchParams(location.search).get("channel_id");
       const channel = requested && /^\d{1,30}$/.test(requested) ? requested : CONFIG.defaultChannelId;
       syncState = "loading";
-      window.__EMPTY_TEXT = "Загрузка коллекции…";
+      window.__EMPTY_TEXT = tr("Загрузка коллекции…");
       const controller = new AbortController();
       activeController = controller;
       try {
         const fetched = await SCCollectionSync.fetchCollection(
           getApiBase() + "/api/extension-collection?channel_id=" + encodeURIComponent(channel), {
             signal:controller.signal,
-            onRetry:()=>{if(generation===loadGeneration){window.__EMPTY_TEXT="Сервер отвечает медленно. Повторяем запрос…";renderList();}}
+            onRetry:()=>{if(generation===loadGeneration){window.__EMPTY_TEXT=tr("Сервер отвечает медленно. Повторяем запрос…");renderList();}}
           }
         );
         if(generation!==loadGeneration)return;
         DATA={games:fetched.games,movies:fetched.movies};syncState="loaded";
-        window.__EMPTY_TEXT="Нет записей";
+        window.__EMPTY_TEXT=tr("Нет записей");
       } catch(error) {
         if(generation!==loadGeneration)return;
         DATA={games:[],movies:[]};syncState=error.status===403?"locked":"error";
-        window.__EMPTY_TEXT=error.status===403?"Доступ к коллекции не открыт":"Не удалось загрузить коллекцию. Повторите запрос.";
+        window.__EMPTY_TEXT=error.status===403?tr("Доступ к коллекции не открыт"):tr("Не удалось загрузить коллекцию. Повторите запрос.");
       } finally {if(generation===loadGeneration)activeController=null;}
     }
 
@@ -410,9 +423,16 @@ const IS_TWITCH_MODE = window.self !== window.top;
     renderList();
   }
 
+  document.addEventListener("sc:localechange",({detail:{previous,locale}})=>{
+    const scroll=listAreaWrap.scrollTop;
+    TABS=localizedTabs();rebuildSearchIndex();
+    if(window.__EMPTY_TEXT)window.__EMPTY_TEXT=SC_I18N.translateMessage(window.__EMPTY_TEXT,previous,locale);
+    renderTabs();renderList();listAreaWrap.scrollTop=scroll;
+    if(openRecord&&detailModal.classList.contains("open"))openDetail(openRecord.item,openRecord.tabId);
+  });
   loadData();
   if (IS_TWITCH_MODE) setTimeout(() => {
-    if (!twitchChannelId) { window.__EMPTY_TEXT = "Twitch не передал канал. Открой расширение заново."; renderList(); }
+    if (!twitchChannelId) { window.__EMPTY_TEXT = tr("Twitch не передал канал. Открой расширение заново."); renderList(); }
   }, 10000);
 
   if (IS_TWITCH_MODE && window.Twitch && Twitch.ext && Twitch.ext.onAuthorized) {
@@ -424,3 +444,4 @@ const IS_TWITCH_MODE = window.self !== window.top;
       }
     });
   }
+

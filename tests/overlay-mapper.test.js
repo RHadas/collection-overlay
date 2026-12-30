@@ -85,3 +85,11 @@ test("public review uses attributed text, blocks arbitrary covers and safely map
  const item=toOverlayItem({id:"test",title:"Test",item_type:"game",personal_comment:"Review",personal_comment_author:"realmod",cover_url:"https://evil.test/track.jpg",metadata:{legacy:{meta:dangerous,sub:dangerous,appid:dangerous,tags:[dangerous,"ok"]},genre:dangerous,release_date:dangerous,genres:[dangerous]}});
  assert.equal(item.cover,null);assert.equal(item.desc,"@realmod: Review");assert.equal(item.comment_author,"realmod");assert.deepEqual(item.tags,["ok"]);assert.equal(item.meta,"");assert.equal(item.sub,"Игра");
 });
+
+test("public mapper passes only bounded alternate title strings for viewer search",()=>{
+ const item=toOverlayItem({title:"Game",item_type:"game",metadata:{alternative_titles:["Другая игра",{},...Array(35).fill("a".repeat(120))],private_key:"not-public"}});
+ assert.equal(item.alternative_titles.length,20);
+ assert.equal(item.alternative_titles[0],"Другая игра");
+ assert.ok(item.alternative_titles.every(s=>typeof s==="string"&&s.length<=80));
+ assert.equal(Object.hasOwn(item,"metadata"),false);
+});

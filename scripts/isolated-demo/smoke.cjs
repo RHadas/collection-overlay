@@ -1,0 +1,201 @@
+// Fixture-only browser E2E. No real network, API keys, bot or Twitch session.
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.SC_TEST_CHROMIUM_PATH?{executablePath:process.env.SC_TEST_CHROMIUM_PATH}:{})});
+ try{
+ const context=await browser.newContext({viewport:{width:1360,height:950},locale:'ru-RU'});
+ const page=await context.newPage();const network=[],errors=[],dialogs=[];
+ await context.route(/^https?:\/\//,route=>{network.push(new URL(route.request().url()).hostname);return route.abort()});
+ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{dialogs.push(d.message());d.accept()});
+ await page.goto(pathToFileURL(path.resolve(process.argv[2])).href);
+ const panel=page.frameLocator('#panel');
+ let switchSequence=0;
+ async function switchLocale(next){
+  const button=panel.getByRole('button',{name:next==='en'?'Switch to English':'Переключить на русский'});
+  const marker=++switchSequence,dialogCount=dialogs.length;
+  const before=await panel.locator('html').evaluate((_,marker)=>{window.__localeTestMarker=marker;return window.__demoRequestCount},marker);
+  await button.click();
+  const after=await panel.locator('html').evaluate(root=>({locale:root.lang,marker:window.__localeTestMarker,calls:window.__demoRequestCount}));
+  assert.deepEqual(after,{locale:next,marker,calls:before},'language changes instantly in the existing document with no API calls');
+  assert.equal(dialogs.length,dialogCount,'language switch must not open a confirmation');
+ }
+ async function assertFeatureLayout(){
+  const rows=panel.locator('#pcFeatureList .pc-feature-row');await rows.first().waitFor();
+  assert.equal(await rows.count(),5);
+  for(const row of await rows.all()){
+   const geometry=await row.evaluate(el=>{const box=x=>{const b=x.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width,top:b.top,bottom:b.bottom}};return {row:box(el),check:box(el.querySelector('input')),name:box(el.querySelector('.pc-feature-name')),state:box(el.querySelector('.pc-feature-state'))}});
+   const {row:r,check:c,name:n,state:b}=geometry;
+   assert.ok(r.width<=522&&c.width>=14&&c.width<=20,'bounded feature row and checkbox');
+   assert.ok(c.left>=r.left&&c.right<=n.left&&n.left-c.right<=32&&n.right<=b.left&&b.right<=r.right+1,'checkbox, source and status must remain aligned and inside the row');
+  }
+ }
+
+ await panel.locator('#dashboard').waitFor({state:'visible',timeout:15000});
+ await panel.locator('#collectionPages').waitFor({state:'visible'});
+ await panel.getByRole('heading',{name:'01 // ЗАПИСИ КОЛЛЕКЦИИ',exact:true}).waitFor();
+ await panel.getByRole('heading',{name:'02 // РЕДАКТОР ЗАПИСИ',exact:true}).waitFor();
+ await panel.getByRole('heading',{name:'03 // ИМПОРТ ИЗ ФАЙЛА',exact:true}).waitFor();
+ assert.match(await panel.locator('#identity').textContent(),/^КАНАЛ \/\/ DEMO OWNER/);
+ assert.match(await panel.locator('#counts').textContent(),/^\d+ ИГР[АЫ]? · \d+ ФИЛЬМ(?:ОВ|А)?$/);
+ await panel.locator('#catalogQuery').fill('Routine');
+ await panel.locator('#catalogResults').getByText('ROUTINE',{exact:true}).waitFor();
+ await panel.locator('#catalogResults .item').filter({hasText:'ROUTINE'}).locator('[data-add]').click();
+ await panel.locator('#collectionFilter').fill('ROUTINE');
+ await panel.locator('#items').getByText('ROUTINE',{exact:true}).waitFor();
+ await panel.locator('#catalogQuery').fill('Routine');
+ await panel.locator('#catalogResults').getByRole('button',{name:'✓ Уже добавлено'}).waitFor();
+ await panel.locator('#items .item').filter({hasText:'ROUTINE'}).getByRole('button',{name:'Изм.'}).click();
+ await panel.locator('#personalRating').selectOption('7');await panel.locator('#saveItem').click();
+ await page.waitForFunction(()=>window.SCDemoBackend.snapshot().collections[window.SCDemoBackend.owner].some(x=>x.title==='ROUTINE'&&x.personal_rating===7));
+ await panel.locator('#saveItem:not([disabled])').waitFor();
+ await panel.locator('#title').fill('Добавить');
+ await panel.locator('#personalComment').fill('Войти');
+ await panel.locator('#personalRating').selectOption('9');
+ await switchLocale('en');await panel.getByRole('button',{name:'Games',exact:true}).waitFor();
+ await panel.getByRole('heading',{name:'01 // COLLECTION RECORDS',exact:true}).waitFor();
+ await panel.getByRole('heading',{name:'02 // RECORD BUILDER',exact:true}).waitFor();
+ await panel.getByRole('heading',{name:'03 // SMART IMPORT // FILE',exact:true}).waitFor();
+ assert.equal(await panel.locator('#collectionFilter').inputValue(),'ROUTINE');
+ await panel.locator('#items').getByText('ROUTINE',{exact:true}).waitFor();
+ assert.equal(await panel.locator('#title').inputValue(),'Добавить');
+ assert.equal(await panel.locator('#personalComment').inputValue(),'Войти');
+ assert.equal(await panel.locator('#personalRating').inputValue(),'9');
+ assert.match(await panel.locator('#identity').textContent(),/^CHANNEL \/\/ DEMO OWNER/);
+ assert.match(await panel.locator('#counts').textContent(),/^\d+ GAMES? · \d+ FILMS?$/);
+ await switchLocale('ru');
+ await panel.getByRole('heading',{name:'01 // ЗАПИСИ КОЛЛЕКЦИИ',exact:true}).waitFor();
+ await panel.locator('#moviesTab').click();
+ for(const query of ['matrix','матрица','matirx','матирца']){
+  await panel.locator('#catalogQuery').fill(query);
+  await panel.locator('#catalogResults .item').last().waitFor();
+  await panel.locator('#catalogResults .item').filter({hasText:'The Matrix Resurrections'}).waitFor();
+  const names=await panel.locator('#catalogResults .item strong').allTextContents();
+  assert.equal(names[0],'The Matrix');assert.equal(names.length,4);assert.ok(names.every(x=>x.startsWith('The Matrix')));
+ }
+ await panel.locator('#catalogQuery').fill('completelyunrelatedzzz');
+ await panel.locator('#catalogResults').getByText('Ничего не найдено',{exact:true}).waitFor();
+ await panel.locator('#collectionFilter').fill('матрица');await panel.locator('#items').getByText('The Matrix',{exact:true}).waitFor();
+ assert.equal(await panel.locator('#items .item').count(),1);
+ console.log('PASS Creator: pagination, source selection, duplicate indicator, edit, locale and relevant Matrix variants');
+ await page.locator('[data-panel="admin"]').click();await panel.locator('#ownerWorkspace').waitFor();
+ await panel.getByText('00 // УПРАВЛЕНИЕ ПЛАТФОРМОЙ',{exact:true}).waitFor();
+ await panel.getByText('КАБИНЕТ ВЛАДЕЛЬЦА // УПРАВЛЕНИЕ ДОСТУПОМ',{exact:true}).waitFor();
+ await panel.getByText('05 // КАТАЛОГ V2 · УПРАВЛЕНИЕ ФУНКЦИЯМИ',{exact:true}).waitFor();
+ assert.equal(await panel.locator('#pcAuth').textContent(),'ВЛАДЕЛЕЦ АВТОРИЗОВАН');
+ const switchBox=await panel.locator('.sc-language-switch').boundingBox();
+ assert.ok(switchBox.width>=38&&switchBox.width<=64,'language switch must be compact at desktop width');
+ await panel.locator('#pcFeaturePanel > summary').click();await assertFeatureLayout();
+ await panel.locator('[data-provider="steam"] input').uncheck();
+ await page.waitForFunction(()=>window.SCDemoBackend.snapshot().flags.steam===false);
+ await panel.locator('[data-provider="catalog_v2"] input:not([disabled])').waitFor();
+ await panel.locator('[data-provider="catalog_v2"] input').uncheck();
+ await panel.locator('[data-provider="igdb"] .pc-feature-state').filter({hasText:/^На паузе$/}).waitFor();
+ assert.equal(await panel.locator('[data-provider="igdb"] input').isChecked(),true);
+ assert.equal(await panel.locator('[data-provider="steam"] input').isChecked(),false);
+ await panel.locator('[data-health-source="rawg"]').getByText("Активен",{exact:true}).waitFor();
+ await panel.locator("#pcLimitStatus").filter({hasText:/Распределённые лимиты готовы/}).waitFor();
+ await panel.locator('[data-health-source="rawg"]').getByText("Внутренний дневной бюджет (UTC): 12 / 500",{exact:true}).waitFor();
+ await panel.locator('[data-health-source="igdb"]').getByText("Неактивен",{exact:true}).waitFor();
+ await panel.locator('[data-provider="catalog_v2"] input').check();
+ await panel.locator('[data-provider="igdb"] .pc-feature-state').filter({hasText:/^ВКЛ$/}).waitFor();
+ assert.equal(await panel.locator('[data-provider="steam"] input').isChecked(),false);
+ await panel.locator('#pcCollectionsPanel > summary').click();await panel.locator('#pcMyCollection').click();await panel.locator('#pcCollectionPages').waitFor();
+ await panel.locator('#pcCollectionAdd:not([disabled])').waitFor();
+ await panel.locator('#pcCollectionAdd').click();
+ await panel.locator('#pcEditTitle').fill('OWNER');
+ await panel.locator('#pcEditComment').fill('Не переводить текст');
+ await panel.locator('#pcCollectionSearch').fill('Elden');
+ await switchLocale('en');
+ await panel.getByText('00 // PLATFORM CONTROL · MASTER NODE',{exact:true}).waitFor();
+ await panel.getByText('05 // Catalog V2 · Feature controls',{exact:true}).waitFor();
+ await panel.getByText('OWNER AUTHENTICATED',{exact:true}).waitFor();
+ assert.equal(await panel.locator('#pcFeaturePanel').evaluate(el=>el.open),true);
+ assert.equal(await panel.locator('#pcCollectionsPanel').evaluate(el=>el.open),true);
+ assert.equal(await panel.locator('#pcEditTitle').inputValue(),'OWNER');
+ assert.equal(await panel.locator('#pcEditComment').inputValue(),'Не переводить текст');
+ assert.equal(await panel.locator('#pcCollectionSearch').inputValue(),'Elden');
+ await panel.locator('[data-provider="steam"] .pc-feature-state').filter({hasText:/^OFF$/}).waitFor();
+ await panel.getByRole("heading",{name:"Source monitoring"}).waitFor();
+ await panel.locator('[data-health-source="rawg"]').getByText("Active",{exact:true}).waitFor();
+ await panel.locator("#pcLimitStatus").filter({hasText:/Distributed limits ready/}).waitFor();
+ await assertFeatureLayout();
+ await switchLocale('ru');
+ await panel.getByText('00 // УПРАВЛЕНИЕ ПЛАТФОРМОЙ',{exact:true}).waitFor();
+ console.log('PASS Master Admin: scoped lists and provider control');
+ async function checkViewerPlacement(){
+  await page.locator('[data-panel="viewer"]').click();
+  assert.equal(await page.locator('#panel').isVisible(),false);
+  const stage=await page.locator('.viewer-preview').boundingBox(),button=await page.locator('#viewerLauncher').boundingBox();
+  assert.ok(button.x+button.width<=stage.x+stage.width+1&&stage.x+stage.width-(button.x+button.width)<=20,'launcher at right edge');
+  assert.equal(await page.locator('#viewerSize').count(),0,'no wide mode');
+  await page.locator('#viewerLauncher').click();
+  await panel.locator('#searchInput').waitFor({state:'visible'});
+  await page.locator('#panel').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+  const opened=await page.locator('#panel').boundingBox();
+  assert.ok(opened.width<=442&&opened.x-stage.x<=20&&opened.x>=stage.x,'fixed compact panel at left edge');
+  assert.ok(opened.y>=button.y+button.height-1,'controls do not overlap');
+  assert.equal(await page.locator('#viewerLauncher').getAttribute('aria-expanded'),'true');
+  await page.locator('#viewerLauncher').click();assert.equal(await page.locator('#panel').isVisible(),false);
+  await page.locator('#viewerLauncher').click();await panel.locator('#searchInput').waitFor({state:'visible'});
+ }
+ await checkViewerPlacement();
+ await panel.locator('#searchInput').fill('routine');await panel.locator('#listArea').getByText('ROUTINE',{exact:true}).waitFor();
+ await panel.getByRole('button',{name:'ФИЛЬМЫ',exact:true}).click();await panel.locator('#searchInput').fill('матрица');
+ await panel.locator('#listArea').getByText('The Matrix',{exact:false}).waitFor();
+ for(const query of ['m','м','matrix','The Matrix','матирца','matirx','матрица']){
+  await panel.locator('#searchInput').fill(query);
+  await panel.locator('#sectionLabel').filter({hasText:'«'+query.toUpperCase()+'»'}).waitFor();
+  await panel.locator('#listArea').getByText('The Matrix',{exact:true}).waitFor();
+  assert.ok(!(await panel.locator('#listArea').textContent()).includes('The Dark Knight'));
+  assert.ok(!(await panel.locator('#listArea').textContent()).includes('The Matrix Reloaded'),'viewer only searches saved collection');
+ }
+ await switchLocale('en');
+ await panel.getByRole('button',{name:'FILMS',exact:true}).waitFor();
+ assert.equal(await panel.locator('#searchInput').inputValue(),'матрица');
+ await panel.locator('#listArea').getByText('The Matrix',{exact:false}).waitFor();
+ await switchLocale('ru');
+ await panel.getByRole('button',{name:'ФИЛЬМЫ',exact:true}).waitFor();
+ console.log('PASS Viewer: collection data, active tab and search; both locales');
+ await page.locator('[data-panel="config"]').click();await panel.getByText('КОЛЛЕКЦИЯ СИНХРОНИЗИРОВАНА',{exact:true}).waitFor();
+ assert.ok(Number(await panel.locator('#gamesCount').textContent())>50);
+ await switchLocale('en');
+ await panel.getByText('DATASET SYNCED',{exact:true}).waitFor();
+ await switchLocale('ru');
+ await panel.getByText('КОЛЛЕКЦИЯ СИНХРОНИЗИРОВАНА',{exact:true}).waitFor();
+ console.log('PASS Twitch Config: mock authorization and counts; both locales');
+ if(await page.locator('[data-panel="media"]').count()){
+  await page.locator('[data-panel="media"]').click();await panel.locator('#workspace').waitFor();
+  await panel.locator('#posts article').first().waitFor();assert.equal(await panel.locator('#posts article').count(),50);
+  await panel.locator('#next').click();await panel.getByText(/Страница 2 ·/).waitFor();assert.equal(await panel.locator('#posts article').count(),4);
+  await panel.locator('#prev').click();await panel.getByText(/Страница 1 ·/).waitFor();
+  await panel.locator('#title').fill('CI fixture draft');await panel.locator('#body').fill('Only fixture content');await panel.locator('#editor button.primary').click();
+  await panel.locator('#posts article').filter({hasText:'CI fixture draft'}).getByRole('button',{name:'На подтверждение'}).click();
+  await page.waitForFunction(()=>window.SCDemoBackend.snapshot().posts.some(p=>p.title==='CI fixture draft'&&p.status==='pending'));
+ await panel.locator('.sc-language-switch:not([disabled])').waitFor();
+ await panel.locator('#title').fill('Черновик');
+ await panel.locator('#body').fill('Войти');
+ await switchLocale('en');
+ await panel.getByText('Post queue',{exact:true}).waitFor();
+ assert.equal(await panel.locator('#title').inputValue(),'Черновик');
+ assert.equal(await panel.locator('#body').inputValue(),'Войти');
+ await panel.locator('#posts article').filter({hasText:'CI fixture draft'}).getByText('Awaiting approval',{exact:true}).waitFor();
+ await switchLocale('ru');
+ await panel.getByText('Очередь публикаций',{exact:true}).waitFor();
+ console.log('PASS Media Center: pagination, draft creation and mock approval queue; both locales');
+ }
+ await page.setViewportSize({width:390,height:844});await page.locator('[data-panel="creator"]').click();await panel.locator('#dashboard').waitFor();
+ assert.ok(await page.locator('#panel').isVisible());
+ await page.locator('[data-panel="admin"]').click();
+ await panel.getByText('00 // УПРАВЛЕНИЕ ПЛАТФОРМОЙ',{exact:true}).waitFor();
+ const mobileSwitch=await panel.locator('.sc-language-switch').boundingBox();
+ assert.ok(mobileSwitch.width>=38&&mobileSwitch.width<=64,'language switch must be compact on mobile');
+ await panel.locator('#pcFeaturePanel > summary').click();await assertFeatureLayout();
+ await page.setViewportSize({width:320,height:800});await assertFeatureLayout();
+ await checkViewerPlacement();
+ assert.deepEqual(network,[]);assert.deepEqual(errors,[]);
+ console.log('PASS mobile viewport, no network requests or uncaught errors');
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

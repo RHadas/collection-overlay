@@ -1,3 +1,4 @@
+const {inspectControls,setControl}=require("../lib/feature-controls");
 const { getSupabase, send, getSession, requireOwner, requireSameOrigin, checkRateLimit, method } = require("../lib/server");
 module.exports = async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
@@ -7,6 +8,11 @@ module.exports = async function handler(req, res) {
   if (!(await checkRateLimit(req, res, supabase, "platform_admin", req.method === "GET" ? 60 : 20, 60, session && session.sub))) return;
   const auth = await requireOwner(req, res, supabase); if (!auth) return;
   if (req.method === "GET") {
+    if(req.query?.feature_controls==="1"){
+      const state=await inspectControls(supabase);
+      if(req.query.catalog_health==="1")state.health=await require("../lib/catalog-health").readHealth(supabase,state);
+      return send(res,200,state);
+    }
     if(req.query?.moderators_for!==undefined){
       const id=req.query.moderators_for;
       if(typeof id!=="string"||!/^\d{1,32}$/.test(id))return send(res,400,{error:"INVALID_STREAMER_ID"});
@@ -29,6 +35,7 @@ module.exports = async function handler(req, res) {
     return send(res, 200, { applications: apps.data || [], streamers: streamers.data || [] });
   }
   const b = req.body || {};
+  if(b.action==="set_feature_control"){const result=await setControl(supabase,b,auth.session.sub);return send(res,result.status,result.state||{error:result.error});}
   if (b.action === "provision_twitch_reviewers") {
     // Owner-authenticated, same-origin POST; fixed official account list only.
     try {

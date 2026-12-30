@@ -38,3 +38,11 @@ test("network retries are bounded, errors remain errors",async()=>{
   await assert.rejects(fetchCollection(url,{delay:immediate,fetchImpl:async()=>{calls++;throw Error("NETWORK")}}),/NETWORK/);
   assert.equal(calls,2);
 });
+
+test("count-only stats transport accepts counts and older full responses",async()=>{
+  const counts={games:20,movies:11};
+  const data=await fetchCollection(url,{summary:true,fetchImpl:async()=>({ok:true,json:async()=>({counts})})});
+  assert.deepEqual(data.counts,counts);
+  const old=await fetchCollection(url,{summary:true,fetchImpl:async()=>ok()});assert.equal(old.games.length,1);
+  await assert.rejects(fetchCollection(url,{summary:true,fetchImpl:async()=>({ok:true,json:async()=>({counts:{games:-1,movies:2}})})}),/INVALID_COLLECTION_RESPONSE/);
+});
