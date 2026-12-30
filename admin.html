@@ -345,7 +345,7 @@
         <p class="hint">Общий выключатель приостанавливает только дополнительные источники; индивидуальные настройки сохраняются.</p>
         <h3 style="margin:18px 0 4px;font-size:12px">Мониторинг источников</h3>
         <p class="hint">Статистика реальных операций поиска, без контрольных запросов к API. Суммарно с момента включения мониторинга. Лимиты и остаток квоты неизвестны.</p>
-        <div id="pcHealthStatus" class="pc-status" role="status"></div><div id="pcHealthList"></div>
+        <div id="pcHealthStatus" class="pc-status" role="status"></div><div id="pcLimitStatus" class="pc-status" role="status"></div><div id="pcHealthList"></div>
       </div>
     </details>
     <details class="pc-sub" id="pcCollectionsPanel">
@@ -601,6 +601,8 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     function renderHealth(health){
       const list=el("pcHealthList"),out=el("pcHealthStatus");list.replaceChildren();
       out.textContent=tr(!health?"Monitoring unavailable":health.fixture?"Test metrics only":!health.monitoring?"Monitoring disabled":!health.ready?"Monitoring migration required":"Monitoring enabled");
+      const limits=health?.limits;
+      el("pcLimitStatus").textContent=tr(!limits?.enabled?"Distributed limits disabled":limits.ready?"Distributed limits ready":"Distributed limits unavailable — new network requests blocked");
       for(const source of health?.sources||[]){
         const card=document.createElement("div");card.className="pc-health-card";card.dataset.healthSource=source.source;
         const head=document.createElement("div");head.className="pc-health-head";
@@ -610,6 +612,14 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
         const info=document.createElement("div");info.className="pc-health-meta";
         const line=(label,value)=>{const div=document.createElement("div");div.textContent=tr(label)+": "+value;info.append(div)};
         if(source.source==="steam")line("Local index",tr(source.index_ready?"Present":"Missing"));
+        const budget=limits?.ready&&limits.sources?.[source.source];
+        if(budget){
+          line("Internal daily budget (UTC)",budget.admitted_today+" / "+budget.daily_budget);
+          line("Denied by shared limiter",budget.denied_today);
+          line("Admission limit",budget.max_starts+" / "+(budget.window_ms/1000).toLocaleString(document.documentElement.lang)+" "+tr("s"));
+          line("Concurrent operations cap",budget.max_inflight);
+          if(budget.cooldown_seconds>0)line("Cooldown",budget.cooldown_seconds+" "+tr("s"));
+        }
         if(health.ready){
           const outcomes={ok:"Successful",error:"Error",timeout:"Timeout",rate_limited:"Rate limited",not_ready:"Not ready"};
           line("Operations",source.attempts+" · "+tr("Successful")+": "+source.successes);
@@ -625,7 +635,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     async function loadFeatures(){
       if(featureBusy)return;
       featureBusy=true;el("pcFeatureRefresh").disabled=true;
-      const list=el("pcFeatureList"),out=el("pcFeatureStatus");list.replaceChildren();el("pcHealthList").replaceChildren();el("pcHealthStatus").textContent=tr("Loading…");out.textContent=tr("Loading…");
+      const list=el("pcFeatureList"),out=el("pcFeatureStatus");list.replaceChildren();el("pcHealthList").replaceChildren();el("pcHealthStatus").textContent=tr("Loading…");el("pcLimitStatus").textContent="";out.textContent=tr("Loading…");
       try{
         const state=await request("/api/admin?feature_controls=1&catalog_health=1");featureState=state;renderHealth(state.health);
         out.textContent=state.ready?tr("Ready"):state.runtime?tr("Migration required — read-only"):tr("Runtime controls disabled — read-only");

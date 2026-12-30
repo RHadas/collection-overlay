@@ -117,3 +117,13 @@ Do not deploy, change production schema, overwrite the uploaded Twitch ZIP, or e
   migration against representative isolated schema (with rollback), distributed
   request quotas, Twitch E2E and real-device checks. No main, Production, working
   database, Twitch review package or Vercel deployment requested.
+
+## Stage II V6: global admission, rollback and source rights
+See `STAGE2_RELEASE_GATE.md` for current source rights research, live smoke
+credentials, staged release and guarded rollback. The optional draft
+`catalog-v2-limits-draft.sql` plus server wrapper implements rolling admission
+windows, internal UTC daily budgets, bounded expiring concurrency leases and
+shared 429 cooldown. Default disabled; when enabled, unavailable admission RPC
+fails closed for new upstream work. Individual successful local-cache hits or
+Steam-index queries still work. Pending cache entries are never evicted to
+create duplicate in-flight work; new distinct misses at capacity fail safely.

@@ -20,7 +20,7 @@ DO $$ DECLARE changed jsonb; BEGIN
  ('900000001','game','Routine','igdb','99','{"released":"1995-01-01"}'),
  ('900000002','game','Routine','steam','606160','{}'),
  ('900000001','movie','Routine','tmdb','603','{"release_date":"2025-12-04"}');
- UPDATE public.collection_items SET personal_rating=9,personal_comment='Keep review',personal_comment_author='fixture' WHERE twitch_user_id='900000001' AND external_source='rawg';
+ UPDATE public.collection_items SET personal_rating=9,personal_comment='Keep review',personal_comment_author='fixture' WHERE twitch_user_id='900000001' AND external_source='rawg' AND external_id='12';
  INSERT INTO public.collection_moderators(channel_id,moderator_id,twitch_login,display_name) VALUES ('900000001','900000011','moderator','Fixture Moderator');
  changed:=public.moderator_collection_write('900000001','900000011','insert',NULL,'{"item_type":"game","title":"Moderator title","external_source":"igdb","external_id":"123","metadata":{},"personal_rating":8}');
  IF changed->>'personal_rating' IS DISTINCT FROM '8' THEN RAISE EXCEPTION 'MODERATOR_WRITE_FAILED'; END IF;

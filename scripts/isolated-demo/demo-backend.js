@@ -104,7 +104,7 @@ function route(url,options={}){
  if(p==="/api/admin"){
   if(q.has("feature_controls")){
    const state={runtime:true,ready:true,revision:s.revision,providers:Object.entries(s.flags).map(([name,requested])=>({name,requested,available:true,enabled:requested&&(name==="catalog_v2"||s.flags.catalog_v2)}))};
-   if(q.has("catalog_health"))state.health={fixture:true,monitoring:true,ready:true,sources:["rawg","igdb","steam","tmdb","omdb","wikidata"].map(source=>({source,available:true,active:["rawg","tmdb"].includes(source)||!!(s.flags.catalog_v2&&s.flags[source]),index_ready:source==="steam",attempts:12,successes:10,errors:1,timeouts:0,rate_limited:1,not_ready:0,cache_hits:18,average_ms:86,last_outcome:"ok",last_at:"2026-12-30T09:00:00Z"}))};
+   if(q.has("catalog_health"))state.health={fixture:true,monitoring:true,ready:true,limits:{enabled:true,ready:true,sources:Object.fromEntries(["rawg","igdb","tmdb","omdb","wikidata"].map(source=>[source,{window_ms:1000,max_starts:3,max_inflight:2,daily_budget:500,admitted_today:12,denied_today:1,cooldown_seconds:source==="omdb"?15:0}]))},sources:["rawg","igdb","steam","tmdb","omdb","wikidata"].map(source=>({source,available:true,active:["rawg","tmdb"].includes(source)||!!(s.flags.catalog_v2&&s.flags[source]),index_ready:source==="steam",attempts:12,successes:10,errors:1,timeouts:0,rate_limited:1,not_ready:0,cache_hits:18,average_ms:86,last_outcome:"ok",last_at:"2026-12-30T09:00:00Z"}))};
    return result(state);
   }
   if(q.has("moderators_for"))return result({moderators:s.moderators,activity:[]});

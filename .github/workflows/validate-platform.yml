@@ -30,6 +30,12 @@ jobs:
       - name: Synthetic load and cache-boundary benchmark (no external traffic)
         if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
         run: node scripts/benchmark-stage2.cjs
+      - name: Public Wikidata contract probe (one request, no secrets)
+        if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          SC_TEST_LIVE_CATALOG: 'yes'
+        run: node scripts/live-catalog-smoke.cjs wikidata
 
   stage2-isolated-postgres:
     if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
@@ -62,7 +68,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          ref: a522a3f66f59686c791c20579f3a637434925bb9
+          ref: 7764339cf811eff6579c3650cb495d857c674ead
           path: .fixture-media
           persist-credentials: false
       - uses: actions/setup-node@v7
