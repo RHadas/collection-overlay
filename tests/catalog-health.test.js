@@ -30,7 +30,7 @@ test("owner health reports configured/effective status without raw data or netwo
 });
 test("Steam contract uses documented endpoint and cursor, filters invalid rows, rejects cycles",async()=>{
  let url;const fetch=async u=>{url=new URL(u);return{ok:true,json:async()=>({response:{apps:[{appid:606160,name:"ROUTINE"},{appid:1,name:"bad"}],have_more_results:true,last_appid:606160}})}};
- const r=await fetchPage("fixture",606159,100,fetch);assert.equal(url.hostname,"partner.steam-api.com");assert.equal(JSON.parse(url.searchParams.get("input_json")).last_appid,606159);assert.deepEqual(r.apps,[{appid:606160,name:"ROUTINE"}]);
+ const r=await fetchPage("fixture",606159,100,fetch);assert.equal(url.hostname,"api.steampowered.com");assert.equal(JSON.parse(url.searchParams.get("input_json")).last_appid,606159);assert.deepEqual(r.apps,[{appid:606160,name:"ROUTINE"}]);
  await assert.rejects(fetchPage("fixture",606160,100,fetch),/INVALID_STEAM_CURSOR/);
 });
 test("live harness never uses production key or network without explicit authorization",async()=>{
