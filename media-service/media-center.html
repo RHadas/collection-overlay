@@ -61,7 +61,7 @@ label{display:grid;gap:5px;margin:10px 0}.check{display:flex;align-items:center}
 </section>
 </div></div>
 </main>
-<script src="/sc-i18n.js"></script><script>
+<script src="/sc-i18n.js?v=stage2-2"></script><script>
 "use strict";
 const tr=value=>globalThis.SC_I18N?.t(value)??value;
 const $=id=>document.getElementById(id);
@@ -91,7 +91,7 @@ function render(){
  const root=$("posts");root.replaceChildren();$("pageInfo").textContent=tr("Страница")+" "+(page+1)+" · "+tr("Счётчики этой страницы");$("prev").disabled=page===0;$("next").disabled=!state.has_more;
  if(!list.length)root.append(elem("p",tr("Очередь пока пуста."),"muted"));
  for(const p of list){const card=elem("article","","post"),header=elem("div","","row");header.append(elem("strong",p.title),elem("span",statuses[p.status]||p.status,"pill "+(p.status==="published"?"ok":"")));card.append(header);
- if(p.release_only)card.append(elem("span",tr("После запуска Twitch"),"muted"));else if(p.review_after&&p.status==="draft")card.append(elem("span",tr("Автоуведомление: ")+new Date(p.review_after).toLocaleString("ru-RU",{timeZone:"Europe/Moscow"}),"muted"));
+ if(p.release_only)card.append(elem("span",tr("После запуска Twitch"),"muted"));else if(p.review_after&&p.status==="draft")card.append(elem("span",tr("Автоуведомление: ")+new Date(p.review_after).toLocaleString(globalThis.SC_I18N?.locale==="en"?"en-US":"ru-RU",{timeZone:"Europe/Moscow"}),"muted"));
  card.append(elem("div",p.body.slice(0,120)+(p.body.length>120?"…":""),"muted"));
  const buttons=elem("div","","row");
  if(["draft","pending","rejected"].includes(p.status)){

@@ -22,3 +22,6 @@ A separate, owner-only publishing service. It does not change the R9 Twitch exte
 - Telegram 5xx, rate limit, timeout, malformed success or ambiguous negative responses are **uncertain**, never a safe automatic retry. Restore the draft only on a matching definitive 4xx Telegram rejection. Bot and target channel identity are checked in parallel before verifying posting rights, without caching authorization.
 - Seed copy without visual evidence is announcement copy, not a purported demonstration. Existing database drafts are intentionally untouched. The owner continues authorizing publication in Telegram.
 - 18 local tests pass, including ambiguous response classification; no real Telegram calls or database changes. UI and scheduling integration tests with an isolated environment remain pending. A fixture-only offline UI is available from the Catalog V2 builder, with this local directory passed via `--media`.
+
+### Stage II locale follow-up (owner fixture feedback)
+Localizes the Media Center header/owner-only label in both directions, keeps the locale switch compact, and formats scheduled review dates according to UI locale while retaining the Moscow time zone. Draft text is not translated. No change to approval workflow or real Telegram state.

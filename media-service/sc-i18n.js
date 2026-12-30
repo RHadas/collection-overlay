@@ -15,6 +15,30 @@ const entries=[["Черновики", "Drafts"], ["На подтверждени
 ];
 entries.push(...[["Доступ владельца", "Owner access"], ["Отдельный сервис, не связанный с рабочей версией Twitch. Введите пароль Media Center, заданный в Vercel. Пароль не сохраняется в браузере.", "Separate service, isolated from the live Twitch version. Enter the Media Center password configured in Vercel. The password is not stored in the browser."], ["Отправьте фото боту в личный чат после привязки и скопируйте полученный идентификатор. Текст с фото — до 1024 символов.", "After pairing, send an image to the bot in private chat and copy its ID. Photo captions are limited to 1024 characters."], ["Отправьте эту команду", "Send this command to"], ["Полуавтоматический режим. Публикация только после подтверждения в личном чате с ботом. Никаких автоматических публикаций из GitHub.", "Semi-automatic mode. Posts publish only after approval in the private bot chat. No automatic publishing from GitHub."], ["Правки сохраняют историю. Отправка на подтверждение открывает новый набор кнопок в Telegram; предыдущие становятся недействительными.", "Edits preserve history. Sending for approval creates a new set of Telegram buttons and invalidates previous buttons."], ["Проверка", "Checking"], ["в личном чате в течение 10 минут.", "in private chat within ten minutes."], ["нашему боту", "our bot"], ["Media Center выключен или не настроен.", "Media Center is disabled or not configured."], ["Telegram не подтвердил операцию. Проверьте личный чат и канал.", "Telegram did not confirm the action. Check the private chat and channel."], ["Telegram отклонил запрос.", "Telegram rejected the request."], ["Бот и webhook зарегистрированы. Теперь привяжите владельца.", "Bot and webhook registered. Pair the owner now."], ["В тексте обнаружены внутренние ссылки или секретные поля.", "Internal links or secret fields were detected in the text."], ["Неверный идентификатор фото.", "Invalid photo ID."], ["Неверный пароль.", "Incorrect password."], ["Необходимо подтвердить релиз.", "Release confirmation is required."], ["Одноразовый код создан.", "One-time code created."], ["Операция не выполнена: ", "Action failed: "], ["Слишком много запросов. Попробуйте через минуту.", "Too many requests. Try again in a minute."], ["Сначала подключите бота и привяжите владельца.", "Connect the bot and pair the owner first."], ["Стартовые посты добавлены. Ничего не опубликовано.", "Starter posts added. Nothing published."], ["Текст с фото не может быть длиннее 1024 символов.", "Photo caption must be at most 1024 characters."], ["Хранилище Media Center недоступно.", "Media Center storage is unavailable."], ["Черновик изменился. Обновите список.", "Draft changed. Refresh the list."], ["Этот текст уже есть в очереди.", "This text is already queued."]]);
 const EN=new Map(entries),RU=new Map([["Feature controls","Управление функциями"],["Loading…","Загрузка…"],["Ready","Готово"],["Runtime controls disabled — read-only","Управление отключено — только чтение"],["Migration required — read-only","Требуется миграция — только чтение"],[" — not configured"," — не настроен"],["CREATOR CONSOLE // MULTI-CHANNEL NODE","КАБИНЕТ СТРИМЕРА"],["NOT AUTHENTICATED","НЕ АВТОРИЗОВАН"],["SERVER-SIDE ACCESS","СЕРВЕРНЫЙ ДОСТУП"],["SYNCING...","СИНХРОНИЗАЦИЯ..."],["DOSSIER // RECORD","КАРТОЧКА // ЗАПИСЬ"],["CONFIG // CHANNEL IDENTITY","НАСТРОЙКИ // КАНАЛ"],["01 // CHANNEL IDENTITY","01 // ИДЕНТИФИКАЦИЯ КАНАЛА"],["02 // DATASET SUMMARY","02 // КОЛЛЕКЦИЯ"],["03 // OPERATIONS","03 // УПРАВЛЕНИЕ"]]);
+// Localized UI labels and legacy mixed-language aliases. Never run this on user records.
+const uiLabels=[
+ [
+  "Streamer Collection // Media Center",
+  "Streamer Collection // Медиацентр"
+ ],
+ [
+  "STREAMER COLLECTION // MEDIA CENTER",
+  "STREAMER COLLECTION // МЕДИАЦЕНТР"
+ ],
+ [
+  "OWNER ONLY",
+  "ТОЛЬКО ВЛАДЕЛЕЦ"
+ ]
+];
+for(const [en,ru] of uiLabels){RU.set(en,ru);EN.set(ru,en);}
+const uiAliases=[
+ [
+  "ТЕСТ: статус изменён локально. Telegram не получил ничего.",
+  "TEST: status updated locally. Nothing was sent to Telegram.",
+  "ТЕСТ: статус изменён локально. Telegram не получил ничего."
+ ]
+];
+for(const [original,en,ru] of uiAliases){RU.set(original,ru);EN.set(original,en);RU.set(en,ru);EN.set(ru,en);}
 const normalize=v=>/^ru(?:[-_]|$)/i.test(v||"")?"ru":/^en(?:[-_]|$)/i.test(v||"")?"en":null;
 function choose({explicit,saved,twitch,browser}={}){return normalize(explicit)||normalize(saved)||normalize(twitch)||normalize(browser)||"en";}
 function translate(value,locale){return (locale==="ru"?RU:EN).get(value)??value;}
@@ -28,11 +52,11 @@ function staticText(container=d.body){
  while((node=walk.nextNode())){if(node.parentElement?.closest("script,style,textarea,code"))continue;const original=node.nodeValue,trimmed=original.trim();if(trimmed)node.nodeValue=original.replace(trimmed,t(trimmed));}
  for(const el of container.querySelectorAll("[placeholder],[title],[aria-label]"))for(const name of ["placeholder","title","aria-label"]){if(el.hasAttribute(name))el.setAttribute(name,t(el.getAttribute(name)));}
 }
-d.documentElement.lang=locale;staticText();
+d.documentElement.lang=locale;d.title=t(d.title);staticText();
 const host=d.querySelector("[data-sc-language]")||d.querySelector(".sc-credits")||d.body;
-const button=d.createElement("button");button.type="button";button.textContent=locale==="ru"?"EN":"RU";button.title=locale==="ru"?"Switch to English":"Переключить на русский";button.setAttribute("aria-label",button.title);
-button.style.cssText="font:600 11px/1.3 sans-serif;color:#d4deeb;background:#182330;border:1px solid #40536b;border-radius:4px;padding:4px 8px;cursor:pointer;margin:4px";
+const button=d.createElement("button");button.type="button";button.className="sc-language-switch";button.dataset.scLanguageSwitch="";button.textContent=locale==="ru"?"EN":"RU";button.title=locale==="ru"?"Switch to English":"Переключить на русский";button.setAttribute("aria-label",button.title);
+button.style.cssText="font:600 11px/1.3 sans-serif;color:#d4deeb;background:#182330;border:1px solid #40536b;border-radius:4px;padding:5px 8px;cursor:pointer;margin:2px 4px;box-sizing:border-box;width:auto;min-width:40px;max-width:64px;min-height:26px;flex:0 0 auto;align-self:flex-start;white-space:nowrap";
 button.addEventListener("click",()=>{const next=locale==="ru"?"en":"ru";if(scope!=="viewer"&&scope!=="config"&&!confirm(locale==="ru"?"Сменить язык? Несохранённые изменения могут быть потеряны.":"Switch language? Unsaved edits may be lost."))return;try{localStorage.setItem(key,next)}catch(_){}const url=new URL(location.href);url.searchParams.set("sc_lang",next);location.href=url.href;});
-host.append(button);
+if(scope==="admin"&&host!==d.body){button.style.alignSelf="center";host.after(button);}else host.append(button);
 root.SC_I18N={choose,translate,locale,t,staticText};
 })(typeof globalThis!=="undefined"?globalThis:this);
