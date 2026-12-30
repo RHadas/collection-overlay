@@ -8,7 +8,7 @@ const{normalizeMatchTitle,selectCatalogMatch}=require("../lib/import-classifier"
 const{gameAlias,reviewQuery,exactAliasMatches,sameGameAlias}=require("../lib/import-aliases");
 const{applyResolvedItems}=require("../lib/import-batch");
 const {lookup,directId}=require("../lib/catalog-providers");
-const {sameCatalogItem}=require("../search-core");
+const {sameCatalogItem,compatibleReleaseYear}=require("../search-core");
 async function searchType(name,type,env){
  const found=await lookup(type,name,{expand:false,rank:false,env});
  if(found.unavailable.length)throw new Error("CATALOG_LOOKUP_FAILED");
@@ -59,7 +59,7 @@ const ops={
  async findExisting(item){
   const data=await readType(item.item_type);
   if(!data)return{data:null,error:new Error("DATABASE_ERROR")};
-  const matches=data.filter(x=>sameCatalogItem(x,item)||(item.item_type==="game"&&!x.external_id&&sameGameAlias(x.title,item.title)));
+  const matches=data.filter(x=>sameCatalogItem(x,item)||(item.item_type==="game"&&!x.external_id&&compatibleReleaseYear(x,item)&&sameGameAlias(x.title,item.title)));
   if(matches.length>1)return{data:null,error:new Error("TITLE_AMBIGUOUS")};
   return{data:matches[0]||null,error:null};
  },

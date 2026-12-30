@@ -17,5 +17,6 @@ create table if not exists public.sc_catalog_controls (
 alter table public.sc_catalog_controls enable row level security;
 revoke all on public.sc_catalog_controls from public, anon, authenticated;
 grant select, update on public.sc_catalog_controls to service_role;
+create policy sc_catalog_controls_service_only on public.sc_catalog_controls for all to service_role using (true) with check (true);
 insert into public.sc_catalog_controls(id) values(1) on conflict do nothing;
 commit;

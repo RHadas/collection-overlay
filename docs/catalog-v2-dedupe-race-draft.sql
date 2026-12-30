@@ -27,6 +27,9 @@ begin
 
  -- All inserts and identity updates use the same transaction-scoped lock.
  -- Test READ COMMITTED semantics, contention and deadlock retries before release.
+ if current_setting('transaction_isolation') not in ('read committed','read uncommitted') then
+   raise exception using errcode='40001',message='CATALOG_REQUIRES_READ_COMMITTED';
+ end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
    'sc-catalog-v2:' || new.twitch_user_id::text || ':' || new.item_type::text,0));
  incoming_ids := (case when jsonb_typeof(new.metadata->'catalog_ids')='object'
@@ -64,7 +67,7 @@ begin
          exists (
            select 1 from unnest(array[new.title,new.metadata->>'original_title']) as a(title)
            cross join unnest(array[existing.title,existing.metadata->>'original_title']) as b(title)
-           where nullif(lower(btrim(a.title)),'')=nullif(lower(btrim(b.title)),''))
+           where nullif(lower(regexp_replace(btrim(normalize(a.title, NFC)),'[[:space:]]+',' ','g')),'')=nullif(lower(regexp_replace(btrim(normalize(b.title, NFC)),'[[:space:]]+',' ','g')),''))
          and (
            ( (new.external_source='manual' or existing.external_source='manual')
              and (incoming_year is null or

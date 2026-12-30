@@ -128,3 +128,46 @@ test("hundred concurrent catalog lookups coalesce and preserve response isolatio
  await lookup("game","routine",{...options,env:{RAWG_API_KEY:"rotated"}});
  assert.equal(calls,2);
 });
+
+test("explicit catalog IDs and approved URLs never fetch arbitrary hosts",async()=>{
+ const calls=[];
+ const fetch=async (input,opts)=>{const u=new URL(input);calls.push([u.hostname,u.pathname]);
+  if(u.hostname==="id.twitch.tv")return reply({access_token:"direct-token",expires_in:3600});
+  if(u.hostname==="api.igdb.com"){assert.match(opts.body,/where slug = "routine"/);return reply([{id:88,slug:"routine",name:"ROUTINE"}]);}
+  if(u.hostname==="api.rawg.io"){assert.equal(u.pathname,"/api/games/routine");return reply({id:12,slug:"routine",name:"ROUTINE"});}
+  if(u.hostname==="api.themoviedb.org"){assert.equal(u.pathname,"/3/movie/603");return reply({id:603,title:"The Matrix",adult:false});}
+  if(u.hostname==="www.wikidata.org"){assert.equal(u.searchParams.get("ids"),"Q123");return reply({entities:{Q123:{id:"Q123",labels:{en:{value:"The Matrix"}},claims:{P31:[{mainsnak:{datavalue:{value:{id:"Q11424"}}}}]}}}});}
+  throw Error("unexpected host");};
+ const env={...gameEnv,TMDB_API_KEY:"fixture",WIKIDATA_ENABLED:"true"};
+ for(const [type,query,source,id] of [["game","https://www.igdb.com/games/routine","igdb","88"],["game","https://rawg.io/games/routine","rawg","12"],["movie","https://www.themoviedb.org/movie/603-the-matrix","tmdb","603"],["movie","wikidata:Q123","wikidata","Q123"]]){
+  const r=await lookup(type,query,{env,fetch,steamIndex});assert.equal(r.results.length,1);assert.equal(r.results[0].external_source,source);assert.equal(r.results[0].external_id,id);
+ }
+ assert.equal(calls.length,5);
+ assert.equal((await lookup("movie","igdb:88",{env,fetch})).results.length,0);
+ assert.equal(directId("https://igdb.com.evil.example/games/routine"),null);
+ assert.equal(directId("https://igdb.com/games/a%22%3B"),null);
+});
+test("IGDB external ID must agree with the exact Steam URL AND UID",async()=>{
+ const env={...gameEnv,RAWG_API_KEY:"",STEAM_CATALOG_ENABLED:"false"};let games=0;
+ const fetch=async (input)=>{const u=new URL(input);if(u.hostname==="id.twitch.tv")return reply({access_token:"direct-fixture",expires_in:3600});
+  if(u.pathname.endsWith("external_games"))return reply([{game:88,uid:"999",url:"https://store.steampowered.com/app/606160/"}]);games++;return reply([{id:88,name:"Wrong"}]);};
+ const r=await lookup("game","steam:606160",{env,fetch});assert.equal(r.results.length,0);assert.equal(games,0);
+});
+test("oversized HTTP body is rejected before parsing, and failed cache entries retry",async()=>{
+ let calls=0;const fetch=async()=>{calls++;return calls===1?new Response("x".repeat(2*1024*1024+1),{status:200}):new Response(JSON.stringify({results:[{name:"Routine",id:12}]}));};
+ const opts={env:{RAWG_API_KEY:"fixture"},fetch};await assert.rejects(lookup("game","Routine",opts),/CATALOG_LOOKUP_FAILED/);
+ assert.equal((await lookup("game","Routine",opts)).results[0].external_id,"12");assert.equal(calls,2);
+});
+test("unknown scripts are not stripped to the same numeric title; enrichment vetoes conflicting IDs and years",()=>{
+ const a=game("rawg","12","日本語 2025",{released:"2025-01-01"});
+ const b=game("igdb","88","韓国語 2025",{released:"2025-01-01"});
+ assert.equal(sameCatalogItem(a,b),false);
+ assert.deepEqual(enrichmentPatch(game("manual",null,"GTA 5",{year:"1995"}),game("rawg","12","Grand Theft Auto V",{released:"2013-09-17"})),{});
+ assert.deepEqual(enrichmentPatch(game("rawg","12","Routine",{catalog_ids:{steam:"1"}}),game("rawg","12","Routine",{catalog_ids:{steam:"2",igdb:"88"}})),{});
+});
+test("runtime control rows with missing or malformed switches are not ready",async()=>{
+ const {validFlags,inspectControls}=require("../lib/feature-controls");
+ assert.equal(validFlags({catalog_v2:true,igdb:true}),false);
+ const db={from(){return {select(){return this},eq(){return this},async maybeSingle(){return {data:{revision:1,enabled:{catalog_v2:true,igdb:true}}}}}}};
+ assert.equal((await inspectControls(db,{...gameEnv,CATALOG_RUNTIME_CONTROLS:"true"})).ready,false);
+});

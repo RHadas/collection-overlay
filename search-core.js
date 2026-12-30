@@ -126,21 +126,32 @@
     if(previous&&key.every((v,i)=>v===previous.key[i]))return previous.entry;
     const entry=buildSearchEntry(item);indexCache.set(item,{key,entry});return entry;
   }
+  // Search normalization is intentionally NOT an identity function: stripping
+  // non-Latin characters could merge unrelated Japanese/Chinese titles.
+  function identityTitle(value){
+    return typeof value==="string"?value.trim().normalize("NFC").toLowerCase().replace(/\s+/gu," "):"";
+  }
+  function catalogIds(x){
+    const validKeys=x?.item_type==="game"?["rawg","igdb","steam"]:x?.item_type==="movie"?["tmdb","omdb","wikidata"]:["rawg","igdb","steam","tmdb","omdb","wikidata"];
+    const out=Object.create(null),linked=x?.metadata?.catalog_ids;
+    for(const key of validKeys){if(linked&&Object.hasOwn(linked,key)&&typeof linked[key]==="string"&&linked[key])out[key]=linked[key];}
+    if(x?.external_id&&validKeys.includes(x.external_source))out[x.external_source]=String(x.external_id);
+    return out;
+  }
+  function conflictingCatalogIds(a,b){
+    const left=catalogIds(a),right=catalogIds(b);
+    return Object.keys(left).some(k=>Object.hasOwn(right,k)&&left[k]!==right[k]);
+  }
+  const releaseYear=x=>String(x?.metadata?.released||x?.metadata?.release_date||x?.metadata?.year||"").match(/^\d{4}/)?.[0];
+  function compatibleReleaseYear(a,b){const x=releaseYear(a),y=releaseYear(b);return !x||!y||x===y;}
   function sameCatalogItem(a,b){
-    if(!a||!b||a.item_type!==b.item_type)return false;
-    const ids=x=>({...x.metadata?.catalog_ids,...(x.external_id&&x.external_source&&x.external_source!=="manual"?{[x.external_source]:String(x.external_id)}:{})});
-    const left=ids(a),right=ids(b),shared=Object.keys(left).filter(k=>right[k]);
-    if(shared.some(k=>String(left[k])!==String(right[k])))return false;
-    if(shared.length)return true;
-    const names=x=>[x.title,x.metadata?.original_title].filter(Boolean).map(normalize);
-    if(!names(a).some(n=>n&&names(b).includes(n)))return false;
-    // Manual records may be enriched; independently identified entries must
-    // have a verified link or an exact full release date, not just a year.
-    if(!Object.keys(left).length||!Object.keys(right).length){
-      const year=x=>String(x.metadata?.released||x.metadata?.release_date||x.metadata?.year||"").match(/^\d{4}/)?.[0];
-      // A manual entry with an explicit different year is not the same edition.
-      return !(year(a)&&year(b)&&year(a)!==year(b));
-    }
+    if(!a||!b||a.item_type!==b.item_type||conflictingCatalogIds(a,b))return false;
+    const left=catalogIds(a),right=catalogIds(b);
+    if(Object.keys(left).some(k=>Object.hasOwn(right,k)))return true;
+    const names=x=>[x.title,x.metadata?.original_title].map(identityTitle).filter(Boolean);
+    if(!names(a).some(n=>names(b).includes(n)))return false;
+    // Unverified titles are matched conservatively, with explicit years respected.
+    if(!Object.keys(left).length||!Object.keys(right).length)return compatibleReleaseYear(a,b);
     if(a.external_source===b.external_source)return false;
     const date=x=>String(x.metadata?.released||x.metadata?.release_date||"");
     return /^\d{4}-\d{2}-\d{2}$/.test(date(a))&&date(a)===date(b);
@@ -289,6 +300,6 @@
     return total;
   }
 
-  return {normalize,transliterate,levenshtein,fuzzyTokenMatch,buildSearchEntry,scoreEntry,filterItems,pageItems,createCollectionFilter,catalogQuery,filterAccounts,sameCatalogItem};
+  return {normalize,transliterate,levenshtein,fuzzyTokenMatch,buildSearchEntry,scoreEntry,filterItems,pageItems,createCollectionFilter,catalogQuery,filterAccounts,sameCatalogItem,identityTitle,catalogIds,conflictingCatalogIds,compatibleReleaseYear};
 });
 

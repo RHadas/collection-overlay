@@ -27,3 +27,25 @@ jobs:
           npm run check
       - name: Run overlay mapping tests
         run: npm test
+
+  stage2-isolated-postgres:
+    if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: sc_catalog_fixture
+          POSTGRES_PASSWORD: fixture-only-not-a-real-secret
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sc_catalog_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate SQL drafts, service-only permissions and concurrent inserts
+        env:
+          SC_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/test-stage2-db.sh
