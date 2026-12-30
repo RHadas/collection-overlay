@@ -36,7 +36,7 @@ standalone creator portal may be reviewed separately; do not alter submission.
   `SC_TEST_IGDB_CLIENT_SECRET`. Select one source argument at a time.
 - Do not use paid keys/plans without approval. Live smoke demonstrates a single
   response shape, not licensing, SLA or load. Record provider status without
-  key, URL parameters, user search query or external response contents. Wikidata mismatch diagnostics contain only fixed boolean shape checks.
+  key, URL parameters, user search query or external response contents. Wikidata mismatch diagnostics contain only fixed boolean shape checks. Include default multilingual labels (mul) documented at <https://www.wikidata.org/wiki/Help:Default_values_for_labels_and_aliases>; do not invent missing titles.
 
 ## Isolated DB and health
 - CI starts PostgreSQL 17 (matching the major version of both existing Supabase projects) in a disposable container named sc_catalog_fixture;

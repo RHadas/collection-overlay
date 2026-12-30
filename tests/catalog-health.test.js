@@ -46,6 +46,8 @@ test("Wikidata smoke accepts numeric-id class, map key identity, unique cross ID
  const input={SC_TEST_LIVE_CATALOG:"yes"};
  const respond=e=>async()=>({ok:true,json:async()=>({entities:{Q83495:e}})});
  assert.deepEqual(await smoke("wikidata",input,respond(fixture)),{source:"wikidata",status:"pass",requests:1});
+ const defaultLabel={...fixture,labels:{mul:{value:"The Matrix"}}};
+ assert.equal((await smoke("wikidata",input,async u=>{assert.equal(new URL(u).searchParams.get("languages"),"en|mul");return respond(defaultLabel)()})).status,"pass");
  const {id,...withoutId}=fixture;
  assert.equal((await smoke("wikidata",input,respond(withoutId))).status,"pass");
  const mismatch=await smoke("wikidata",input,respond({...fixture,claims:{...fixture.claims,P345:[claim("tt0133093"),claim("tt1234567")]}}));
