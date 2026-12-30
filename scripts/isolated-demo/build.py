@@ -43,7 +43,17 @@ def transform(src, directory, scope):
  if scope=='media':
   html=html.replace('Черновик отправлен в личный Telegram. Канал ещё не получил публикацию.','ТЕСТ: статус изменён локально. Telegram не получил ничего.')
   html=html.replace('Введите пароль Media Center, заданный в Vercel. Пароль не сохраняется в браузере.','Тестовый доступ; настоящий пароль не нужен.')
-  html=html.replace('</body>','<script>document.getElementById("secret").value="demo";document.getElementById("login").requestSubmit();</script></body>')
+  # Synthetic submission: keep the iframe sandbox without allow-forms and
+  # the CSP form-action none. Native navigation/submission stays blocked.
+  html=html.replace('</body>', '''<script>
+  for(const form of document.querySelectorAll("form")){
+    const submit=()=>{if(form.checkValidity())form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));};
+    form.addEventListener("click",event=>{const b=event.target.closest('button:not([type]),button[type="submit"]');if(b){event.preventDefault();submit();}});
+    form.addEventListener("keydown",event=>{if(event.key==="Enter"&&event.target.tagName==="INPUT"){event.preventDefault();submit();}});
+  }
+  document.getElementById("secret").value="demo";
+  document.getElementById("login").dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
+  </script></body>''')
  return html
 sources=[('creator',catalog,'creator.html'),('admin',catalog,'admin.html'),('viewer',catalog,'index.html'),('config',catalog,'config.html')]
 if media: sources.append(('media',media,'media-center.html'))
