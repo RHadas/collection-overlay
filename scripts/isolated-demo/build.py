@@ -42,6 +42,7 @@ def transform(src, directory, scope):
  html=html.replace('try { for(const key of ["admin_rawgKey","admin_tmdbKey","admin_ghToken"]) localStorage.removeItem(key); } catch (_) {}','')
  if scope=='media':
   html=html.replace('Черновик отправлен в личный Telegram. Канал ещё не получил публикацию.','ТЕСТ: статус изменён локально. Telegram не получил ничего.')
+  html=html.replace('Draft sent to private Telegram. Nothing published to the channel.', 'TEST: status updated locally. Nothing was sent to Telegram.')
   html=html.replace('Введите пароль Media Center, заданный в Vercel. Пароль не сохраняется в браузере.','Тестовый доступ; настоящий пароль не нужен.')
   # Synthetic submission: keep the iframe sandbox without allow-forms and
   # the CSP form-action none. Native navigation/submission stays blocked.

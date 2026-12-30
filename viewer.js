@@ -14,8 +14,8 @@ const IS_TWITCH_MODE = window.self !== window.top;
   let twitchChannelId = null;
 
   const TABS = [
-    { id: "games", label: tr("ИГРЫ"), icon: "GAME", section: tr("DATASET // ПРОЙДЕНО"), short: "GAME" },
-    { id: "movies", label: tr("ФИЛЬМЫ"), icon: "FILM", section: tr("DATASET // ПРОСМОТРЕНО"), short: "FILM" }
+    { id: "games", label: tr("ИГРЫ"), icon: tr("GAME"), section: tr("DATASET // ПРОЙДЕНО"), short: tr("GAME") },
+    { id: "movies", label: tr("ФИЛЬМЫ"), icon: tr("FILM"), section: tr("DATASET // ПРОСМОТРЕНО"), short: tr("FILM") }
   ];
 
   let activeTab = "games";
@@ -202,7 +202,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
     const pageEntries = entries.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 
-    sectionLabel.innerHTML = `<span>${escapeHtml(sectionText)}</span><span>REC: ${String(total).padStart(2, "0")}</span>`;
+    sectionLabel.innerHTML = `<span>${escapeHtml(sectionText.startsWith("QUERY // ")?tr("QUERY // ")+sectionText.slice("QUERY // ".length):sectionText)}</span><span>${escapeHtml(tr("REC: "))}${String(total).padStart(2, "0")}</span>`;
     listArea.innerHTML = "";
 
     if (!pageEntries.length) {
@@ -233,7 +233,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
           const parts = [];
           if (entry.isSearch) parts.push(entry.tabShort);
           if (item.sub) parts.push(["Фильм","Игра"].includes(item.sub)?tr(item.sub):item.sub);
-          if (item.score && item.score !== "—") parts.push(`SCR ${item.score}`);
+          if (item.score && item.score !== "—") parts.push(`${tr("SCR ")}${item.score}`);
           subText = parts.join(" // ");
         } else {
           const parts = [];
@@ -311,9 +311,9 @@ const IS_TWITCH_MODE = window.self !== window.top;
   function openDetail(item, tabId) {
     const hero = document.getElementById("detailHero");
     hero.replaceChildren();
-    renderCover(hero, item, tabId === "movies" ? "FILM" : "GAME");
+    renderCover(hero, item, tabId === "movies" ? tr("FILM") : tr("GAME"));
     document.getElementById("detailTitle").textContent = item.title;
-    document.getElementById("detailMeta").textContent = item.meta || "METADATA_UNAVAILABLE";
+    document.getElementById("detailMeta").textContent = item.meta || tr("METADATA_UNAVAILABLE");
     document.getElementById("detailDesc").textContent = item.desc || tr("Комментарий не оставлен.");
     document.getElementById("detailRating").textContent = (globalThis.SC_I18N?.locale==="en"?String(item.rating||"").replace(/^(Пройдено|Просмотрено)( · Оценка: )?/,(_,status,rating)=>tr(status)+(rating?" · Rating: ":"")):item.rating) || "";
     detailModal.classList.add("open");

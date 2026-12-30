@@ -72,3 +72,24 @@ test("page navigation reuses filtered collection and new arrays invalidate it",(
  const updated=[...rows,{title:"Routine 2",item_type:"game"}];
  assert.equal(filter(updated,"game","routine").items.length,2);
 });
+test("localization regression: both directions for user-reported headings and dynamic labels",()=>{
+ const {translate,formatCounts}=require("../sc-i18n");
+ const pairs=[
+ ["01 // COLLECTION RECORDS","01 // ЗАПИСИ КОЛЛЕКЦИИ"],
+ ["02 // RECORD BUILDER","02 // РЕДАКТОР ЗАПИСИ"],
+ ["03 // SMART IMPORT // FILE","03 // ИМПОРТ ИЗ ФАЙЛА"],
+ ["CHANNEL // ","КАНАЛ // "],
+ ["00 // PLATFORM CONTROL · MASTER NODE","00 // УПРАВЛЕНИЕ ПЛАТФОРМОЙ"],
+ ["05 // Catalog V2 · Feature controls","05 // КАТАЛОГ V2 · УПРАВЛЕНИЕ ФУНКЦИЯМИ"],
+ ["OWNER WORKSPACE // ACCESS GOVERNANCE","КАБИНЕТ ВЛАДЕЛЬЦА // УПРАВЛЕНИЕ ДОСТУПОМ"],
+ ["OWNER AUTHENTICATED","ВЛАДЕЛЕЦ АВТОРИЗОВАН"],
+ ["DATASET SYNCED","КОЛЛЕКЦИЯ СИНХРОНИЗИРОВАНА"],
+ [" · ON"," · ВКЛ"]
+ ];
+ for(const [en,ru] of pairs){assert.equal(translate(en,"ru"),ru);assert.equal(translate(ru,"en"),en)}
+ assert.equal(formatCounts(58,5,"ru"),"58 ИГР · 5 ФИЛЬМОВ");
+ assert.equal(formatCounts(21,2,"ru"),"21 ИГРА · 2 ФИЛЬМА");
+ assert.equal(formatCounts(0,11,"ru"),"0 ИГР · 11 ФИЛЬМОВ");
+ assert.equal(formatCounts(1,2,"en"),"1 GAME · 2 FILMS");
+ assert.equal(translate("The Witcher 3: Wild Hunt","ru"),"The Witcher 3: Wild Hunt");
+});

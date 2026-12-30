@@ -1,15 +1,16 @@
+const tr=value=>globalThis.SC_I18N?.t(value)??value;
 function copyId() {
     const el = document.getElementById("channelId");
     const pill = document.getElementById("statusPill");
     if (!el || el.textContent === "—") return;
     if (!navigator.clipboard || !navigator.clipboard.writeText) {
-      pill.textContent = "COPY UNAVAILABLE";
+      pill.textContent = tr("COPY UNAVAILABLE");
       pill.classList.add("err");
       return;
     }
     navigator.clipboard.writeText(el.textContent)
-      .then(() => { pill.textContent = "ID COPIED"; pill.classList.remove("err"); })
-      .catch(() => { pill.textContent = "COPY UNAVAILABLE"; pill.classList.add("err"); });
+      .then(() => { pill.textContent = tr("ID COPIED"); pill.classList.remove("err"); })
+      .catch(() => { pill.textContent = tr("COPY UNAVAILABLE"); pill.classList.add("err"); });
   }
 
   function getApiBase() {
@@ -40,7 +41,7 @@ function copyId() {
     const idEl = document.getElementById("channelId");
 
     try {
-      pill.textContent = "SYNCING...";
+      pill.textContent = tr("SYNCING...");
       pill.classList.remove("err");
       if (!savedChannel) {
       if (!window.Twitch || !Twitch.ext || !Twitch.ext.onAuthorized) {
@@ -68,19 +69,19 @@ function copyId() {
 
       const url = getApiBase() + "/api/extension-collection?channel_id=" + encodeURIComponent(savedChannel) + "&summary=1";
       const data = await SCCollectionSync.fetchCollection(url, {
-        summary: true, onRetry: () => { pill.textContent = "RETRYING..."; }
+        summary: true, onRetry: () => { pill.textContent = tr("RETRYING..."); }
       });
 
       gEl.textContent = String(data.counts?.games ?? data.games.length).padStart(2, "0");
       mEl.textContent = String(data.counts?.movies ?? data.movies.length).padStart(2, "0");
-      pill.textContent = "DATASET SYNCED";
+      pill.textContent = tr("DATASET SYNCED");
       pill.classList.remove("err");
     } catch (error) {
       gEl.textContent = "—";
       mEl.textContent = "—";
       pill.textContent = error && error.message === "CHANNEL_NOT_APPROVED"
-        ? "CHANNEL_NOT_APPROVED"
-        : (error && error.message || "SYNC_FAILED");
+        ? tr("CHANNEL_NOT_APPROVED")
+        : tr(error && error.message || "SYNC_FAILED");
       pill.classList.add("err");
       retry.hidden = error.status === 403;
     } finally { statsLoading = false; }

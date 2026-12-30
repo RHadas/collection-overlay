@@ -400,7 +400,7 @@
 </div>
 
 </div>
-<script src="/sc-i18n.js?v=stage2-1"></script><script src="/search-core.js?v=catalog-v2-dev-1"></script><script src="/bulk-import.js?v=20261229-r8-console-compact"></script><script>
+<script src="/sc-i18n.js?v=stage2-2"></script><script src="/search-core.js?v=catalog-v2-dev-1"></script><script src="/bulk-import.js?v=20261229-r8-console-compact"></script><script>
 const tr=value=>globalThis.SC_I18N?.t(value)??value;
   // Clear credentials saved by older versions; live administration never requests keys.
   try { for(const key of ["admin_rawgKey","admin_tmdbKey","admin_ghToken"]) localStorage.removeItem(key); } catch (_) {}
@@ -422,7 +422,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
         else if(state==="suspended"||state==="paused")actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">'+tr("Возобновить")+'</button><button class="danger sm" data-pc-id="'+id+'" data-pc-action="revoke">'+tr("Отозвать")+'</button></div>';
         else if(state==="revoked"||state==="rejected")actions='<div class="pc-actions"><button class="sm" data-pc-id="'+id+'" data-pc-action="approve">'+tr("Разрешить доступ")+'</button></div>';
       }
-      return '<div class="pc-record"><div class="pc-record-main"><strong>'+name+(owner?' <span class="pc-pill info">OWNER</span>':'')+'</strong><small>@'+login+' · TWITCH ID '+id+'</small></div><span class="pc-pill '+cls(state)+'">'+esc(label(state))+'</span>'+actions+'</div>';
+      return '<div class="pc-record"><div class="pc-record-main"><strong>'+name+(owner?' <span class="pc-pill info">'+tr("OWNER")+'</span>':'')+'</strong><small>@'+login+' · TWITCH ID '+id+'</small></div><span class="pc-pill '+cls(state)+'">'+esc(label(state))+'</span>'+actions+'</div>';
     }
     function render(){
       const apps=snapshot.applications||[],users=snapshot.streamers||[],pending=apps.filter(x=>x.status==="pending");
@@ -430,7 +430,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
       el("pcPending").textContent=pending.length;el("pcPaused").textContent=users.filter(x=>["suspended","paused","revoked","rejected"].includes(x.access_status)).length;
       el("pcAppCount").textContent=pending.length;el("pcStreamerCount").textContent=users.length;
       el("pcApplications").innerHTML=pending.length?pending.map(x=>record(x,"application")).join(""):'<div class="pc-empty">'+tr("NO_PENDING_APPLICATIONS // Новых заявок нет")+'</div>';
-      const owner=users.find(x=>x.account_role==="owner");el("pcOwnerIdentity").textContent="OWNER SESSION // "+(owner?esc(owner.twitch_user_id):"VERIFIED");
+      const owner=users.find(x=>x.account_role==="owner");el("pcOwnerIdentity").textContent=tr("OWNER SESSION // ")+(owner?esc(owner.twitch_user_id):tr("VERIFIED"));
       const selector=el("pcCollectionStreamer"),selected=selector.value;
       selector.innerHTML='<option value="">'+tr("Выберите стримера...")+'</option>'+(users.map(x=>'<option value="'+esc(x.twitch_user_id)+'">'+esc(x.display_name||x.twitch_login||x.twitch_user_id)+' (@'+esc(x.twitch_login||"—")+')</option>').join(""));
       if(selected&&users.some(x=>String(x.twitch_user_id)===selected))selector.value=selected;
@@ -491,7 +491,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
         el("pcModeratorPanel").hidden=false;
         const mods=d.moderators||[],activity=d.activity||[],names=new Map(mods.map(x=>[x.moderator_id,"@"+x.twitch_login]));
         el("pcModeratorList").innerHTML=mods.length?mods.map(x=>'<div class="pc-record"><div class="pc-record-main"><strong>'+esc(x.display_name||x.twitch_login)+'</strong><small>@'+esc(x.twitch_login)+'</small></div><button class="danger sm" data-pc-moderator-revoke="'+esc(x.moderator_id)+'">'+tr("Отозвать")+'</button></div>').join(""):tr("Нет выданных прав");
-        el("pcModeratorActivity").replaceChildren(...activity.map(x=>{const div=document.createElement("div");div.textContent=(names.get(x.moderator_id)||x.moderator_id)+" · "+({insert:tr("Добавление"),update:tr("Изменение"),delete:tr("Удаление")}[x.action]||x.action)+" · "+new Date(x.created_at).toLocaleString("ru-RU")+" · "+x.item_id;return div}));
+        el("pcModeratorActivity").replaceChildren(...activity.map(x=>{const div=document.createElement("div");div.textContent=(names.get(x.moderator_id)||x.moderator_id)+" · "+({insert:tr("Добавление"),update:tr("Изменение"),delete:tr("Удаление")}[x.action]||x.action)+" · "+new Date(x.created_at).toLocaleString(globalThis.SC_I18N?.locale==="en"?"en-US":"ru-RU")+" · "+x.item_id;return div}));
         if(!activity.length)el("pcModeratorActivity").textContent=tr("Действий пока нет");
       }catch(e){if(target()===id){el("pcModeratorPanel").hidden=false;el("pcModeratorList").textContent=tr("Не удалось загрузить: ")+e.message}}
     }
@@ -572,8 +572,8 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
 
     async function load(){
       el("pcRefresh").disabled=true;status(tr("SYNC // ЗАГРУЖАЕМ ДАННЫЕ МАСТЕР-ПАНЕЛИ..."));
-      try{const d=await request("/api/admin");snapshot={applications:d.applications||[],streamers:d.streamers||[]};el("pcAuth").textContent="OWNER AUTHENTICATED";el("pcAuth").className="pc-pill ok";status(tr("CONNECTED // Данные платформы успешно обновлены."),"ok");el("ownerGate").hidden=true;el("ownerWorkspace").hidden=false;render()}
-      catch(e){el("ownerWorkspace").hidden=true;el("ownerGate").hidden=false;el("ownerGateStatus").textContent=tr("Доступ владельца: ")+e.message;el("pcAuth").textContent="ACCESS ERROR";el("pcAuth").className="pc-pill bad";status("ACCESS_ERROR // "+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?tr(" · войди через Twitch как владелец через Creator Console"):""),"err")}
+      try{const d=await request("/api/admin");snapshot={applications:d.applications||[],streamers:d.streamers||[]};el("pcAuth").textContent=tr("OWNER AUTHENTICATED");el("pcAuth").className="pc-pill ok";status(tr("CONNECTED // Данные платформы успешно обновлены."),"ok");el("ownerGate").hidden=true;el("ownerWorkspace").hidden=false;render()}
+      catch(e){el("ownerWorkspace").hidden=true;el("ownerGate").hidden=false;el("ownerGateStatus").textContent=tr("Доступ владельца: ")+e.message;el("pcAuth").textContent=tr("ACCESS ERROR");el("pcAuth").className="pc-pill bad";status(tr("ACCESS_ERROR // ")+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?tr(" · войди через Twitch как владелец через Creator Console"):""),"err")}
       finally{el("pcRefresh").disabled=false}
     }
     let featureBusy=false;
@@ -587,7 +587,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
         for(const provider of state.providers||[]){
           const row=document.createElement("label");row.style.cssText="display:flex;align-items:center;gap:12px;padding:8px 0";
           const check=document.createElement("input");check.type="checkbox";check.checked=provider.requested;check.disabled=!state.ready||!provider.available;
-          const name=document.createElement("span");name.textContent=provider.name.toUpperCase()+(provider.available?(provider.enabled?" · ON":" · OFF"):tr(" — not configured"));
+          const name=document.createElement("span");name.textContent=provider.name.toUpperCase()+(provider.available?(provider.enabled?tr(" · ON"):tr(" · OFF")):tr(" — not configured"));
           row.append(check,name);list.append(row);
           check.addEventListener("change",async()=>{
             if(featureBusy)return;
