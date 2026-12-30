@@ -17,7 +17,7 @@ async function smoke(source,inputEnv=process.env,fetch=global.fetch){
  if(inputEnv.SC_TEST_LIVE_CATALOG!=="yes")return {source,status:"not_authorized"};
  const env={CATALOG_V2_ENABLED:"true"};if(spec.flag)env[spec.flag]="true";
  for(const key of spec.keys){const v=inputEnv["SC_TEST_"+key];if(!v)return{source,status:"missing_test_credential"};env[key]=v;}
- const health=collector();let calls=0;
+ const health=collector();let calls=0,diagnostics;
  const boundedFetch=async(url,opts)=>{if(++calls>4)throw new Error("REQUEST_BUDGET_EXCEEDED");return fetch(url,opts)};
  try{
   let steamIndex;
@@ -25,8 +25,9 @@ async function smoke(source,inputEnv=process.env,fetch=global.fetch){
    const page=await fetchPage(env.STEAM_WEB_API_KEY,606159,100,boundedFetch);
    steamIndex=page.apps.map(a=>({id:String(a.appid),name:a.name,key:normalize(a.name)}));
   }
-  const result=await lookup(spec.type,spec.q,{env,fetch:boundedFetch,steamIndex,health});
-  return {source,status:result.results.some(spec.expect)&&!result.unavailable.length?"pass":"contract_mismatch",requests:calls};
+  const result=await lookup(spec.type,spec.q,{env,fetch:boundedFetch,steamIndex,health,diagnostics:source==="wikidata"?value=>{diagnostics=value}:undefined});
+  const pass=result.results.some(spec.expect)&&!result.unavailable.length;
+  return {source,status:pass?"pass":"contract_mismatch",requests:calls,...(!pass&&diagnostics?{diagnostics}:{})};
  }catch(e){return {source,status:"failed",requests:calls,outcome:health.snapshot()[0]?.last_outcome||require("../lib/catalog-health").outcome(e)}}
 }
 if(require.main===module){

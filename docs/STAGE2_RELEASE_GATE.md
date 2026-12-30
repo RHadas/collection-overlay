@@ -36,11 +36,11 @@ standalone creator portal may be reviewed separately; do not alter submission.
   `SC_TEST_IGDB_CLIENT_SECRET`. Select one source argument at a time.
 - Do not use paid keys/plans without approval. Live smoke demonstrates a single
   response shape, not licensing, SLA or load. Record provider status without
-  key, URL parameters, user search query or external response contents.
+  key, URL parameters, user search query or external response contents. Wikidata mismatch diagnostics contain only fixed boolean shape checks.
 
 ## Isolated DB and health
-- CI starts PostgreSQL 16 in a disposable container named sc_catalog_fixture;
-  the script rejects other DB names and does not read DATABASE_URL. Its schema is
+- CI starts PostgreSQL 17 (matching the major version of both existing Supabase projects) in a disposable container named sc_catalog_fixture;
+  the script rejects other DB names and does not read DATABASE_URL. Both existing hosted projects remain untouched; no third hosted project is created within the two-project free allocation. Its schema is
   synthetic and derived from tracked migrations, not a verified production dump.
 - Apply the V2 schema/controls/dedupe/health/limits drafts in order after the old
   migrations. Confirm existing constraints and grants on a separately approved

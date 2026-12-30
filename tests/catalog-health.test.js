@@ -40,3 +40,15 @@ test("live harness never uses production key or network without explicit authori
  const result=await smoke("tmdb",{SC_TEST_LIVE_CATALOG:"yes",SC_TEST_TMDB_API_KEY:"fixture"},async()=>({ok:true,json:async()=>({movie_results:[{id:603,title:"The Matrix"}]})}));
  assert.deepEqual(result,{source:"tmdb",status:"pass",requests:1});
 });
+test("Wikidata smoke accepts numeric-id class, map key identity, unique cross IDs; mismatch has only shape diagnostics",async()=>{
+ const claim=value=>({mainsnak:{datavalue:{value}}});
+ const fixture={id:"Q83495",labels:{en:{value:"The Matrix"}},claims:{P31:[claim({"entity-type":"item","numeric-id":11424})],P345:[claim("tt0133093")],P4947:[claim("603")]}};
+ const input={SC_TEST_LIVE_CATALOG:"yes"};
+ const respond=e=>async()=>({ok:true,json:async()=>({entities:{Q83495:e}})});
+ assert.deepEqual(await smoke("wikidata",input,respond(fixture)),{source:"wikidata",status:"pass",requests:1});
+ const {id,...withoutId}=fixture;
+ assert.equal((await smoke("wikidata",input,respond(withoutId))).status,"pass");
+ const mismatch=await smoke("wikidata",input,respond({...fixture,claims:{...fixture.claims,P345:[claim("tt0133093"),claim("tt1234567")]}}));
+ assert.equal(mismatch.status,"contract_mismatch");assert.equal(mismatch.diagnostics.has_unique_imdb,false);assert.equal(mismatch.diagnostics.has_unique_tmdb,true);assert.ok(!JSON.stringify(mismatch).includes("tt0133093"));
+ assert.equal((await smoke("wikidata",input,respond({...fixture,id:"Q111"}))).diagnostics.entity_found,false);
+});
