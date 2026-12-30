@@ -53,6 +53,10 @@ function getCatalog(type,q){
  const m=q.match(/store\.steampowered\.com\/app\/(\d+)|^steam:(\d+)$/i),imdb=q.match(/tt\d{7,12}/i);
  if(m)return sourceRows.filter(x=>x.metadata.catalog_ids.steam===(m[1]||m[2]));
  if(imdb)return sourceRows.filter(x=>x.metadata.catalog_ids.omdb===imdb[0]||x.title==="The Matrix"&&imdb[0]==="tt0133093");
+ const typed=/^(igdb|rawg|tmdb|wikidata):([a-z0-9]+)$/i.exec(q);
+ if(typed)return sourceRows.filter(x=>x.metadata.catalog_ids[typed[1].toLowerCase()]===typed[2]);
+ const steamLink=q.match(/^https:\/\/(?:www\.)?(?:igdb\.com|rawg\.io)\/games\/([a-z0-9-]+)\/?$/i);
+ if(steamLink)return sourceRows.filter(x=>root.SCSearch.normalize(x.title)===root.SCSearch.normalize(steamLink[1]));
  const expanded=root.SCSearch.catalogQuery(q,type);
  return root.SCSearch.filterItems(sourceRows,expanded).slice(0,20);
 }
@@ -76,9 +80,14 @@ function route(url,options={}){
    if(rows.some(x=>root.SCSearch.sameCatalogItem(x,b)))return err("DUPLICATE",409);
    const item={...b,id:nextId(),twitch_user_id:target};rows.push(item);return result({item},201);
   }
-  const i=rows.findIndex(x=>x.id===q.get("id"));if(i<0)return err("NOT_FOUND",404);
+  const i=rows.findIndex(x=>x.id===(q.get("id")||b.id));if(i<0)return err("NOT_FOUND",404);
   if(method==="DELETE"){rows.splice(i,1);return result({ok:true})}
-  if(method==="PUT"){rows[i]={...rows[i],...b};return result({item:rows[i]})}
+  if(method==="PUT"){
+   const before=rows[i],next={...before,...b,id:before.id,twitch_user_id:target};
+   if(next.item_type!==before.item_type){next.external_source="manual";next.external_id=null;next.metadata={...(next.metadata||{})};delete next.metadata.catalog_ids;}
+   if(rows.some((x,j)=>j!==i&&root.SCSearch.sameCatalogItem(x,next)))return err("DUPLICATE",409);
+   rows[i]=next;return result({item:rows[i]});
+  }
  }
  if(p==="/api/import"&&method==="POST"){
   const counts={added:0,updated:0,skipped:0,failed:0},results=[];

@@ -49,3 +49,28 @@ jobs:
         env:
           SC_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: bash scripts/test-stage2-db.sh
+  stage2-isolated-browser:
+    if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 7c9f0dd217163aef26f612e90e0193472c357d45
+          path: .fixture-media
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install pinned browser test tooling (runner only)
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Build fixture-only stand and test all five panels without network
+        run: |
+          python3 scripts/isolated-demo/build.py --media .fixture-media/media-service --out "$RUNNER_TEMP/sc-stand/index.html"
+          node scripts/isolated-demo/test.cjs "$RUNNER_TEMP/sc-stand/index.html"
+          node scripts/isolated-demo/smoke.cjs "$RUNNER_TEMP/sc-stand/index.html"
