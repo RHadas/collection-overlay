@@ -72,3 +72,48 @@ Do not deploy, change production schema, overwrite the uploaded Twitch ZIP, or e
 - Locales switch within the current document; no confirm dialog or navigation. Static labels are captured before loading records; each interface updates dynamic UI from existing data without fetching or writing. Selected collection, filters, open editor and typed data remain in memory. Technical error codes and provider names can remain unchanged.
 - The autonomous stand uses 440 px maximum viewer iframe width by default (an approximate component preview, not a claim about Twitch embed dimensions), with an optional wide display.
 - Browser regression assertions cover both languages, no dialog/navigation or mock API call during locale changes, preserved unsaved editor values, mobile/desktop provider geometry and viewer sizing. Genuine destructive actions and publication confirmation still retain their original safeguards.
+
+## Stage II — source observability and live contract rehearsal (draft)
+
+- Section 05: the Catalog V2 master switch pauses optional sources without changing
+  their individual settings; RAWG and TMDB remain independent. Health cards show
+  configured/effective status and the presence (not correctness/freshness) of the Steam
+  index. An absent index is not ready. Demo numbers are explicitly fictional.
+- Optional server-only `CATALOG_HEALTH_PERSIST=true` requires the reviewed
+  `docs/catalog-v2-health-draft.sql` migration. **Do not turn this on or apply the SQL
+  to a working database now.** Six cumulative rows, service role only; one bounded
+  RPC per authorized lookup/import, no raw queries, credentials, IDs, response bodies
+  or active polling. Provider operations and coalesced cache hits are separate;
+  latency measures provider operations, not individual HTTP requests or end-to-end
+  latency. Cache-only batches preserve the last real outcome. Lost telemetry is
+  tolerated (750 ms deadline); counters are best effort, not billing metrics, global
+  rate enforcement or guaranteed usage totals. Multi-instance load and hot-row
+  contention still require rehearsal before enabling the write path. No quotas
+  are inferred. Owner-only GET is non-cacheable; absence of the migration degrades
+  to disabled/unavailable, not a catalog outage.
+- Low-volume LIVE contract check, deliberately not automatic in CI:
+  `SC_TEST_LIVE_CATALOG=yes node scripts/live-catalog-smoke.cjs wikidata` (public
+  metadata), or the same command with exactly one of rawg/igdb/steam/tmdb/omdb.
+  Only isolated `SC_TEST_RAWG_API_KEY`, `SC_TEST_IGDB_CLIENT_ID`,
+  `SC_TEST_IGDB_CLIENT_SECRET`, `SC_TEST_STEAM_WEB_API_KEY`,
+  `SC_TEST_TMDB_API_KEY`, `SC_TEST_OMDB_API_KEY` are read; no production
+  credential fallback. Set credentials in a private environment, never in chat,
+  committed files or CLI arguments. Fixed known examples, at most four HTTP
+  requests per check, no real database access. A successful check establishes
+  only the specific response contract, not licensing or capacity.
+- Steam uses documented IStoreService GetAppList with a bounded page/cursor.
+  Full server-private index sync remains explicit (`SC_ALLOW_STEAM_INDEX_SYNC=yes`);
+  never trigger it automatically during build or search. Source and artwork
+  permission remain release gates. IMDb exact identifiers via TMDB/OMDb; no
+  direct IMDb or Kinopoisk scraping. Wikidata CC0 metadata is distinct from artwork.
+- Synthetic load: 10,000 collection rows, 100,000 Steam fixture entries, 1,000
+  equal concurrent lookups coalesced to one fixture call, 1,000 distinct requests
+  in waves of 50, bounded cache eviction, pagination, aggregate SQL permission and
+  rollback tests. No external provider traffic. Media companion commit tests 100
+  overlapping preview dispatches and 1,000 duplicate approvals; one send each.
+- New health table and RPC are additive, disabled by default; prior feature-control
+  JSON unchanged unless the optional health query parameter is passed. Before a
+  rollout, confirm test-only credentials/licensing, run smoke checks, rehearse the
+  migration against representative isolated schema (with rollback), distributed
+  request quotas, Twitch E2E and real-device checks. No main, Production, working
+  database, Twitch review package or Vercel deployment requested.

@@ -8,7 +8,11 @@ module.exports = async function handler(req, res) {
   if (!(await checkRateLimit(req, res, supabase, "platform_admin", req.method === "GET" ? 60 : 20, 60, session && session.sub))) return;
   const auth = await requireOwner(req, res, supabase); if (!auth) return;
   if (req.method === "GET") {
-    if(req.query?.feature_controls==="1")return send(res,200,await inspectControls(supabase));
+    if(req.query?.feature_controls==="1"){
+      const state=await inspectControls(supabase);
+      if(req.query.catalog_health==="1")state.health=await require("../lib/catalog-health").readHealth(supabase,state);
+      return send(res,200,state);
+    }
     if(req.query?.moderators_for!==undefined){
       const id=req.query.moderators_for;
       if(typeof id!=="string"||!/^\d{1,32}$/.test(id))return send(res,400,{error:"INVALID_STREAMER_ID"});

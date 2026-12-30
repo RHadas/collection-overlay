@@ -102,7 +102,11 @@ function route(url,options={}){
   return result({...counts,results});
  }
  if(p==="/api/admin"){
-  if(q.has("feature_controls"))return result({runtime:true,ready:true,revision:s.revision,providers:Object.entries(s.flags).map(([name,requested])=>({name,requested,available:true,enabled:requested&&(name==="catalog_v2"||s.flags.catalog_v2)}))});
+  if(q.has("feature_controls")){
+   const state={runtime:true,ready:true,revision:s.revision,providers:Object.entries(s.flags).map(([name,requested])=>({name,requested,available:true,enabled:requested&&(name==="catalog_v2"||s.flags.catalog_v2)}))};
+   if(q.has("catalog_health"))state.health={fixture:true,monitoring:true,ready:true,sources:["rawg","igdb","steam","tmdb","omdb","wikidata"].map(source=>({source,available:true,active:["rawg","tmdb"].includes(source)||!!(s.flags.catalog_v2&&s.flags[source]),index_ready:source==="steam",attempts:12,successes:10,errors:1,timeouts:0,rate_limited:1,not_ready:0,cache_hits:18,average_ms:86,last_outcome:"ok",last_at:"2026-12-30T09:00:00Z"}))};
+   return result(state);
+  }
   if(q.has("moderators_for"))return result({moderators:s.moderators,activity:[]});
   if(method==="GET")return result({streamers:s.streamers,applications:s.streamers.filter(x=>x.access_status==="pending").map(x=>({...x,status:"pending"}))});
   if(b.action==="set_feature_control"){

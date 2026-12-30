@@ -1,3 +1,4 @@
+const {createHealth,flushHealth}=require("../lib/catalog-health");
 const {readPages}=require("../lib/read-pages");
 const {effectiveEnv}=require("../lib/feature-controls");
 const{getSupabase,send,getSession,requireSameOrigin,checkRateLimit,method}=require("../lib/server");
@@ -9,18 +10,18 @@ const{gameAlias,reviewQuery,exactAliasMatches,sameGameAlias}=require("../lib/imp
 const{applyResolvedItems}=require("../lib/import-batch");
 const {lookup,directId}=require("../lib/catalog-providers");
 const {sameCatalogItem,compatibleReleaseYear}=require("../search-core");
-async function searchType(name,type,env){
- const found=await lookup(type,name,{expand:false,rank:false,env});
+async function searchType(name,type,env,health){
+ const found=await lookup(type,name,{expand:false,rank:false,env,health});
  if(found.unavailable.length)throw new Error("CATALOG_LOOKUP_FAILED");
  return found.results;
 }
-async function resolveJob(job,defaultType,env){
-const searchGame=name=>searchType(name,"game",env);
-const searchMovie=name=>searchType(name,"movie",env);
+async function resolveJob(job,defaultType,env,health){
+const searchGame=name=>searchType(name,"game",env,health);
+const searchMovie=name=>searchType(name,"movie",env,health);
 const direct=directId(job.name);
 if(direct){
  if((job.type||defaultType)&&(job.type||defaultType)!==direct.type)throw new Error("INVALID_IMPORT_TYPE");
- const candidates=await searchType(job.name,direct.type,env);
+ const candidates=await searchType(job.name,direct.type,env,health);
  if(candidates.length!==1)throw new Error(candidates.length?"TITLE_AMBIGUOUS":"TITLE_NOT_FOUND");
  return candidates[0];
 }
@@ -48,7 +49,7 @@ if(job.explicit){const c=job.type==="game"?await searchGame(job.name):await sear
 const { parseJobs } = require("../lib/import-parse");
 const { enrichmentPatch } = require("../lib/import-enrich");
 function shouldEnrich(old,item){return Object.keys(enrichmentPatch(old,item)).length>0;}
-module.exports=async function handler(req,res){if(!method(req,res,["POST"]))return;if(!requireSameOrigin(req,res))return;const db=getSupabase(),session=getSession(req);if(!(await checkRateLimit(req,res,db,"collection_import",3,60,session&&session.sub)))return;const auth=await requireCollectionScope(req,res,db);if(!auth)return;const defaultType=(req.body||{}).default_type;if(defaultType!==undefined&&defaultType!=="game"&&defaultType!=="movie")return send(res,400,{error:"INVALID_IMPORT_TYPE"});const input=String((req.body||{}).text||"");if(!input.trim()||input.length>200000)return send(res,400,{error:"TEXT_REQUIRED_OR_TOO_LARGE"});let jobs;try{jobs=parseJobs(input,(req.body||{}).format)}catch(e){return send(res,400,{error:e.message})}if(!jobs.length)return send(res,400,{error:"NO_IMPORT_ITEMS"});if(jobs.length>40)return send(res,413,{error:"TOO_MANY_ITEMS",max_items:40});const env=await effectiveEnv(db);const entries=new Array(jobs.length);let cursor=0;async function worker(){while(true){const i=cursor++;if(i>=jobs.length)return;try{const item=await resolveJob(jobs[i],defaultType,env);item.title=normalizeTitle(item.title||jobs[i].name);item.cover_url=normalizeCoverUrl(item.cover_url);item.metadata=normalizeMetadata(item.metadata);if(item.external_id!=null)item.external_id=String(item.external_id).slice(0,128);entries[i]={job:jobs[i],item};}catch(e){const kind=jobs[i].type||defaultType||null;entries[i]={job:jobs[i],reviewType:kind,reviewQuery:reviewQuery(jobs[i].name,kind),error:e.code||e.message||"IMPORT_ERROR"};}}}await Promise.all(Array.from({length:Math.min(5,jobs.length)},worker));if(auth.moderator&&!(await requireCollectionScope(req,res,db)))return;const snapshots=new Map();
+module.exports=async function handler(req,res){if(!method(req,res,["POST"]))return;if(!requireSameOrigin(req,res))return;const db=getSupabase(),session=getSession(req);if(!(await checkRateLimit(req,res,db,"collection_import",3,60,session&&session.sub)))return;const auth=await requireCollectionScope(req,res,db);if(!auth)return;const defaultType=(req.body||{}).default_type;if(defaultType!==undefined&&defaultType!=="game"&&defaultType!=="movie")return send(res,400,{error:"INVALID_IMPORT_TYPE"});const input=String((req.body||{}).text||"");if(!input.trim()||input.length>200000)return send(res,400,{error:"TEXT_REQUIRED_OR_TOO_LARGE"});let jobs;try{jobs=parseJobs(input,(req.body||{}).format)}catch(e){return send(res,400,{error:e.message})}if(!jobs.length)return send(res,400,{error:"NO_IMPORT_ITEMS"});if(jobs.length>40)return send(res,413,{error:"TOO_MANY_ITEMS",max_items:40});const env=await effectiveEnv(db),health=createHealth();const entries=new Array(jobs.length);let cursor=0;async function worker(){while(true){const i=cursor++;if(i>=jobs.length)return;try{const item=await resolveJob(jobs[i],defaultType,env,health);item.title=normalizeTitle(item.title||jobs[i].name);item.cover_url=normalizeCoverUrl(item.cover_url);item.metadata=normalizeMetadata(item.metadata);if(item.external_id!=null)item.external_id=String(item.external_id).slice(0,128);entries[i]={job:jobs[i],item};}catch(e){const kind=jobs[i].type||defaultType||null;entries[i]={job:jobs[i],reviewType:kind,reviewQuery:reviewQuery(jobs[i].name,kind),error:e.code||e.message||"IMPORT_ERROR"};}}}await Promise.all(Array.from({length:Math.min(5,jobs.length)},worker));await flushHealth(db,health);if(auth.moderator&&!(await requireCollectionScope(req,res,db)))return;const snapshots=new Map();
 async function readType(type,refresh=false){
  if(!refresh&&snapshots.has(type))return snapshots.get(type);
  const response=await readPages(()=>db.from("collection_items").select("*").eq("twitch_user_id",auth.collectionId).eq("item_type",type).order("id"));

@@ -85,14 +85,15 @@
     const key=words.map(w=>w[0]).join("");
     return suffix?[key,key+" "+suffix,key+suffix]:[key];
   }
+  // Static synonym entries are normalized once, not for each of thousands of records.
+  const INDEX_ALIAS_GROUPS=[...SEARCH_SYNONYM_GROUPS,...EXTRA_GROUPS].map(group=>({...group,match:group.match.map(normalize),aliases:group.aliases.map(normalize).map(a=>({a,nums:numbers(a)}))}));
   function aliasesForTitle(title,type){
     const aliases=[...acronym(title)];
     const titleNums=numbers(title),seq=titleNums.at(-1);
-    for(const group of [...SEARCH_SYNONYM_GROUPS,...EXTRA_GROUPS]){
+    for(const group of INDEX_ALIAS_GROUPS){
       if(group.type&&type&&group.type!==type)continue;
-      if(group.match.some(term=>title.includes(normalize(term)))){
-        for(const value of group.aliases){
-          const a=normalize(value),ns=numbers(a);
+      if(group.match.some(term=>title.includes(term))){
+        for(const {a,nums:ns} of group.aliases){
           if(ns.some(n=>!titleNums.includes(n)))continue;
           aliases.push(a);
           if(seq&&!ns.length&&a.length<=25)aliases.push(a+" "+seq,a+seq);

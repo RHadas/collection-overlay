@@ -1,4 +1,5 @@
 const {effectiveEnv}=require("../lib/feature-controls");
+const {createHealth,flushHealth}=require("../lib/catalog-health");
 const {lookup}=require("../lib/catalog-providers");
 const {requireCollectionScope}=require("../lib/collection-scope");
 const {getSupabase,send,getSession,checkRateLimit,method}=require("../lib/server");
@@ -10,6 +11,7 @@ module.exports=async function handler(req,res){
  const type=req.query.type==="movie"?"movie":"game",q=String(req.query.q||"").trim();
  if(q.length<2)return send(res,400,{error:"QUERY_TOO_SHORT"});
  if(q.length>120)return send(res,400,{error:"QUERY_TOO_LONG"});
- try{return send(res,200,await lookup(type,q,{env:await effectiveEnv(db)}))}
- catch(e){return send(res,e.message==="CATALOG_NOT_CONFIGURED"?503:502,{error:e.message==="CATALOG_NOT_CONFIGURED"?(type==="game"?"RAWG_NOT_CONFIGURED":"TMDB_NOT_CONFIGURED"):"SEARCH_FAILED"})}
+ const health=createHealth();
+ try{const result=await lookup(type,q,{env:await effectiveEnv(db),health});await flushHealth(db,health);return send(res,200,result)}
+ catch(e){await flushHealth(db,health);return send(res,e.message==="CATALOG_NOT_CONFIGURED"?503:502,{error:e.message==="CATALOG_NOT_CONFIGURED"?(type==="game"?"RAWG_NOT_CONFIGURED":"TMDB_NOT_CONFIGURED"):"SEARCH_FAILED"})}
 };

@@ -6,8 +6,9 @@ set -euo pipefail
 psql_fixture(){ docker exec -i "$SC_TEST_POSTGRES_CONTAINER" psql -X -U postgres -d sc_catalog_fixture -v ON_ERROR_STOP=1 "$@"; }
 [[ "$(psql_fixture -Atc 'SELECT current_database()')" == sc_catalog_fixture ]] || exit 2
 psql_fixture < tests/sql/stage2-fixture.sql
-for file in supabase/migrations/20261229014225_add_verified_collection_moderators.sql supabase/migrations/20261229015630_add_personal_collection_reviews.sql supabase/migrations/20261229021559_release_session_revocation_and_review_author.sql docs/catalog-v2-schema-draft.sql docs/catalog-v2-controls-draft.sql docs/catalog-v2-dedupe-race-draft.sql; do psql_fixture < "$file"; done
+for file in supabase/migrations/20261229014225_add_verified_collection_moderators.sql supabase/migrations/20261229015630_add_personal_collection_reviews.sql supabase/migrations/20261229021559_release_session_revocation_and_review_author.sql docs/catalog-v2-schema-draft.sql docs/catalog-v2-controls-draft.sql docs/catalog-v2-dedupe-race-draft.sql docs/catalog-v2-health-draft.sql; do psql_fixture < "$file"; done
 psql_fixture < tests/sql/stage2-assertions.sql
+psql_fixture < tests/sql/catalog-health-assertions.sql
 # Parallel, independent sessions: first keeps the lock; second must wait and
 # reject (23505) after the first commit. Poll pg_locks to establish ordering.
 log=$(mktemp -d); trap 'rm -rf "$log"' EXIT

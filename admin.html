@@ -269,6 +269,11 @@
 
 .import-review-list{max-height:300px;overflow:auto;overscroll-behavior:contain;margin-top:8px}.import-review-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #29313e}.import-review-title{min-width:0;flex:1}.import-review-title strong,.import-review-title small{display:block;overflow-wrap:anywhere}.import-review-title strong{font-size:12px}.import-review-title small{font-size:10px;color:#8b949e}.import-review-row button{flex-shrink:0;padding:6px 9px}.review-context{display:flex;gap:7px;align-items:center;margin-top:5px;font-size:11px;color:#a7b5c7}.review-context[hidden]{display:none}.review-context span{flex:1;overflow-wrap:anywhere}#pcCollectionList{max-height:clamp(240px,45vh,420px);overscroll-behavior:contain;scrollbar-gutter:stable}#pcCatalogResults{max-height:300px;overscroll-behavior:contain}#pcImportReview summary{cursor:pointer;font-size:12px;color:#d4deeb}
 @supports(content-visibility:auto){#pcCollectionList .pc-collection-item{content-visibility:auto;contain-intrinsic-size:auto 78px}}
+.pc-feature-master{border-color:var(--accent-blue);margin-bottom:5px}
+#pcHealthList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;max-width:920px;margin:8px 0}
+.pc-health-card{padding:9px 10px;border:1px solid var(--border-dim);background:var(--bg-void);min-width:0;overflow-wrap:anywhere}
+.pc-health-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px}
+.pc-health-meta{font-size:11px;line-height:1.55;color:var(--text-secondary,#a7b5c7)}
 #pcFeatureList{display:grid;gap:6px;max-width:520px;margin:6px 0 2px}
 .pc-feature-row{display:grid;grid-template-columns:20px minmax(0,1fr) max-content;align-items:center;gap:10px;margin:0;padding:8px 10px;min-height:36px;border:1px solid var(--border-dim);border-radius:3px;background:var(--bg-void);cursor:pointer}
 .pc-feature-row input[type="checkbox"]{width:16px;height:16px;min-width:16px;max-width:16px;padding:0;margin:0;accent-color:var(--accent-blue);cursor:pointer}
@@ -337,6 +342,10 @@
         <p class="hint">Источники можно включать только после настройки ключей и разрешений. Рабочие коллекции не удаляются.</p>
         <button type="button" class="secondary sm" id="pcFeatureRefresh">Обновить</button>
         <div id="pcFeatureStatus" class="pc-status" role="status"></div><div id="pcFeatureList"></div>
+        <p class="hint">Общий выключатель приостанавливает только дополнительные источники; индивидуальные настройки сохраняются.</p>
+        <h3 style="margin:18px 0 4px;font-size:12px">Мониторинг источников</h3>
+        <p class="hint">Статистика реальных операций поиска, без контрольных запросов к API. Суммарно с момента включения мониторинга. Лимиты и остаток квоты неизвестны.</p>
+        <div id="pcHealthStatus" class="pc-status" role="status"></div><div id="pcHealthList"></div>
       </div>
     </details>
     <details class="pc-sub" id="pcCollectionsPanel">
@@ -587,31 +596,56 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
       catch(e){el("ownerWorkspace").hidden=true;el("ownerGate").hidden=false;el("ownerGateStatus").textContent=tr("Доступ владельца: ")+e.message;el("pcAuth").textContent=tr("ACCESS ERROR");el("pcAuth").className="pc-pill bad";status(tr("ACCESS_ERROR // ")+e.message+(["AUTH_REQUIRED","ACCOUNT_NOT_REGISTERED"].includes(e.message)?tr(" · войди через Twitch как владелец через Creator Console"):""),"err")}
       finally{el("pcRefresh").disabled=false}
     }
-    let featureBusy=false;
+    let featureBusy=false,featureState=null;
+    const providerNames={catalog_v2:"Catalog V2",igdb:"IGDB",steam:"Steam",omdb:"OMDb / IMDb",wikidata:"Wikidata",rawg:"RAWG",tmdb:"TMDB"};
+    function renderHealth(health){
+      const list=el("pcHealthList"),out=el("pcHealthStatus");list.replaceChildren();
+      out.textContent=tr(!health?"Monitoring unavailable":health.fixture?"Test metrics only":!health.monitoring?"Monitoring disabled":!health.ready?"Monitoring migration required":"Monitoring enabled");
+      for(const source of health?.sources||[]){
+        const card=document.createElement("div");card.className="pc-health-card";card.dataset.healthSource=source.source;
+        const head=document.createElement("div");head.className="pc-health-head";
+        const title=document.createElement("strong");title.textContent=providerNames[source.source]||source.source;
+        const badge=document.createElement("span");badge.className="pc-pill "+(source.active?"ok":"wait");badge.textContent=tr(!source.available?"Not configured":source.active&&source.source==="steam"&&!source.index_ready?"Not ready":source.active?"Active":"Inactive");
+        head.append(title,badge);card.append(head);
+        const info=document.createElement("div");info.className="pc-health-meta";
+        const line=(label,value)=>{const div=document.createElement("div");div.textContent=tr(label)+": "+value;info.append(div)};
+        if(source.source==="steam")line("Local index",tr(source.index_ready?"Present":"Missing"));
+        if(health.ready){
+          const outcomes={ok:"Successful",error:"Error",timeout:"Timeout",rate_limited:"Rate limited",not_ready:"Not ready"};
+          line("Operations",source.attempts+" · "+tr("Successful")+": "+source.successes);
+          line("Errors",source.errors+" · "+tr("Timeouts")+": "+source.timeouts);
+          line("Rate limited",source.rate_limited+" · "+tr("Not ready")+": "+source.not_ready);
+          line("Cache hits",source.cache_hits);line("Mean latency",source.average_ms==null?"—":source.average_ms+" "+tr("ms"));
+          line("Last result",source.last_outcome?tr(outcomes[source.last_outcome]):tr("No observations"));
+          if(source.last_at)line("Last observed",new Date(source.last_at).toLocaleString(document.documentElement.lang));
+        }
+        card.append(info);list.append(card);
+      }
+    }
     async function loadFeatures(){
       if(featureBusy)return;
       featureBusy=true;el("pcFeatureRefresh").disabled=true;
-      const list=el("pcFeatureList"),out=el("pcFeatureStatus");list.replaceChildren();out.textContent=tr("Loading…");
+      const list=el("pcFeatureList"),out=el("pcFeatureStatus");list.replaceChildren();el("pcHealthList").replaceChildren();el("pcHealthStatus").textContent=tr("Loading…");out.textContent=tr("Loading…");
       try{
-        const state=await request("/api/admin?feature_controls=1");
+        const state=await request("/api/admin?feature_controls=1&catalog_health=1");featureState=state;renderHealth(state.health);
         out.textContent=state.ready?tr("Ready"):state.runtime?tr("Migration required — read-only"):tr("Runtime controls disabled — read-only");
         for(const provider of state.providers||[]){
-          const row=document.createElement("label");row.className="pc-feature-row";row.dataset.provider=provider.name;
+          const row=document.createElement("label");row.className="pc-feature-row";row.dataset.provider=provider.name;if(provider.name==="catalog_v2")row.classList.add("pc-feature-master");
           const check=document.createElement("input");check.type="checkbox";check.checked=provider.requested;check.disabled=!state.ready||!provider.available;
-          const name=document.createElement("span");name.className="pc-feature-name";name.textContent=({catalog_v2:"Catalog V2",igdb:"IGDB",steam:"Steam",omdb:"OMDb",wikidata:"Wikidata"})[provider.name]||provider.name;
+          const name=document.createElement("span");name.className="pc-feature-name";name.dataset.featureLabel=provider.name==="catalog_v2"?"Catalog V2 — master switch":providerNames[provider.name]||provider.name;name.textContent=tr(name.dataset.featureLabel);
           check.setAttribute("aria-label",name.textContent);
-          const badge=document.createElement("span");badge.className="pc-pill pc-feature-state "+(provider.available?(provider.enabled?"ok":""):"wait");badge.dataset.stateLabel=provider.available?(provider.enabled?" · ON":" · OFF"):" — not configured";
+          const badge=document.createElement("span");badge.className="pc-pill pc-feature-state "+(provider.available?(provider.enabled?"ok":""):"wait");badge.dataset.stateLabel=provider.available?(provider.enabled?" · ON":provider.requested&&provider.name!=="catalog_v2"?"Paused":" · OFF"):" — not configured";
           badge.textContent=tr(badge.dataset.stateLabel).replace(/^\s*[·—]\s*/,"");
           row.append(check,name,badge);list.append(row);
           check.addEventListener("change",async()=>{
             if(featureBusy)return;
             featureBusy=true;for(const c of list.querySelectorAll("input"))c.disabled=true;
             try{await request("/api/admin",{method:"POST",body:JSON.stringify({action:"set_feature_control",name:provider.name,enabled:check.checked,revision:state.revision})});}
-            catch(e){out.textContent=e.message;check.checked=provider.requested;featureBusy=false;el("pcFeatureRefresh").disabled=false;return;}
+            catch(e){check.checked=provider.requested;featureBusy=false;await loadFeatures();out.textContent=e.message;return;}
             featureBusy=false;await loadFeatures();
           });
         }
-      }catch(e){out.textContent=e.message}
+      }catch(e){featureState=null;out.textContent=e.message;renderHealth(null)}
       finally{featureBusy=false;el("pcFeatureRefresh").disabled=false}
     }
     el("pcFeatureRefresh").addEventListener("click",loadFeatures);
@@ -696,6 +730,8 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
       if(catalogResults.length)renderCatalog();else relabel("pcCatalogResults");
       updateReviewFields();setReview(reviewActive);if(importReport&&!collectionBusy)refreshImportReview();
       renderModeratorView();
+      for(const name of el("pcFeatureList").querySelectorAll("[data-feature-label]")){name.textContent=tr(name.dataset.featureLabel);name.parentElement.querySelector("input").setAttribute("aria-label",name.textContent)}
+      if(featureState)renderHealth(featureState.health);
       for(const badge of el("pcFeatureList").querySelectorAll("[data-state-label]"))badge.textContent=tr(badge.dataset.stateLabel).replace(/^\s*[·—]\s*/,"");
       for(const [list,offset] of lists)list.scrollTop=offset;
     });
