@@ -3,6 +3,7 @@ const crypto=require("node:crypto");
 const server=require("../lib/server");
 const media=require("../lib/media-telegram");
 const seed=require("../lib/media-drafts");
+const {readQueueHealth}=require("../lib/media-queue-health");
 const {send,method,requireSameOrigin,checkRateLimit}=server;
 const settings="sc_media_settings", posts="sc_media_posts";
 const publicFields="id,title,body,photo_file_id,revision,status,release_only,release_confirmed,telegram_message_id,published_at,created_at,updated_at,seed_key,review_after";
@@ -11,6 +12,15 @@ const now=()=>new Date().toISOString();
 const validId=id=>typeof id==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
 function result(r){if(r.error)throw new Error(r.error.code==="23505"?"DUPLICATE_POST":"DATABASE_ERROR");return r.data}
 async function loadSettings(db){const s=result(await db.from(settings).select("*").eq("id",1).single());if(!s)throw new Error("DATABASE_ERROR");return s}
+function validQueuePage(page){return page===undefined||typeof page==="string"&&/^\d{1,3}$/.test(page)&&Number(page)<=200;}
+async function readQueue(db,page){
+ if(!validQueuePage(page))throw new Error("INVALID_PAGE");
+ const paging=page!==undefined,n=paging?Number(page):0,size=paging?50:150;
+ const query=db.from(posts).select(publicFields).order("created_at",{ascending:!paging}).order("id",{ascending:!paging});
+ const [s,rows]=await Promise.all([loadSettings(db),paging?query.range(n*size,n*size+size):query.limit(size)]);
+ const data=result(rows);
+ return {paired:!!s.owner_chat_id,connected:!!s.channel_id,posts:paging?data.slice(0,size):data,...(paging?{page:n,has_more:data.length>size}: {})};
+}
 function photoId(v){if(v===null||v===undefined||v==="")return null;if(typeof v!=="string"||!/^[-_A-Za-z0-9]{10,512}$/.test(v))throw new Error("INVALID_PHOTO");return v}
 function draftValues(b){
  const title=typeof b.title==="string"?b.title.trim():"";
@@ -97,16 +107,24 @@ async function handleWebhook(db,tg,c,update){
  const hide=async()=>{try{await tg("editMessageReplyMarkup",{chat_id:s.owner_chat_id,message_id:cb.message.message_id,reply_markup:{inline_keyboard:[]}})}catch{}};
  if(request.action==="r"){
    const p=await change(db,request.id,request.revision,"pending",{status:"rejected",revision:rev()});
-   await ack(p?"Отклонено":"Этот черновик уже обработан");await hide();return;
+   await ack(p?"Отклонено":"Этот черновик уже обработан");if(p)await hide();return;
  }
  const original=result(await db.from(posts).select(publicFields).eq("id",request.id).eq("revision",request.revision).eq("status","pending").maybeSingle());
  if(!original||original.release_only&&!original.release_confirmed||!s.channel_id){await ack("Публикация недоступна");return;}
- // Verify the exact channel before claiming the one-way publication lock.
- const verified=await media.verifyBot(tg,c);
- if(verified.channelId!==s.channel_id){await ack("Канал изменился. Публикация остановлена.");return;}
+ // Win the conditional claim before calling Telegram verification. Duplicate
+ // callbacks cannot produce a stampede of getMe/getChat/getChatMember.
  media.cleanText(original.body);
  const claimed=await change(db,request.id,request.revision,"pending",{status:"sending"});
- if(!claimed){await ack("Этот черновик уже обработан");await hide();return;}
+ if(!claimed){await ack("Этот черновик уже обработан");return;}
+ try{
+   const verified=await media.verifyBot(tg,c);
+   if(verified.channelId!==s.channel_id)throw new Error("CHANNEL_CHANGED");
+ }catch{
+   // No send was attempted. Restore the same approval revision if possible.
+   // If the DB is unavailable, the sending state prevents automatic reposts.
+   try{await change(db,claimed.id,claimed.revision,"sending",{status:"pending"})}catch{}
+   await ack("Проверка канала не пройдена. Публикация остановлена.");return;
+ }
  await ack("Публикуем…");await hide();
  try{
    const sent=await telegramPost(tg,s.channel_id,claimed);
@@ -157,11 +175,16 @@ module.exports=async function handler(req,res){
    db=server.getSupabase();
    if(!(await checkRateLimit(req,res,db,"media_center",40,60)))return;
    if(!media.equal(req.headers.authorization,"Bearer "+c.secret))return send(res,401,{error:"MEDIA_AUTH_REQUIRED"});
-   const s=await loadSettings(db);
    if(req.method==="GET"){
-     const rows=result(await db.from(posts).select(publicFields).order("created_at",{ascending:true}).limit(150));
-     return send(res,200,{paired:!!s.owner_chat_id,connected:!!s.channel_id,posts:rows});
+     if(req.query?.health==="1"){
+       const report=await readQueueHealth(db);
+       return send(res,report.ready?200:503,report);
+     }
+     const page=req.query?.page;
+     if(!validQueuePage(page))return send(res,400,{error:"INVALID_PAGE"});
+     return send(res,200,await readQueue(db,page));
    }
+   const s=await loadSettings(db);
    const b=req.body;
    if(!b||typeof b!=="object"||Array.isArray(b))throw new Error("INVALID_ACTION");
    if(b.action==="setup"){
@@ -210,4 +233,4 @@ module.exports=async function handler(req,res){
    return send(res,clientErrors.has(error)?400:503,{error});
  }
 };
-module.exports._test={handleWebhook,change,draftValues,telegramPost,requestReview,notifyDue,dispatchDraft};
+module.exports._test={readQueue,validQueuePage,handleWebhook,change,draftValues,telegramPost,requestReview,notifyDue,dispatchDraft};

@@ -45,5 +45,11 @@
       "path": "/api/media?cron=1",
       "schedule": "0 8 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "internal-release-audit-*": false,
+      "internal-release-audit-media-v2": false
+    }
+  }
 }

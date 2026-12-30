@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head>
+<html lang="ru" data-sc-surface="media"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Streamer Collection // Media Center</title>
 <meta name="robots" content="noindex,nofollow">
@@ -24,7 +24,7 @@ label{display:grid;gap:5px;margin:10px 0}.check{display:flex;align-items:center}
 @media(max-width:700px){main{padding:10px}.columns{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}header{gap:9px;flex-wrap:wrap}}
 </style></head>
 <body><main>
-<header><div class="logo">SC</div><div><h1>STREAMER COLLECTION // MEDIA CENTER</h1><a href="https://t.me/StreamerCollection" target="_blank" rel="noopener noreferrer">@StreamerCollection</a></div><span style="margin-left:auto" class="muted">OWNER ONLY</span></header>
+<header data-sc-language><div class="logo">SC</div><div><h1>STREAMER COLLECTION // MEDIA CENTER</h1><a href="https://t.me/StreamerCollection" target="_blank" rel="noopener noreferrer">@StreamerCollection</a></div><span style="margin-left:auto" class="muted">OWNER ONLY</span></header>
 <section class="panel" id="gate">
 <h2>Доступ владельца</h2><p class="muted">Отдельный сервис, не связанный с рабочей версией Twitch. Введите пароль Media Center, заданный в Vercel. Пароль не сохраняется в браузере.</p>
 <form id="login"><label>Пароль<input id="secret" type="password" maxlength="256" autocomplete="current-password" required></label><button class="primary">Войти</button></form>
@@ -57,61 +57,70 @@ label{display:grid;gap:5px;margin:10px 0}.check{display:flex;align-items:center}
 <section class="panel">
 <div class="row"><h2 style="margin:0">Очередь публикаций</h2><button id="seed" style="margin-left:auto">Добавить 8 стартовых постов</button></div>
 <p class="muted">Правки сохраняют историю. Отправка на подтверждение открывает новый набор кнопок в Telegram; предыдущие становятся недействительными.</p>
-<div id="posts"></div>
+<div id="posts"></div><div class="row"><button id="prev" type="button">← Назад</button><span id="pageInfo" aria-live="polite"></span><button id="next" type="button">Вперёд →</button></div>
 </section>
 </div></div>
 </main>
-<script>
+<script src="/sc-i18n.js?v=stage2-2"></script><script>
 "use strict";
+const tr=value=>globalThis.SC_I18N?.t(value)??value;
 const $=id=>document.getElementById(id);
-let secret="",state=null,selected=null,busy=false;
+let secret="",state=null,selected=null,busy=false,page=0;
 const statuses={draft:"Черновик",pending:"Ожидает подтверждения",sending:"Отправляется / проверьте канал",published:"Опубликовано",rejected:"Отклонено",uncertain:"Результат не подтверждён"};
 const errors={MEDIA_DISABLED:"Media Center выключен или не настроен.",MEDIA_AUTH_REQUIRED:"Неверный пароль.",PAIR_REQUIRED:"Сначала подключите бота и привяжите владельца.",DATABASE_ERROR:"Хранилище Media Center недоступно.",DUPLICATE_POST:"Этот текст уже есть в очереди.",INTERNAL_DATA_BLOCKED:"В тексте обнаружены внутренние ссылки или секретные поля.",TELEGRAM_UNCERTAIN:"Telegram не подтвердил операцию. Проверьте личный чат и канал.",TELEGRAM_REJECTED:"Telegram отклонил запрос.",STALE_POST:"Черновик изменился. Обновите список.",PHOTO_CAPTION_TOO_LONG:"Текст с фото не может быть длиннее 1024 символов.",INVALID_PHOTO:"Неверный идентификатор фото.",RELEASE_NOT_CONFIRMED:"Необходимо подтвердить релиз.",RATE_LIMIT_EXCEEDED:"Слишком много запросов. Попробуйте через минуту."};
 function note(t,kind=""){ $("status").textContent=t;$("status").className="status "+kind }
 async function api(action,values={}){
  const opts={headers:{Authorization:"Bearer "+secret},cache:"no-store"};
  if(action){opts.method="POST";opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify({action,...values});}
- const res=await fetch("/api/media",opts);let data={};try{data=await res.json()}catch{}
+ const res=await fetch("/api/media"+(action?"":"?page="+page),opts);let data={};try{data=await res.json()}catch{}
  if(!res.ok)throw new Error(data.error||"MEDIA_UNAVAILABLE");return data
 }
 async function run(fn){
  if(busy)return;busy=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);
- try{await fn()}catch(err){note(errors[err.message]||"Операция не выполнена: "+err.message,"warn")}finally{busy=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);}
+ try{await fn()}catch(err){note(errors[err.message]?tr(errors[err.message]):tr("Операция не выполнена: ")+err.message,"warn")}finally{busy=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);$("prev").disabled=page===0;$("next").disabled=!state?.has_more;}
 }
 function elem(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function action(text,fn,cls){const b=elem("button",text,cls);b.type="button";b.onclick=()=>run(fn);return b}
-function preview(){const body=$("body").value;$("preview").textContent=body||"Введите текст публикации";$("length").textContent=body.length+" / "+($("photo").value?1024:3500);}
+function preview(){const body=$("body").value;$("preview").textContent=body||tr("Введите текст публикации");$("length").textContent=body.length+" / "+($("photo").value?1024:3500);}
 function choose(p){selected=p||null;$("title").value=p?.title||"";$("body").value=p?.body||"";$("photo").value=p?.photo_file_id||"";$("release").checked=!!p?.release_only;$("release").disabled=!!p?.release_only;preview();}
 function render(){
- const order=["welcome","features","creator","viewer","launch","guide","roadmap","community"]; const list=[...(state.posts||[])].sort((a,b)=>(order.indexOf(a.seed_key)<0?99:order.indexOf(a.seed_key))-(order.indexOf(b.seed_key)<0?99:order.indexOf(b.seed_key)));$("connection").textContent=state.paired?"Владелец привязан":state.connected?"Бот подключён":"Не подключён";$("connection").className="pill "+(state.paired?"ok":"");
+ const order=["welcome","features","creator","viewer","launch","guide","roadmap","community"]; const list=[...(state.posts||[])].sort((a,b)=>(order.indexOf(a.seed_key)<0?99:order.indexOf(a.seed_key))-(order.indexOf(b.seed_key)<0?99:order.indexOf(b.seed_key)));$("connection").textContent=state.paired?tr("Владелец привязан"):state.connected?tr("Бот подключён"):tr("Не подключён");$("connection").className="pill "+(state.paired?"ok":"");
  $("pairBox").hidden=state.paired||$("pairCommand").textContent==="";
  const counts=[list.filter(p=>["draft","rejected"].includes(p.status)).length,list.filter(p=>p.status==="pending").length,list.filter(p=>p.status==="published").length,list.filter(p=>["uncertain","sending"].includes(p.status)).length];
  ["draftCount","pendingCount","publishedCount","uncertainCount"].forEach((id,i)=>$(id).textContent=counts[i]);
- const root=$("posts");root.replaceChildren();
- if(!list.length)root.append(elem("p","Очередь пока пуста.","muted"));
- for(const p of list){const card=elem("article","","post"),header=elem("div","","row");header.append(elem("strong",p.title),elem("span",statuses[p.status]||p.status,"pill "+(p.status==="published"?"ok":"")));card.append(header);
- if(p.release_only)card.append(elem("span","После запуска Twitch","muted"));else if(p.review_after&&p.status==="draft")card.append(elem("span","Автоуведомление: "+new Date(p.review_after).toLocaleString("ru-RU",{timeZone:"Europe/Moscow"}),"muted"));
+ const root=$("posts");root.replaceChildren();$("pageInfo").textContent=tr("Страница")+" "+(page+1)+" · "+tr("Счётчики этой страницы");$("prev").disabled=page===0;$("next").disabled=!state.has_more;
+ if(!list.length)root.append(elem("p",tr("Очередь пока пуста."),"muted"));
+ for(const p of list){const card=elem("article","","post"),header=elem("div","","row");header.append(elem("strong",p.title),elem("span",tr(statuses[p.status]||p.status),"pill "+(p.status==="published"?"ok":"")));card.append(header);
+ if(p.release_only)card.append(elem("span",tr("После запуска Twitch"),"muted"));else if(p.review_after&&p.status==="draft")card.append(elem("span",tr("Автоуведомление: ")+new Date(p.review_after).toLocaleString(globalThis.SC_I18N?.locale==="en"?"en-US":"ru-RU",{timeZone:"Europe/Moscow"}),"muted"));
  card.append(elem("div",p.body.slice(0,120)+(p.body.length>120?"…":""),"muted"));
  const buttons=elem("div","","row");
  if(["draft","pending","rejected"].includes(p.status)){
-   buttons.append(action("Редактировать",async()=>choose(p)));
-   buttons.append(action(p.status==="pending"?"Отправить повторно":"На подтверждение",async()=>{
-     const live=p.release_only?confirm("Streamer Collection действительно одобрен и доступен в каталоге Twitch?"):false;if(p.release_only&&!live)return;
-     if(!confirm("Отправить черновик владельцу для подтверждения?"))return;
-     await api("request",{id:p.id,revision:p.revision,release_confirmed:live});await refresh();note("Черновик отправлен в личный Telegram. Канал ещё не получил публикацию.","ok");
+   buttons.append(action(tr("Редактировать"),async()=>choose(p)));
+   buttons.append(action(p.status==="pending"?tr("Отправить повторно"):tr("На подтверждение"),async()=>{
+     const live=p.release_only?confirm(tr("Streamer Collection действительно одобрен и доступен в каталоге Twitch?")):false;if(p.release_only&&!live)return;
+     if(!confirm(tr("Отправить черновик владельцу для подтверждения?")))return;
+     const r=await api("request",{id:p.id,revision:p.revision,release_confirmed:live});if(!updateLocal(r.post))await refresh();note(tr("Черновик отправлен в личный Telegram. Канал ещё не получил публикацию."),"ok");
    },"primary"));
  }
- if(p.status==="published"&&p.telegram_message_id){const a=elem("a","Открыть публикацию");a.href="https://t.me/StreamerCollection/"+Number(p.telegram_message_id);a.target="_blank";a.rel="noopener noreferrer";buttons.append(a);}
+ if(p.status==="published"&&p.telegram_message_id){const a=elem("a",tr("Открыть публикацию"));a.href="https://t.me/StreamerCollection/"+Number(p.telegram_message_id);a.target="_blank";a.rel="noopener noreferrer";buttons.append(a);}
  card.append(buttons);root.append(card);}
 }
 async function refresh(){state=await api();render();}
-$("login").onsubmit=e=>{e.preventDefault();run(async()=>{secret=$("secret").value;try{await refresh()}catch(e){secret="";throw e}$("secret").value="";$("gate").hidden=true;$("workspace").hidden=false;note("Доступ подтверждён.","ok");})};
-$("logout").onclick=()=>{secret="";state=null;choose(null);$("posts").replaceChildren();$("workspace").hidden=true;$("gate").hidden=false;$("pairCommand").textContent="";note("Вы вышли.");};
-$("setup").onclick=()=>run(async()=>{await api("setup");await refresh();note("Бот и webhook зарегистрированы. Теперь привяжите владельца.","ok")});
-$("pair").onclick=()=>run(async()=>{const r=await api("pair");$("pairCommand").textContent=r.command;$("pairBox").hidden=false;note("Одноразовый код создан.","ok")});
+async function navigate(delta){const previous=page;page=Math.max(0,page+delta);try{await refresh()}catch(e){page=previous;throw e}}
+$("prev").onclick=()=>run(()=>navigate(-1));$("next").onclick=()=>run(()=>navigate(1));
+function updateLocal(post){if(!state||!post||!state.posts.some(x=>x.id===post.id))return false;state.posts=state.posts.map(x=>x.id===post.id?post:x);render();return true;}
+$("login").onsubmit=e=>{e.preventDefault();run(async()=>{secret=$("secret").value;try{await refresh()}catch(e){secret="";throw e}$("secret").value="";$("gate").hidden=true;$("workspace").hidden=false;note(tr("Доступ подтверждён."),"ok");})};
+$("logout").onclick=()=>{secret="";state=null;page=0;choose(null);$("posts").replaceChildren();$("workspace").hidden=true;$("gate").hidden=false;$("pairCommand").textContent="";note(tr("Вы вышли."));};
+$("setup").onclick=()=>run(async()=>{await api("setup");await refresh();note(tr("Бот и webhook зарегистрированы. Теперь привяжите владельца."),"ok")});
+$("pair").onclick=()=>run(async()=>{const r=await api("pair");$("pairCommand").textContent=r.command;$("pairBox").hidden=false;note(tr("Одноразовый код создан."),"ok")});
 $("reload").onclick=()=>run(refresh);
-$("seed").onclick=()=>run(async()=>{await api("seed");await refresh();note("Стартовые посты добавлены. Ничего не опубликовано.","ok")});
+$("seed").onclick=()=>run(async()=>{await api("seed");await refresh();note(tr("Стартовые посты добавлены. Ничего не опубликовано."),"ok")});
 $("new").onclick=()=>choose(null);
 $("body").oninput=$("photo").oninput=preview;
-$("editor").onsubmit=e=>{e.preventDefault();run(async()=>{const values={title:$("title").value,body:$("body").value,photo_file_id:$("photo").value,release_only:$("release").checked};const r=selected?await api("edit",{...values,id:selected.id,revision:selected.revision}):await api("create",values);choose(r.post);await refresh();note("Черновик сохранён. Ничего не опубликовано.","ok")})};
+$("editor").onsubmit=e=>{e.preventDefault();run(async()=>{const values={title:$("title").value,body:$("body").value,photo_file_id:$("photo").value,release_only:$("release").checked};const r=selected?await api("edit",{...values,id:selected.id,revision:selected.revision}):await api("create",values);choose(r.post);if(!updateLocal(r.post)){page=0;await refresh();}note(tr("Черновик сохранён. Ничего не опубликовано."),"ok")})};
+document.addEventListener("sc:localechange",({detail:{previous}})=>{
+ SC_I18N.relabel($("status"),previous);
+ if(state&&!$("workspace").hidden)render();
+ preview();
+});
 </script></body></html>

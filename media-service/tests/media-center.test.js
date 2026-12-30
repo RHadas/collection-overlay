@@ -129,3 +129,69 @@ test("on-demand Telegram failure does not create an unsafe duplicate",async()=>{
  assert.equal(db.rows.sc_media_posts[0].status,"pending");
  await assert.rejects(dispatchDraft(db,async()=>{throw new Error("must not retry")},{id,revision:rev2}),/STALE_POST/);
 });
+test("queue paging keeps legacy response, returns exact bounded pages and no owner IDs",async()=>{
+ const {readQueue,validQueuePage}=require("../api/media")._test;
+ const posts=Array.from({length:121},(_,i)=>({id:String(i),title:"Post "+i}));
+ const db={from(table){const q={select(){return q},eq(){return q},order(){return q},single:async()=>({data:{owner_chat_id:"secret",channel_id:"secret",pair_hash:"secret"}}),range:async(a,b)=>({data:posts.slice(a,b+1)}),limit:async(n)=>({data:posts.slice(0,n)})};return q}};
+ assert.equal((await readQueue(db)).posts.length,121);
+ assert.equal((await readQueue(db)).page,undefined);
+ const a=await readQueue(db,"0"),b=await readQueue(db,"2");
+ assert.equal(a.posts.length,50);assert.equal(a.has_more,true);
+ assert.equal(b.posts.length,21);assert.equal(b.has_more,false);
+ assert.equal(a.owner_chat_id,undefined);assert.equal(a.channel_id,undefined);
+ assert.equal(validQueuePage("201"),false);assert.equal(validQueuePage(["0"]),false);
+ await assert.rejects(readQueue(db,"-1"),/INVALID_PAGE/);
+});
+test("media locale is independent and only UI constants are translated",()=>{
+ const {choose,translate}=require("../sc-i18n");
+ assert.equal(choose({saved:"ru",browser:"en-US"}),"ru");
+ assert.equal(choose({browser:"fi-FI"}),"en");
+ assert.equal(translate("Черновики","en"),"Drafts");
+ assert.equal(translate("Произвольный текст поста","en"),"Произвольный текст поста");
+ assert.match(fs.readFileSync("media-center.html","utf8"),/data-sc-surface="media"/);
+});
+
+test("Telegram gateway, timeout, malformed success and rate-limit cannot become a safe retry",async()=>{
+ for(const [status,body] of [[502,{ok:false,error_code:502}],[408,{ok:false,error_code:408}],[429,{ok:false,error_code:429}],[200,{ok:false}],[400,{ok:false,error_code:401}]]){
+  const tg=m.makeTelegram(c,async()=>({ok:status===200,status,json:async()=>body}));
+  await assert.rejects(tg("sendPhoto",{}),/TELEGRAM_UNCERTAIN/);
+ }
+ const rejected=m.makeTelegram(c,async()=>({ok:false,status:400,json:async()=>({ok:false,error_code:400})}));
+ await assert.rejects(rejected("sendPhoto",{}),/TELEGRAM_REJECTED/);
+});
+test("an editorial seed without real screenshots is an announcement, never a demonstration",()=>{
+ for(const key of ["creator","viewer","features"]){const post=drafts.find(d=>d.seed_key===key);assert.doesNotMatch(post.body,/демонстрация|feature preview/i);}
+});
+test("100 concurrent dispatches of the same draft send exactly one owner preview",async()=>{
+ const db=database({status:"draft",photo_file_id:"valid_file_id"});
+ let sent=0;const tg=async (method,b)=>{assert.equal(method,"sendPhoto");assert.equal(b.chat_id,String(owner));sent++;await new Promise(r=>setTimeout(r,5));return {message_id:4,chat:{id:owner}}};
+ const attempts=await Promise.allSettled(Array.from({length:100},()=>dispatchDraft(db,tg,{id,revision})));
+ assert.equal(attempts.filter(x=>x.status==="fulfilled").length,1);assert.equal(sent,1);
+ assert.equal(db.rows.sc_media_posts[0].status,"pending");
+});
+test("1000 repeated approval callbacks publish once in the synthetic race",async()=>{
+ const db=database(),t=telegram();
+ await Promise.all(Array.from({length:1000},()=>handleWebhook(db,t.tg,c,callback())));
+ assert.equal(t.count(),1);assert.equal(db.rows.sc_media_posts[0].status,"published");
+});
+test("large synthetic queue stays at 50 posts per request and retains legacy cap",async()=>{
+ const {readQueue}=require("../api/media")._test;
+ const posts=Array.from({length:10000},(_,i)=>({id:String(i),title:"Post "+i}));
+ let selected=0;
+ const db={from(){const q={select(){return q},eq(){return q},order(){return q},single:async()=>({data:{owner_chat_id:"secret",channel_id:"secret"}}),range:async(a,b)=>{selected=Math.max(selected,b-a+1);return{data:posts.slice(a,b+1)}},limit:async(n)=>({data:posts.slice(0,n)})};return q}};
+ for(const page of ["0","50","199","200"]){const r=await readQueue(db,page);assert.ok(r.posts.length<=50);assert.equal(r.has_more,Number(page)<199);}
+ assert.equal(selected,51);assert.equal((await readQueue(db)).posts.length,150);
+});
+test("1000 concurrent approvals run channel verification once before publication",async()=>{
+ const db=database(),t=telegram();
+ await Promise.all(Array.from({length:1000},()=>handleWebhook(db,t.tg,c,callback())));
+ for(const name of ["getMe","getChat","getChatMember","editMessageReplyMarkup"])assert.equal(t.calls.filter(call=>call.method===name).length,1);
+ assert.equal(t.count(),1);
+});
+test("failed verification does not post or consume approval; a later explicit retry can succeed",async()=>{
+ const db=database(),t=telegram();let verified=0;
+ const unavailable=async(method,b)=>{if(method==="getChat"){verified++;throw new Error("UNAVAILABLE")}return t.tg(method,b)};
+ await handleWebhook(db,unavailable,c,callback());
+ assert.equal(verified,1);assert.equal(db.rows.sc_media_posts[0].status,"pending");assert.equal(db.rows.sc_media_posts[0].revision,revision);assert.equal(t.count(),0);
+ await handleWebhook(db,t.tg,c,callback());assert.equal(t.count(),1);
+});
