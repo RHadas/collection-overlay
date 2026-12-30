@@ -25,3 +25,6 @@ A separate, owner-only publishing service. It does not change the R9 Twitch exte
 
 ### Stage II locale follow-up (owner fixture feedback)
 Localizes the Media Center header/owner-only label in both directions, keeps the locale switch compact, and formats scheduled review dates according to UI locale while retaining the Moscow time zone. Draft text is not translated. No change to approval workflow or real Telegram state.
+
+### Owner fixture feedback — instant language switching
+The language switch now relocalizes the existing document without confirmation, navigation, or a fresh API request. It preserves the in-memory owner session, draft form values, and current queue page. Only UI strings are translated. Publication approval and security behavior are unchanged.

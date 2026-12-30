@@ -42,21 +42,71 @@ for(const [original,en,ru] of uiAliases){RU.set(original,ru);EN.set(original,en)
 const normalize=v=>/^ru(?:[-_]|$)/i.test(v||"")?"ru":/^en(?:[-_]|$)/i.test(v||"")?"en":null;
 function choose({explicit,saved,twitch,browser}={}){return normalize(explicit)||normalize(saved)||normalize(twitch)||normalize(browser)||"en";}
 function translate(value,locale){return (locale==="ru"?RU:EN).get(value)??value;}
-if(typeof module==="object"&&module.exports){module.exports={choose,translate};return;}
+// Only used for explicitly identified UI messages, never arbitrary record text.
+const renderedMessages={ru:new Map(),en:new Map()};
+for(const key of new Set([...EN.keys(),...RU.keys()])){
+ const ru=translate(key,"ru"),en=translate(key,"en");
+ if(ru===en)continue;
+ if(!renderedMessages.ru.has(ru))renderedMessages.ru.set(ru,en);
+ if(!renderedMessages.en.has(en))renderedMessages.en.set(en,ru);
+}
+const prefixes=Object.fromEntries(["ru","en"].map(lang=>[lang,[...renderedMessages[lang]].filter(([k,v])=>k.endsWith(" ")&&v.endsWith(" ")).sort((a,b)=>b[0].length-a[0].length)]));
+function translateMessage(value,previous,next){
+ if(previous===next||!renderedMessages[previous])return value;
+ const exact=renderedMessages[previous].get(value);if(exact!==undefined)return exact;
+ for(const [from,to] of prefixes[previous])if(value.startsWith(from))return to+value.slice(from.length);
+ return value;
+}
+if(typeof module==="object"&&module.exports){module.exports={choose,translate,translateMessage};return;}
 const d=root.document,scope=d.documentElement.dataset.scSurface||"creator",key="sc.locale."+scope,params=new URLSearchParams(location.search);
 let saved;try{saved=localStorage.getItem(key)}catch(_){}
-const locale=choose({explicit:params.get("sc_lang"),saved,twitch:params.get("language")||params.get("locale"),browser:navigator.language});
+let locale=choose({explicit:params.get("sc_lang"),saved,twitch:params.get("language")||params.get("locale"),browser:navigator.language});
 const t=value=>translate(value,locale);
-function staticText(container=d.body){
- const walk=d.createTreeWalker(container,NodeFilter.SHOW_TEXT);let node;
- while((node=walk.nextNode())){if(node.parentElement?.closest("script,style,textarea,code"))continue;const original=node.nodeValue,trimmed=original.trim();if(trimmed)node.nodeValue=original.replace(trimmed,t(trimmed));}
- for(const el of container.querySelectorAll("[placeholder],[title],[aria-label]"))for(const name of ["placeholder","title","aria-label"]){if(el.hasAttribute(name))el.setAttribute(name,t(el.getAttribute(name)));}
+// Retain original static strings and update only those exact nodes/attributes.
+// Recreated dynamic lists and user-entered values are never traversed.
+const staticBindings=[];
+function bindStatic(read,write,alive,source,format=v=>v){
+ if(translate(source,"ru")===translate(source,"en"))return;
+ let last=read();staticBindings.push(next=>{
+  if(!alive()||read()!==last)return;
+  const value=format(translate(source,next));if(value!==last){write(value);last=value;}
+ });
 }
-d.documentElement.lang=locale;d.title=t(d.title);staticText();
+function captureStatic(container=d.body){
+ const walk=d.createTreeWalker(container,NodeFilter.SHOW_TEXT);let node;
+ while((node=walk.nextNode())){
+  if(node.parentElement?.closest("script,style,textarea,code"))continue;
+  const n=node,original=n.nodeValue,trimmed=original.trim();if(trimmed)bindStatic(()=>n.nodeValue,v=>{n.nodeValue=v},()=>n.isConnected,trimmed,v=>original.replace(trimmed,v));
+ }
+ for(const el of container.querySelectorAll("[placeholder],[title],[aria-label]"))for(const name of ["placeholder","title","aria-label"]){
+  if(el.hasAttribute(name))bindStatic(()=>el.getAttribute(name),v=>el.setAttribute(name,v),()=>el.isConnected,el.getAttribute(name));
+ }
+}
+captureStatic();
+bindStatic(()=>d.title,v=>{d.title=v},()=>true,d.title);
+function applyStatic(){d.documentElement.lang=locale;for(const binding of staticBindings)binding(locale);}
+applyStatic();
+function relabel(el,previous){
+ if(!el)return;
+ const old=el.textContent,newText=translateMessage(old,previous,locale);
+ if(old!==newText)el.textContent=newText;
+}
 const host=d.querySelector("[data-sc-language]")||d.querySelector(".sc-credits")||d.body;
-const button=d.createElement("button");button.type="button";button.className="sc-language-switch";button.dataset.scLanguageSwitch="";button.textContent=locale==="ru"?"EN":"RU";button.title=locale==="ru"?"Switch to English":"Переключить на русский";button.setAttribute("aria-label",button.title);
+const button=d.createElement("button");button.type="button";button.className="sc-language-switch";button.dataset.scLanguageSwitch="";
+function updateButton(){button.textContent=locale==="ru"?"EN":"RU";button.title=locale==="ru"?"Switch to English":"Переключить на русский";button.setAttribute("aria-label",button.title);}
+updateButton();
 button.style.cssText="font:600 11px/1.3 sans-serif;color:#d4deeb;background:#182330;border:1px solid #40536b;border-radius:4px;padding:5px 8px;cursor:pointer;margin:2px 4px;box-sizing:border-box;width:auto;min-width:40px;max-width:64px;min-height:26px;flex:0 0 auto;align-self:flex-start;white-space:nowrap";
-button.addEventListener("click",()=>{const next=locale==="ru"?"en":"ru";if(scope!=="viewer"&&scope!=="config"&&!confirm(locale==="ru"?"Сменить язык? Несохранённые изменения могут быть потеряны.":"Switch language? Unsaved edits may be lost."))return;try{localStorage.setItem(key,next)}catch(_){}const url=new URL(location.href);url.searchParams.set("sc_lang",next);location.href=url.href;});
-if(scope==="admin"&&host!==d.body){button.style.alignSelf="center";host.after(button);}else host.append(button);
-root.SC_I18N={choose,translate,locale,t,staticText};
+function persistLocale(next){
+ try{localStorage.setItem(key,next)}catch(_){}
+ // Keep an explicit URL override consistent on refresh, but never navigate.
+ try{const url=new URL(location.href);if(url.searchParams.has("sc_lang")&&/^https?:$/.test(url.protocol)){url.searchParams.set("sc_lang",next);history.replaceState(history.state,"",url.href);}}catch(_){}
+}
+function setLocale(next){
+ next=normalize(next);if(!next||next===locale)return;
+ const previous=locale;locale=next;applyStatic();updateButton();persistLocale(next);
+ d.dispatchEvent(new CustomEvent("sc:localechange",{detail:{locale,previous}}));
+}
+button.addEventListener("click",()=>setLocale(locale==="ru"?"en":"ru"));
+if(scope==="admin"&&host!==d.body){button.style.alignSelf="center";host.after(button);}else{if(scope==="viewer")button.style.alignSelf="center";host.append(button);}
+root.SC_I18N={choose,translate,get locale(){return locale},t,setLocale,relabel,translateMessage};
 })(typeof globalThis!=="undefined"?globalThis:this);
