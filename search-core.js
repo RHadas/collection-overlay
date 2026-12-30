@@ -47,20 +47,34 @@
     }
     return prev[b.length];
   }
+  // One adjacent transposition is a common typing mistake. Short input is
+  // literal-prefix only; never let a one-letter typo match the whole collection.
+  function typoDistance(a,b){
+    if(a.length===b.length){
+      let i=0;while(i<a.length&&a[i]===b[i])i++;
+      if(i+1<a.length&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))return 1;
+    }
+    return levenshtein(a,b);
+  }
   function fuzzyTokenMatch(token, target) {
     if (!token || !target) return 0;
     if (target === token) return 1;
     if (target.startsWith(token)) return 0.94;
+    if (token.length < 3) return 0;
     if (target.includes(token)) return 0.86;
-    if (token.length >= 3) {
-      const distance = levenshtein(token, target);
-      const allowed = token.length >= 8 ? 2 : token.length >= 5 ? 1 : 1;
-      if (distance <= allowed) return distance === 1 ? 0.78 : 0.68;
-      const prefix = target.slice(0, Math.min(target.length, token.length + 1));
-      if (levenshtein(token, prefix) <= (token.length >= 6 ? 2 : 1)) return 0.70;
+    if (token.length < 4 || /^\d+$/.test(token)||/^\d+$/.test(target))return 0;
+    const allowed = token.length >= 8 ? 2 : 1;
+    const distance = typoDistance(token, target);
+    if (distance <= allowed) return distance === 1 ? 0.78 : 0.68;
+    if(token.length>=5&&target.length>token.length){
+      if(typoDistance(token,target.slice(0,token.length))<=allowed)return 0.70;
     }
     return 0;
   }
+  const FILLER=new Set(["the","a","an","of","and","for","to","in","s","и","в","на","из","для"]);
+  const meaningful=words=>{const keep=words.filter(w=>!FILLER.has(w));return keep.length?keep:words;};
+  const withoutArticle=s=>s.replace(/^(the|a|an) +/,"");
+  const wordsOf=values=>[...new Set(values.flatMap(x=>meaningful(x.split(" ").filter(Boolean))))];
   const EXTRA_GROUPS = [
     {match:["grand theft auto"],aliases:["gta","гта","гранд тефт авто"],query:"Grand Theft Auto",type:"game"},
     {match:["counter strike"],aliases:["cs","кс","контр страйк","контра"],query:"Counter-Strike",type:"game"},
@@ -110,19 +124,20 @@
     const legacy=metadata.legacy&&typeof metadata.legacy==="object"?metadata.legacy:{};
     const original=normalize(item.original_title||metadata.original_title);
     const sub=normalize([item.sub,legacy.sub,metadata.genre,...(Array.isArray(metadata.genres)?metadata.genres:[])].filter(x=>typeof x==="string").join(" "));
-    const meta=normalize([item.meta,metadata.release_date,metadata.released,item.external_source,item.external_id].filter(x=>typeof x==="string"||typeof x==="number").join(" "));
-    const desc=normalize(item.desc||item.personal_comment);
+    const meta=normalize([item.meta,metadata.release_date,metadata.released,metadata.year,item.external_source,item.external_id].filter(x=>typeof x==="string"||typeof x==="number").join(" "));
     const tags=[...(Array.isArray(item.tags)?item.tags:[]),...(Array.isArray(metadata.tags)?metadata.tags:[]),...(Array.isArray(legacy.tags)?legacy.tags:[])].filter(x=>typeof x==="string").slice(0,100).map(normalize);
-    const tagsTr=tags.map(t=>normalize(transliterate(t)));
-    const aliases=[...new Set([...aliasesForTitle(title,type),...(original?[original,...aliasesForTitle(original,type)]:[]),...(Array.isArray(metadata.alternative_titles)?metadata.alternative_titles.slice(0,20).map(normalize):[])])];
-    const aliasesTr=aliases.map(a=>normalize(transliterate(a)));
-    const searchable=[...new Set([title,titleTr,...tags,...tagsTr,...aliases,...aliasesTr].flatMap(value=>value.split(" ")).filter(word=>word.length>=2))];
-    return {item,tabId,tabShort,title,titleTr,sub,meta,desc,tags,tagsTr,aliases,aliasesTr,searchable,titleNumbers:new Set([...numbers(title),...numbers(original)]),numberSet:new Set([...numbers(title),...numbers(original),...numbers(meta)])};
+    const suppliedAliases=[...(Array.isArray(item.alternative_titles)?item.alternative_titles:[]),...(Array.isArray(metadata.alternative_titles)?metadata.alternative_titles:[])].slice(0,40).map(normalize).filter(Boolean);
+    const titleForms=[...new Set([title,titleTr,original,normalize(transliterate(original)),...suppliedAliases,...suppliedAliases.map(x=>normalize(transliterate(x)))].filter(Boolean).map(withoutArticle))];
+    const aliases=[...new Set([...aliasesForTitle(title,type),...(original?[original,...aliasesForTitle(original,type)]:[]),...suppliedAliases])];
+    const aliasForms=[...new Set(aliases.flatMap(a=>[withoutArticle(a),withoutArticle(normalize(transliterate(a)))]).filter(Boolean))];
+    const titleWords=wordsOf([...titleForms,...aliasForms]);
+    const metadataWords=wordsOf([sub,normalize(transliterate(sub)),...tags,...tags.map(t=>normalize(transliterate(t)))]);
+    return {item,tabId,tabShort,title,titleTr,aliases,titleForms,aliasForms,titleWords,metadataWords,titleNumbers:new Set([...numbers(title),...numbers(original),...suppliedAliases.flatMap(numbers)]),numberSet:new Set([...numbers(title),...numbers(original),...suppliedAliases.flatMap(numbers),...numbers(meta)])};
   }
   const indexCache=new WeakMap();
   function cachedSearchEntry(item){
     const metadata=item.metadata||{},legacy=metadata.legacy||{};
-    const key=[item.title,item.original_title,metadata.original_title,item.sub,legacy.sub,metadata.genre,metadata.genres,item.meta,metadata.release_date,metadata.released,item.external_source,item.external_id,item.desc,item.personal_comment,item.tags,metadata.tags,legacy.tags,metadata.alternative_titles,item.item_type];
+    const key=[item.title,item.original_title,metadata.original_title,item.sub,legacy.sub,metadata.genre,metadata.genres,item.meta,metadata.release_date,metadata.released,metadata.year,item.external_source,item.external_id,item.tags,metadata.tags,legacy.tags,item.alternative_titles,metadata.alternative_titles,item.item_type];
     const previous=indexCache.get(item);
     if(previous&&key.every((v,i)=>v===previous.key[i]))return previous.entry;
     const entry=buildSearchEntry(item);indexCache.set(item,{key,entry});return entry;
@@ -229,78 +244,75 @@
   let lastQuery=null;
   function prepareQuery(query){
     if(lastQuery?.raw===query)return lastQuery;
-    const q=romanNumbers(normalize(query).slice(0,120)),qTr=normalize(transliterate(q));
-    lastQuery={raw:query,q,qTr,tokenMemo:new Map(),distanceMemo:new Map(),nums:numbers(q),numeric:/^[0-9 ]+$/.test(q),tokens:q.split(" ").filter(Boolean),tokensTr:qTr.split(" ").filter(Boolean)};
+    const normalized=romanNumbers(normalize(query).slice(0,120)),q=withoutArticle(normalized),qTr=normalize(transliterate(q));
+    const tokens=meaningful(q.split(" ").filter(Boolean));
+    lastQuery={raw:query,q,qTr,forms:q===qTr?[q]:[q,qTr],tokenMemo:new Map(),phraseMemo:new Map(),nums:numbers(q),numeric:/^[0-9 ]+$/.test(q),tokens};
     return lastQuery;
   }
   function memoScore(cache,a,b,calculate){
     const key=a+"\0"+b;
     if(cache.has(key))return cache.get(key);
     const value=calculate(a,b);
-    // Keep per-query memory bounded even for very large collections.
     if(cache.size<40000)cache.set(key,value);
     return value;
   }
-  function scoreEntry(entry, query) {
-    const {q,qTr,nums,numeric,tokens,tokensTr,tokenMemo,distanceMemo}=prepareQuery(query);
-    const distance=(a,b)=>memoScore(distanceMemo,a,b,levenshtein);
-    const fuzzy=(a,b)=>memoScore(tokenMemo,a,b,fuzzyTokenMatch);
+  function phraseScore(forms,queries,base,memo){
+    let high=0;
+    for(const text of forms){
+      for(const query of queries){
+        if(!query)continue;
+        if(text===query)return base;
+        else if(text.startsWith(query))high=Math.max(high,base-300+Math.min(50,query.length/text.length*50));
+        else if(query.length>=3&&text.includes(query))high=Math.max(high,base-400);
+        else if(query.length>=4&&Math.abs(query.length-text.length)<=2&&memoScore(memo,query,text,typoDistance)<=(query.length>=8?2:1))high=Math.max(high,base-500);
+      }
+    }
+    return high;
+  }
+  function scoreEntry(entry, query, {catalog=false}={}) {
+    const {q,forms,nums,numeric,tokens,tokenMemo,phraseMemo}=prepareQuery(query);
     if (!q) return 0;
     if(nums.some(n=>!(numeric||n.length===4?entry.numberSet:entry.titleNumbers).has(n)))return 0;
-    let total = 0;
-    if (entry.title === q || entry.titleTr === qTr) total += 1400;
-    if (entry.title.startsWith(q) || entry.titleTr.startsWith(qTr)) total += 900;
-    if (entry.title.includes(q) || entry.titleTr.includes(qTr)) total += 650;
-    for (const alias of entry.aliases) {
-      if (alias === q || alias === qTr) total = Math.max(total, 1250);
-      else if (alias.includes(q)) total = Math.max(total, 920);
-      else if (q.length >= 4 && distance(q, alias) <= (q.length >= 7 ? 2 : 1)) total = Math.max(total, 760);
-    }
-    for (const alias of entry.aliasesTr) {
-      if (alias === qTr) total = Math.max(total, 1250);
-      else if (alias.includes(qTr)) total = Math.max(total, 900);
-      else if (qTr.length >= 4 && distance(qTr, alias) <= 1) total = Math.max(total, 740);
-    }
-    for (const tag of entry.tags) {
-      if (tag === q) total += 900;
-      else if (tag.startsWith(q)) total += 550;
-      else if (tag.includes(q)) total += 420;
-      else if (q.length >= 4 && distance(q, tag) <= (q.length >= 7 ? 2 : 1)) total += 360;
-    }
-    for (const tag of entry.tagsTr) {
-      if (tag === qTr) total += 850;
-      else if (tag.startsWith(qTr)) total += 500;
-      else if (tag.includes(qTr)) total += 380;
-    }
-
-    // Score each query word independently, so several small typos do not
-    // cause the whole phrase to fail. Ignore tiny filler words.
-    const searchable=entry.searchable;
-    let matchedTokens = 0;
-    let tokenScore = 0;
-    for (let i = 0; i < tokens.length; i++) {
-      const tok = tokens[i], tokTr = tokensTr[i] || tok;
-      if (tok.length < 2) continue;
-      let best = 0;
-      for (const word of searchable) {
-        best = tokens.length===1&&tok.length<4?Math.max(best,word.includes(tok)||word.includes(tokTr)?0.9:0):Math.max(best,fuzzy(tok,word),tokTr===tok?0:fuzzy(tokTr,word));
+    if(numeric)return nums.length?800:0;
+    const titleScore=phraseScore(entry.titleForms,forms,1600,phraseMemo);
+    if(titleScore>=1400)return titleScore;
+    const phrase=Math.max(titleScore,phraseScore(entry.aliasForms,forms,1400,phraseMemo));
+    if(phrase)return phrase;
+    // Every significant token must match a title/alias or (collection only)
+    // an explicit genre/tag. Comments, generic status and provider metadata
+    // are not title evidence. Filler words such as "the" are never sufficient.
+    let matched=0,total=0,weak=0;
+    const textTokens=tokens.filter(t=>!/^\d+$/.test(t));
+    for(const tok of tokens){
+      if(/^\d+$/.test(tok)){total+=1;continue;}
+      const tr=normalize(transliterate(tok));
+      let best=0,near=false;
+      for(const word of entry.titleWords){
+        const hit=Math.max(memoScore(tokenMemo,tok,word,fuzzyTokenMatch),tr===tok?0:memoScore(tokenMemo,tr,word,fuzzyTokenMatch));
+        best=Math.max(best,hit);
+        // Long, severely mistyped word may be considered only when two
+        // other meaningful words already independently match the title.
+        if(textTokens.length>=3&&tok.length>=7&&word.length>=7&&Math.abs(tok.length-word.length)<=3&&word.startsWith(tok.slice(0,4)))near=true;
       }
-      if (best > 0) {
-        matchedTokens++;
-        tokenScore += best;
-      } else if (entry.sub.includes(tok) || entry.meta.includes(tok) || entry.desc.includes(tok) ||
-                 entry.sub.includes(tokTr) || entry.desc.includes(tokTr)) {
-        matchedTokens += 0.5;
-        tokenScore += 0.35;
+      if(!best&&!catalog&&tok.length>=3){
+        if(entry.metadataWords.some(w=>w===tok||w===tr||w.startsWith(tok)||w.startsWith(tr)))best=0.6;
       }
+      if(best){matched++;total+=best;}
+      else if(near){weak++;total+=0.4;}
+      else return 0;
     }
-    total += tokenScore * 190;
-    if (tokens.length > 1 && matchedTokens >= Math.max(1, tokens.filter(t => t.length >= 2).length * 0.7)) {
-      total += 320;
-    }
-    return total;
+    if(weak&&(weak>1||matched<2))return 0;
+    return total?400+Math.round(300*total/Math.max(1,tokens.length))+Math.min(100,tokens.length*25):0;
+  }
+  // The actual API and offline stand share the same strict title/alias gate.
+  // Never fill an empty results list with unrelated provider suggestions.
+  function rankCatalogSuggestions(query,items,limit=8,expanded=query){
+    return items.filter(x=>x&&x.title&&x.external_id).map((x,i)=>{
+      const entry=cachedSearchEntry(x);
+      return {x,i,relevance:Math.max(scoreEntry(entry,query,{catalog:true}),expanded===query?0:scoreEntry(entry,expanded,{catalog:true}))};
+    }).filter(row=>row.relevance>35).sort((a,b)=>b.relevance-a.relevance||a.i-b.i).slice(0,limit).map(row=>row.x);
   }
 
-  return {normalize,transliterate,levenshtein,fuzzyTokenMatch,buildSearchEntry,scoreEntry,filterItems,pageItems,createCollectionFilter,catalogQuery,filterAccounts,sameCatalogItem,identityTitle,catalogIds,conflictingCatalogIds,compatibleReleaseYear};
+  return {normalize,transliterate,levenshtein,fuzzyTokenMatch,buildSearchEntry,scoreEntry,filterItems,rankCatalogSuggestions,pageItems,createCollectionFilter,catalogQuery,filterAccounts,sameCatalogItem,identityTitle,catalogIds,conflictingCatalogIds,compatibleReleaseYear};
 });
 

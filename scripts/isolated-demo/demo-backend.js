@@ -18,7 +18,11 @@ const catalog=[
  candidate("game","Cyberpunk 2077","rawg",50009,{released:"2020-12-10",alternative_titles:["Киберпанк"]}),
  candidate("game","Baldur’s Gate 3","igdb",50010,{released:"2023-08-03"}),
  candidate("game","Stardew Valley","rawg",50011,{released:"2016-02-26"}),
- candidate("movie","The Matrix","tmdb",603,{release_date:"1999-03-31",original_title:"Матрица",catalog_ids:{tmdb:"603",omdb:"tt0133093",wikidata:"Q8337"},kinopoisk_id:"301"}),
+ candidate("movie","The Matrix","tmdb",603,{release_date:"1999-03-31",original_title:"Матрица",catalog_ids:{tmdb:"603",omdb:"tt0133093",wikidata:"Q83495"},kinopoisk_id:"301"}),
+ // Additional distinct films are searchable in the fixture catalog only.
+ candidate("movie","The Matrix Reloaded","tmdb",50021,{release_date:"2003-05-15",original_title:"Матрица: Перезагрузка",catalog_ids:{omdb:"tt0234215"}}),
+ candidate("movie","The Matrix Revolutions","tmdb",50022,{release_date:"2003-11-05",original_title:"Матрица: Революция",catalog_ids:{omdb:"tt0242653"}}),
+ candidate("movie","The Matrix Resurrections","tmdb",50023,{release_date:"2021-12-22",original_title:"Матрица: Воскрешение",catalog_ids:{omdb:"tt10838180"}}),
  candidate("movie","Dune: Part Two","tmdb",50013,{release_date:"2024-02-28",original_title:"Дюна: Часть вторая",catalog_ids:{omdb:"tt15239678"}}),
  candidate("movie","Interstellar","tmdb",157336,{release_date:"2014-11-05",original_title:"Интерстеллар",catalog_ids:{omdb:"tt0816692",wikidata:"Q13417189"}}),
  candidate("movie","Inception","omdb","tt1375666",{release_date:"2010-07-16",original_title:"Начало"}),
@@ -31,7 +35,7 @@ const seed=()=>({seq:1000,revision:0,flags:{catalog_v2:true,igdb:true,steam:true
  {twitch_user_id:friend,twitch_login:"demo_streamer",display_name:"DEMO STREAMER",access_status:"approved",account_role:"streamer"},
  {twitch_user_id:pending,twitch_login:"demo_pending",display_name:"DEMO PENDING",access_status:"pending",account_role:"streamer"}],
  collections:{[owner]:[
- ...catalog.filter(c=>["rawg","tmdb"].includes(c.external_source)&&c.title!=="ROUTINE").map((c,i)=>({...copy(c),id:uid(i+1),twitch_user_id:owner,personal_rating:8+i%3,personal_comment:i===0?"Пример личного комментария.":null})),
+ ...catalog.filter(c=>["rawg","tmdb"].includes(c.external_source)&&c.title!=="ROUTINE"&&!["50021","50022","50023"].includes(c.external_id)).map((c,i)=>({...copy(c),id:uid(i+1),twitch_user_id:owner,personal_rating:8+i%3,personal_comment:i===0?"Пример личного комментария.":null})),
  ...Array.from({length:53},(_,i)=>({id:uid(50+i),twitch_user_id:owner,item_type:"game",title:"Demo Game "+String(i+1).padStart(2,"0"),external_source:"manual",external_id:null,cover_url:null,metadata:{},personal_rating:null}))],
  [friend]:[{...copy(catalog[0]),id:uid(200),twitch_user_id:friend,personal_rating:9}],
  [pending]:[]},
@@ -58,9 +62,9 @@ function getCatalog(type,q){
  const steamLink=q.match(/^https:\/\/(?:www\.)?(?:igdb\.com|rawg\.io)\/games\/([a-z0-9-]+)\/?$/i);
  if(steamLink)return sourceRows.filter(x=>root.SCSearch.normalize(x.title)===root.SCSearch.normalize(steamLink[1]));
  const expanded=root.SCSearch.catalogQuery(q,type);
- return root.SCSearch.filterItems(sourceRows,expanded).slice(0,20);
+ return root.SCSearch.rankCatalogSuggestions(q,sourceRows,8,expanded);
 }
-function rowFor(item){return {id:item.id,title:item.title,sub:item.item_type==="game"?"Игра":"Фильм",cover:null,appid:null,tags:item.metadata?.genres||[],meta:item.metadata?.released||item.metadata?.release_date||"",desc:item.personal_comment||"",rating:(item.item_type==="game"?"Пройдено":"Просмотрено")+(item.personal_rating?" · Оценка: "+item.personal_rating:""),score:item.personal_rating??"—",original_title:item.metadata?.original_title};}
+function rowFor(item){return {id:item.id,title:item.title,sub:item.item_type==="game"?"Игра":"Фильм",cover:null,appid:null,tags:item.metadata?.genres||[],meta:item.metadata?.released||item.metadata?.release_date||"",desc:item.personal_comment||"",rating:(item.item_type==="game"?"Пройдено":"Просмотрено")+(item.personal_rating?" · Оценка: "+item.personal_rating:""),score:item.personal_rating??"—",original_title:item.metadata?.original_title,alternative_titles:item.metadata?.alternative_titles};}
 function route(url,options={}){
  const u=new URL(String(url),"https://demo.invalid"),p=u.pathname,q=u.searchParams,method=String(options.method||"GET").toUpperCase();
  let b={};try{if(options.body)b=JSON.parse(options.body)}catch(_){return err("INVALID_JSON")}

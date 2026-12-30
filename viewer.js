@@ -233,8 +233,10 @@ const IS_TWITCH_MODE = window.self !== window.top;
         let subText;
         if (IS_TWITCH_MODE) {
           const parts = [];
-          if (entry.isSearch) parts.push(entry.tabShort);
-          if (item.sub) parts.push(["Фильм","Игра"].includes(item.sub)?tr(item.sub):item.sub);
+          // The active tab already identifies the media type. Avoid "FILM // Film".
+          if (item.sub && !["Фильм","Игра","Film","Game"].includes(item.sub)) parts.push(item.sub);
+          const year=String(item.meta||"").match(/\b(?:19|20)\d{2}\b/)?.[0];
+          if (year) parts.push(year);
           if (item.score && item.score !== "—") parts.push(`${tr("SCR ")}${item.score}`);
           subText = parts.join(" // ");
         } else {

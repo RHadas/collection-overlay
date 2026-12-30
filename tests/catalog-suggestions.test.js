@@ -30,3 +30,12 @@ test("catalog ranks abbreviation and requested sequel ahead of other candidates"
  assert.equal(rankSuggestions("гта 5",items)[0].title,"Grand Theft Auto V");
  assert.equal(rankSuggestions("GTA VI",items)[0].title,"Grand Theft Auto VI");
 });
+
+test("catalog does not pad suggestions with unrelated provider results or fall back to genres",()=>{
+ const items=[item(1,"The Dark Knight","Тёмный рыцарь"),item(2,"The Matrix Reloaded","Матрица: Перезагрузка"),item(3,"The Matrix","Матрица"),item(4,"Interstellar","Интерстеллар")];
+ items[0].metadata.genres=["Matrix"];
+ for(const q of ["matrix","The Matrix","матрица","matirx","матирца"]){
+  assert.deepEqual(rankSuggestions(q,items).map(x=>x.external_id),["3","2"],q);
+ }
+ assert.deepEqual(rankSuggestions("zzzzzz",items),[]);
+});

@@ -68,3 +68,27 @@ test("account filter tolerates login typos, never treats numeric IDs as fuzzy id
  assert.deepEqual(search.filterAccounts(a,"12345"),[a[0]]);
  assert.deepEqual(search.filterAccounts(a,"12347"),[]);
 });
+
+test("Matrix relevance: short prefix, Cyrillic, transposition, articles and unrelated candidates",()=>{
+ const movies=[
+  {title:"The Dark Knight",item_type:"movie",metadata:{original_title:"Тёмный рыцарь",genres:["Action"],release_date:"2008-07-16"},personal_comment:"Matrix fan"},
+  {title:"The Matrix Reloaded",item_type:"movie",metadata:{original_title:"Матрица: Перезагрузка",release_date:"2003-05-15"}},
+  {title:"The Matrix",item_type:"movie",metadata:{original_title:"Матрица",release_date:"1999-03-31"}},
+  {title:"Interstellar",item_type:"movie",metadata:{original_title:"Интерстеллар"}}
+ ];
+ for(const q of ["m","м","matrix","The Matrix","матрица","matirx","матирца","matrx"]){
+  const found=search.filterItems(movies,q).map(x=>x.title);
+  assert.deepEqual(found.slice().sort(),["The Matrix","The Matrix Reloaded"].sort(),q);
+  if(q.length>=4)assert.equal(found[0],"The Matrix",q);
+ }
+ assert.deepEqual(search.filterItems(movies,"dark matrix"),[]);
+ assert.deepEqual(search.filterItems(movies,"zzzzzz"),[]);
+ assert.deepEqual(search.filterItems(movies,"matrix 1999"),[movies[2]]);
+ assert.deepEqual(search.filterItems(movies,"action"),[movies[0]]);
+ assert.deepEqual(search.filterItems(movies,"dark knight"),[movies[0]]);
+});
+test("alternate titles returned publicly are searchable and comments are not title evidence",()=>{
+ const game={title:"Unknown English",alternative_titles:["Другая игра"],desc:"Matrix"};
+ assert.deepEqual(search.filterItems([game],"другая игра"),[game]);
+ assert.deepEqual(search.filterItems([game],"matrix"),[]);
+});

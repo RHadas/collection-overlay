@@ -4,7 +4,7 @@ const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const {chromium}=require('playwright');
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.SC_TEST_CHROMIUM_PATH?{executablePath:process.env.SC_TEST_CHROMIUM_PATH}:{})});
  try{
  const context=await browser.newContext({viewport:{width:1360,height:950},locale:'ru-RU'});
  const page=await context.newPage();const network=[],errors=[],dialogs=[];
@@ -67,7 +67,19 @@ const {chromium}=require('playwright');
  assert.match(await panel.locator('#counts').textContent(),/^\d+ GAMES? · \d+ FILMS?$/);
  await switchLocale('ru');
  await panel.getByRole('heading',{name:'01 // ЗАПИСИ КОЛЛЕКЦИИ',exact:true}).waitFor();
- console.log('PASS Creator: pagination, source selection, duplicate indicator, edit and locale');
+ await panel.locator('#moviesTab').click();
+ for(const query of ['matrix','матрица','matirx','матирца']){
+  await panel.locator('#catalogQuery').fill(query);
+  await panel.locator('#catalogResults .item').last().waitFor();
+  await panel.locator('#catalogResults .item').filter({hasText:'The Matrix Resurrections'}).waitFor();
+  const names=await panel.locator('#catalogResults .item strong').allTextContents();
+  assert.equal(names[0],'The Matrix');assert.equal(names.length,4);assert.ok(names.every(x=>x.startsWith('The Matrix')));
+ }
+ await panel.locator('#catalogQuery').fill('completelyunrelatedzzz');
+ await panel.locator('#catalogResults').getByText('Ничего не найдено',{exact:true}).waitFor();
+ await panel.locator('#collectionFilter').fill('матрица');await panel.locator('#items').getByText('The Matrix',{exact:true}).waitFor();
+ assert.equal(await panel.locator('#items .item').count(),1);
+ console.log('PASS Creator: pagination, source selection, duplicate indicator, edit, locale and relevant Matrix variants');
  await page.locator('[data-panel="admin"]').click();await panel.locator('#ownerWorkspace').waitFor();
  await panel.getByText('00 // УПРАВЛЕНИЕ ПЛАТФОРМОЙ',{exact:true}).waitFor();
  await panel.getByText('КАБИНЕТ ВЛАДЕЛЬЦА // УПРАВЛЕНИЕ ДОСТУПОМ',{exact:true}).waitFor();
@@ -113,13 +125,33 @@ const {chromium}=require('playwright');
  await switchLocale('ru');
  await panel.getByText('00 // УПРАВЛЕНИЕ ПЛАТФОРМОЙ',{exact:true}).waitFor();
  console.log('PASS Master Admin: scoped lists and provider control');
- await page.locator('[data-panel="viewer"]').click();await panel.locator('#searchInput').waitFor({state:'visible'});
- assert.ok((await page.locator('#panel').boundingBox()).width<=442);
- await page.locator('#viewerSize').click();assert.ok((await page.locator('#panel').boundingBox()).width>800);
- await page.locator('#viewerSize').click();assert.ok((await page.locator('#panel').boundingBox()).width<=442);
+ async function checkViewerPlacement(){
+  await page.locator('[data-panel="viewer"]').click();
+  assert.equal(await page.locator('#panel').isVisible(),false);
+  const stage=await page.locator('.viewer-preview').boundingBox(),button=await page.locator('#viewerLauncher').boundingBox();
+  assert.ok(button.x+button.width<=stage.x+stage.width+1&&stage.x+stage.width-(button.x+button.width)<=20,'launcher at right edge');
+  assert.equal(await page.locator('#viewerSize').count(),0,'no wide mode');
+  await page.locator('#viewerLauncher').click();
+  await panel.locator('#searchInput').waitFor({state:'visible'});
+  await page.locator('#panel').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))));
+  const opened=await page.locator('#panel').boundingBox();
+  assert.ok(opened.width<=442&&opened.x-stage.x<=20&&opened.x>=stage.x,'fixed compact panel at left edge');
+  assert.ok(opened.y>=button.y+button.height-1,'controls do not overlap');
+  assert.equal(await page.locator('#viewerLauncher').getAttribute('aria-expanded'),'true');
+  await page.locator('#viewerLauncher').click();assert.equal(await page.locator('#panel').isVisible(),false);
+  await page.locator('#viewerLauncher').click();await panel.locator('#searchInput').waitFor({state:'visible'});
+ }
+ await checkViewerPlacement();
  await panel.locator('#searchInput').fill('routine');await panel.locator('#listArea').getByText('ROUTINE',{exact:true}).waitFor();
  await panel.getByRole('button',{name:'ФИЛЬМЫ',exact:true}).click();await panel.locator('#searchInput').fill('матрица');
  await panel.locator('#listArea').getByText('The Matrix',{exact:false}).waitFor();
+ for(const query of ['m','м','matrix','The Matrix','матирца','matirx','матрица']){
+  await panel.locator('#searchInput').fill(query);
+  await panel.locator('#sectionLabel').filter({hasText:'«'+query.toUpperCase()+'»'}).waitFor();
+  await panel.locator('#listArea').getByText('The Matrix',{exact:true}).waitFor();
+  assert.ok(!(await panel.locator('#listArea').textContent()).includes('The Dark Knight'));
+  assert.ok(!(await panel.locator('#listArea').textContent()).includes('The Matrix Reloaded'),'viewer only searches saved collection');
+ }
  await switchLocale('en');
  await panel.getByRole('button',{name:'FILMS',exact:true}).waitFor();
  assert.equal(await panel.locator('#searchInput').inputValue(),'матрица');
@@ -162,6 +194,7 @@ const {chromium}=require('playwright');
  assert.ok(mobileSwitch.width>=38&&mobileSwitch.width<=64,'language switch must be compact on mobile');
  await panel.locator('#pcFeaturePanel > summary').click();await assertFeatureLayout();
  await page.setViewportSize({width:320,height:800});await assertFeatureLayout();
+ await checkViewerPlacement();
  assert.deepEqual(network,[]);assert.deepEqual(errors,[]);
  console.log('PASS mobile viewport, no network requests or uncaught errors');
  }finally{await browser.close()}

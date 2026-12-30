@@ -14,6 +14,15 @@ assert.equal(req('/api/collection','PUT',{id:saved.id,personal_rating:7}).body.i
 assert.equal(req('/api/collection','PUT',{id:saved.id,twitch_user_id:'999999999'}).body.item.twitch_user_id,backend.owner);
 assert.equal(get('/api/search?type=movie&q=tt0133093').results[0].title,'The Matrix');
 assert.equal(get('/api/search?type=game&q=tt0133093').results.length,0);
+for(const q of ['matrix','The Matrix','матрица','matirx','матирца']){
+ const titles=get('/api/search?type=movie&q='+encodeURIComponent(q)).results.map(x=>x.title);assert.equal(titles[0],'The Matrix');assert.equal(titles.length,4);assert.ok(titles.every(t=>t.startsWith('The Matrix')));
+}
+assert.equal(get('/api/search?type=movie&q=unrelatedzzz').results.length,0);
+assert.equal(get('/api/search?type=game&q=matrix').results.length,0);
+const viewerMovies=get('/api/extension-collection?channel_id='+backend.owner).movies;
+assert.equal(viewerMovies.some(x=>x.title==='The Matrix Reloaded'),false);
+for(const q of ['m','м','matrix','матрица','matirx','матирца'])assert.deepEqual(Array.from(ctx.SCSearch.filterItems(viewerMovies,q),x=>x.title),['The Matrix']);
+
 const p=get('/api/admin?feature_controls=1');assert.equal(p.providers.find(x=>x.name==='steam').enabled,true);
 assert.equal(req('/api/admin','POST',{action:'set_feature_control',name:'steam',enabled:false,revision:p.revision}).status,200);
 assert.ok(!get('/api/search?type=game&q=Routine').results[0].metadata.catalog_ids.steam);

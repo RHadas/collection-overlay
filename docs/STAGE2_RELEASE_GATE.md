@@ -84,3 +84,23 @@ standalone creator portal may be reviewed separately; do not alter submission.
 7. For Media Center, verify private owner-only approval and one-way claim on
    disposable DB; production Vault/pg_net, bot and scheduled queue are untouched.
    Unknown Telegram send outcome must remain blocked, never automatic retry.
+
+## V7 owner feedback: relevance and component preview
+- The previous fixture accepted the article "The" as a sufficient partial match
+  and supplied unrelated titles. The real search API and fixture now share one
+  title/alternate-title scoring gate, suppress short substring and unrelated
+  hits, and retain distinct sequel identities. Viewer/Creator/Master lists
+  use the same search core. Genre/tag matching is available in saved collections,
+  not catalog suggestions; comments are not search evidence. Explicit IDs and
+  import confidence/identity decisions are unchanged.
+- The fixture catalog includes four distinct Matrix films; only the original
+  is initially saved. The viewer can search only saved records. Provider
+  responses may differ, and real keyed upstream availability remains unverified.
+- The stand simulates a host-controlled SC button on the right, with a single
+  compact 440px maximum component opening on the left. No wide mode. Real Twitch
+  Video Component placement and size remain controlled by Twitch and the
+  configured component, not JavaScript in the iframe. The production component
+  still fills its given iframe, with slightly improved compact type and no
+  redundant media-category subtitle. See
+  <https://dev.twitch.tv/docs/extensions/designing/component-guidelines/>.
+- No change to Twitch moderation, hosted services or permanent data.

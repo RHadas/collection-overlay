@@ -171,3 +171,14 @@ test("runtime control rows with missing or malformed switches are not ready",asy
  const db={from(){return {select(){return this},eq(){return this},async maybeSingle(){return {data:{revision:1,enabled:{catalog_v2:true,igdb:true}}}}}}};
  assert.equal((await inspectControls(db,{...gameEnv,CATALOG_RUNTIME_CONTROLS:"true"})).ready,false);
 });
+test("server search rejects irrelevant provider hits while preserving distinct Matrix films",async()=>{
+ const fetch=async()=>reply({results:[{id:155,title:"The Dark Knight",original_title:"The Dark Knight"},{id:604,title:"The Matrix Reloaded",original_title:"The Matrix Reloaded",release_date:"2003-05-15"},{id:603,title:"The Matrix",original_title:"The Matrix",release_date:"1999-03-31"}]});
+ const env={TMDB_API_KEY:"fixture"};
+ for(const q of ["matrix","матрица","matirx","The Matrix"]){
+  const r=await lookup("movie",q,{env,fetch});
+  assert.deepEqual(r.results.map(x=>x.external_id),["603","604"],q);
+ }
+ assert.deepEqual((await lookup("movie","unrelatedzzz",{env,fetch})).results,[]);
+ // Import confidence logic still receives raw candidates, not UI suggestions.
+ assert.equal((await lookup("movie","unrelatedzzz",{env,fetch,rank:false})).results.length,3);
+});
