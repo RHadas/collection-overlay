@@ -48,3 +48,28 @@ explain (analyze,buffers) select id,title from public.sc_media_posts order by cr
 reset role;
 SQL
 echo 'PASS: Media Center real disposable PostgreSQL: 32 concurrent claims, one winner, no stale/uncertain retry; 10k queue index'
+# Recovery drill on synthetic data. A restore must not turn a maybe-published
+# message into a retryable draft; scheduled drafts and revisions must survive.
+db <<'SQL'
+set role service_role;
+insert into public.sc_media_posts(id,title,body,fingerprint,revision,status,review_after)
+values ('00000000-0000-4000-8000-000000000002','Scheduled fixture','Synthetic',repeat('d',64),repeat('d',16),'draft','2030-01-01T00:00:00Z');
+insert into public.sc_media_posts(id,title,body,fingerprint,revision,status,telegram_message_id,published_at)
+values ('00000000-0000-4000-8000-000000000003','Published fixture','Synthetic',repeat('e',64),repeat('e',16),'published',123,'2026-01-01T00:00:00Z');
+reset role;
+SQL
+docker exec "$SC_TEST_MEDIA_POSTGRES_CONTAINER" pg_dump -U postgres -Fc -d sc_media_fixture > "$log/media-fixture.dump"
+docker exec "$SC_TEST_MEDIA_POSTGRES_CONTAINER" createdb -U postgres sc_media_restore_fixture
+docker exec -i "$SC_TEST_MEDIA_POSTGRES_CONTAINER" pg_restore -U postgres -d sc_media_restore_fixture --exit-on-error < "$log/media-fixture.dump"
+restore(){ docker exec -i "$SC_TEST_MEDIA_POSTGRES_CONTAINER" psql -X -U postgres -d sc_media_restore_fixture -v ON_ERROR_STOP=1 "$@"; }
+[[ "$(restore -Atc 'select current_database()')" == sc_media_restore_fixture ]]
+[[ "$(restore -Atc 'select count(*) from public.sc_media_posts')" == 10003 ]]
+[[ "$(restore -Atc "select status||'/'||revision from public.sc_media_posts where id='00000000-0000-4000-8000-000000000001'")" == "uncertain/bbbbbbbbbbbbbbbb" ]]
+[[ "$(restore -Atc "select status||'/'||revision||'/'||extract(year from review_after) from public.sc_media_posts where id='00000000-0000-4000-8000-000000000002'")" == "draft/dddddddddddddddd/2030" ]]
+[[ "$(restore -Atc "select status||'/'||telegram_message_id from public.sc_media_posts where id='00000000-0000-4000-8000-000000000003'")" == "published/123" ]]
+restore <<'SQL'
+do $$ begin
+ if has_table_privilege('anon','public.sc_media_posts','SELECT') or has_table_privilege('authenticated','public.sc_media_posts','UPDATE') then raise exception 'RESTORE_ACL_FAILED'; end if;
+end $$;
+SQL
+echo 'PASS: Media Center disposable backup and restore, uncertain status, review schedule, revision, publication ID, and privileges preserved'

@@ -49,3 +49,22 @@ The draft queue index is review-only. A disposable PostgreSQL fixture exercises
 32 independent conditional claims, 10,000 synthetic queue rows, service-only
 ACLs and refusal to retry stale/uncertain rows. Vault, pg_net, external Telegram
 and the actual Media Center database are deliberately not involved.
+
+### Stage II V8: passive diagnostic and recovery drill
+
+`GET /api/media?health=1` is an explicit, owner-authorized read-only snapshot of
+the uncertain count, sends stuck in `sending` for over five minutes, and due
+non-release draft count. It makes three count-only queries in parallel with
+a one-second deadline and returns no post text or identifiers; no Telegram
+calls or automatic retries. If unavailable, it returns 503 with
+`{"ready":false}`. It is not a continuous monitor and does not change the
+current queue UI or scheduled posting. Use manual reconciliation for any
+delivery with uncertain outcome.
+
+The isolated SQL workflow now backs up and restores its own synthetic
+10,003-post fixture to a second disposable database, verifies uncertain
+status/revision, the scheduled draft, the published message marker and role
+permissions. No Vault/pg_net, production dispatch credentials, bot or real
+database is involved. Do not treat this synthetic restore as a backup of
+the live Media Center; live backup/recovery and separate test-bot end-to-end
+verification remain explicit release gates.

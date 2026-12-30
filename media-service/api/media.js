@@ -3,6 +3,7 @@ const crypto=require("node:crypto");
 const server=require("../lib/server");
 const media=require("../lib/media-telegram");
 const seed=require("../lib/media-drafts");
+const {readQueueHealth}=require("../lib/media-queue-health");
 const {send,method,requireSameOrigin,checkRateLimit}=server;
 const settings="sc_media_settings", posts="sc_media_posts";
 const publicFields="id,title,body,photo_file_id,revision,status,release_only,release_confirmed,telegram_message_id,published_at,created_at,updated_at,seed_key,review_after";
@@ -175,6 +176,10 @@ module.exports=async function handler(req,res){
    if(!(await checkRateLimit(req,res,db,"media_center",40,60)))return;
    if(!media.equal(req.headers.authorization,"Bearer "+c.secret))return send(res,401,{error:"MEDIA_AUTH_REQUIRED"});
    if(req.method==="GET"){
+     if(req.query?.health==="1"){
+       const report=await readQueueHealth(db);
+       return send(res,report.ready?200:503,report);
+     }
      const page=req.query?.page;
      if(!validQueuePage(page))return send(res,400,{error:"INVALID_PAGE"});
      return send(res,200,await readQueue(db,page));
