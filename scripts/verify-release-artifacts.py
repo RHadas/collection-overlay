@@ -7,7 +7,7 @@ import subprocess, sys
 root=Path(__file__).resolve().parents[1]
 extension={"index.html","config.html","viewer.js","config.js","collection-sync.js","search-core.js","tmdb-logo.svg","sc-i18n.js"}
 web=extension|{"bulk-import.js","creator.html","admin.html","streamers.html","platform-admin.html","privacy.html"}
-sensitive=(b"SUPABASE_SERVICE_ROLE_KEY",b"SESSION_SECRET",b"IGDB_CLIENT_SECRET",b"TWITCH_CLIENT_SECRET",b"TELEGRAM_BOT_TOKEN",b"OMDB_API_KEY",b"RAWG_API_KEY",b"MEDIA_CENTER_ADMIN_SECRET")
+sensitive=(b"SUPABASE_SERVICE_ROLE_KEY",b"SESSION_SECRET",b"IGDB_CLIENT_SECRET",b"TWITCH_CLIENT_SECRET",b"TELEGRAM_BOT_TOKEN",b"OMDB_API_KEY",b"RAWG_API_KEY",b"TMDB_API_KEY",b"STEAM_WEB_API_KEY",b"SC_TEST_",b"MEDIA_CENTER_ADMIN_SECRET")
 def check(data):
     for marker in sensitive:
         assert marker not in data, "Server-private configuration marker in client asset"

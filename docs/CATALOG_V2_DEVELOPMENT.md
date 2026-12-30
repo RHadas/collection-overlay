@@ -102,7 +102,8 @@ Do not deploy, change production schema, overwrite the uploaded Twitch ZIP, or e
   requests per check, no real database access. A successful check establishes
   only the specific response contract, not licensing or capacity.
 - Steam uses documented IStoreService GetAppList with a bounded page/cursor.
-  Full server-private index sync remains explicit (`SC_ALLOW_STEAM_INDEX_SYNC=yes`);
+  Full server-private index sync requires both `SC_ALLOW_STEAM_INDEX_SYNC=yes`
+  and `SC_STEAM_STORAGE_PERMISSION=confirmed` after reviewed permission;
   never trigger it automatically during build or search. Source and artwork
   permission remain release gates. IMDb exact identifiers via TMDB/OMDb; no
   direct IMDb or Kinopoisk scraping. Wikidata CC0 metadata is distinct from artwork.

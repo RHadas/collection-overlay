@@ -118,3 +118,80 @@ Never use a production API key to satisfy this gate.
 After first approved release, stabilize with a small initial cohort, then
 release the ready update. Do not add Stage III or new functionality before
 the validated release. A green fixture CI is not a green release decision.
+
+## 30 December 2026 — verified live-probe closeout
+
+All six provider adapters have returned their expected direct-identity and
+title example in bounded real requests; no single all-provider live run was
+green, and no vendor SLA or public/commercial license is inferred.
+
+| Source | Observed results and evidence |
+| --- | --- |
+| IGDB | Direct identity + ROUTINE title, each with a fresh test OAuth token; 2/2. [Run 52825887718](https://github.com/RHadas/collection-overlay/actions/runs/52825887718). |
+| OMDb | The Matrix by IMDb ID + title; 2/2 in the same run. |
+| TMDB | IMDb ID + Russian title, 2/2 in private run 52832961156 (private repository). |
+| RAWG | Direct URL succeeded in 52832961156; the first title adapter timed out. Independent one-request diagnostic 52833420196 succeeded in 2050 ms. Actual 4.5-second title adapter succeeded with exactly one request in private run 52836107431. No increase to the application deadline or retry loop. |
+| Steam | AppID 606160 + ROUTINE title from two sampled pages, 2/2 in private run 52834604947. Verified public API host ported in f647c1aa7d18ff1aaed445b40836cc8a63c1cec1. Not a complete catalog. |
+| Wikidata | Direct identity + Russian title with cross-ID checks; 2/2 in public CI run 52835233365. |
+
+Existing RAWG/TMDB and newly registered Steam credentials were used with
+explicit owner approval only in the separate private repository
+`RHadas/streamer-collection-catalog-test`. No keyed queries invoked a deployed
+API or database, no response dumps or keys were stored in Git. Owner previously
+confirmed cleanup of the three IGDB/OMDb test secrets; remove only the remaining
+`SC_TEST_RAWG_API_KEY`, `SC_TEST_TMDB_API_KEY`, and
+`SC_TEST_STEAM_WEB_API_KEY` from the private repository's Actions secrets,
+not the actual provider account credentials. Retain the private repo's
+sanitized test history. No scheduled jobs or paid services required.
+The earlier shared-repo label workflow is not a storage location for reused
+working credentials. Do not mix it with the private validation runner.
+No more keyed live calls are needed for this specific smoke-test gate.
+
+## Steam full-index safety gate (synthetic rehearsal only)
+
+- Ordinary app Web API key uses the public host tested above. Steamworks
+  IStoreService documents ascending IDs and passing the last returned ID as
+  the next cursor. Full sync now rejects duplicate, reversed, out-of-range,
+  mismatched and non-advancing cursors, and an ambiguous full-page terminal
+  response without a continuation flag. Legitimately unnamed items are skipped
+  and counted; a malformed row or invalid cursor fails the run. There is no
+  retry loop or automatic sync from build/search.
+- The CLI requires both `SC_ALLOW_STEAM_INDEX_SYNC=yes` and
+  `SC_STEAM_STORAGE_PERMISSION=confirmed` with an eligible key. The second
+  value is an operator assertion after documented permission, not a way to
+  obtain permission. Do not invoke the real sync with a working key yet.
+  Default bounds: 1,000 pages, 1,000 entries per page, 500,000 named rows,
+  64 MiB JSON, 500 ms pause between pages; smaller explicit limits in fixtures.
+  These are safety caps, not Steam contractual quota or throughput promises.
+- Artifact remains a server-private sorted JSON array for backward compatibility.
+  Build the entire dataset and validate before a unique same-filesystem temporary
+  write and atomic rename, preserving the previous index on upstream or write
+  failure. Print only counts, size and SHA-256 after completion; compare output
+  to a reviewed manifest before use. Validate shape and size at read, not just
+  file presence. The cold read is still synchronous and only locally benchmarked;
+  process caches immutable deployed artifacts. There is no evidence of real
+  catalog completeness from a synthetic or one-page probe.
+- Synthetic 100,000-entry complete sync; 100 paginated fixture requests;
+  simulated malformed order, cursor jumps, missing continuation, empty initial
+  page, rate limit, page/row/byte caps, previous-artifact integrity and no temp
+  leftovers. These tests use no provider keys, HTTP traffic, databases or Vercel.
+- Before a full real sync: confirm Steam catalog/storage/refresh and artwork
+  rights for Streamer Collection; use an owner-controlled isolated runner,
+  agree a bounded request/size budget and storage target. Review the manifest
+  and packaging before enabling Steam. Owner decides public and monetized use.
+  Never commit provider data or deploy the generated index in this cycle.
+
+## Provider activation status
+
+Successful smoke tests are not commercial approval. RAWG's current plan page
+and published API terms disagree on free commercial access; obtain written
+clarification. IGDB's official FAQ offers free commercial API access via the
+partnership and user-facing credits; contact the partner program before
+monetized use. TMDB developer access and OMDb's CC BY-NC 4.0 are limited to
+non-commercial use absent an appropriate separate grant. Steam Web API terms
+limit authorized end-user distribution to personal use, and permitted storage
+and third-party cover rights need verification. Wikidata CC0 applies only to
+structured data, not linked artwork. No direct IMDb or Kinopoisk scraping.
+Keep all new optional sources disabled until these rights, attribution,
+storage and operational gates are satisfied. Existing sources and moderation
+build unchanged; resolve legacy provider licensing before monetization, too.

@@ -8,3 +8,5 @@ public-build/
 
 lib/steam-catalog.json
 lib/steam-catalog.json.tmp
+
+lib/.steam-catalog-*/
