@@ -150,3 +150,15 @@ test("media locale is independent and only UI constants are translated",()=>{
  assert.equal(translate("Произвольный текст поста","en"),"Произвольный текст поста");
  assert.match(fs.readFileSync("media-center.html","utf8"),/data-sc-surface="media"/);
 });
+
+test("Telegram gateway, timeout, malformed success and rate-limit cannot become a safe retry",async()=>{
+ for(const [status,body] of [[502,{ok:false,error_code:502}],[408,{ok:false,error_code:408}],[429,{ok:false,error_code:429}],[200,{ok:false}],[400,{ok:false,error_code:401}]]){
+  const tg=m.makeTelegram(c,async()=>({ok:status===200,status,json:async()=>body}));
+  await assert.rejects(tg("sendPhoto",{}),/TELEGRAM_UNCERTAIN/);
+ }
+ const rejected=m.makeTelegram(c,async()=>({ok:false,status:400,json:async()=>({ok:false,error_code:400})}));
+ await assert.rejects(rejected("sendPhoto",{}),/TELEGRAM_REJECTED/);
+});
+test("an editorial seed without real screenshots is an announcement, never a demonstration",()=>{
+ for(const key of ["creator","viewer","features"]){const post=drafts.find(d=>d.seed_key===key);assert.doesNotMatch(post.body,/демонстрация|feature preview/i);}
+});

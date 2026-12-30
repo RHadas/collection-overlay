@@ -69,14 +69,18 @@ function makeTelegram(c, fetchImpl=fetch) {
       });
       json=await r.json();
     } catch { throw new Error("TELEGRAM_UNCERTAIN"); }
-    if(!r.ok||json?.ok!==true) throw new Error("TELEGRAM_REJECTED");
+    // A gateway/server error or malformed success does not prove that a send
+    // failed. The caller must not reset a pending draft and auto-retry it.
+    if(!r.ok||json?.ok!==true){
+      if(Number.isInteger(r.status)&&r.status>=400&&r.status<500&&r.status!==408&&r.status!==429&&json?.ok===false&&json.error_code===r.status)throw new Error("TELEGRAM_REJECTED");
+      throw new Error("TELEGRAM_UNCERTAIN");
+    }
     return json.result;
   };
 }
 async function verifyBot(tg,c){
-  const me=await tg("getMe");
+  const [me,chat]=await Promise.all([tg("getMe"),tg("getChat",{chat_id:c.channel})]);
   if(me?.username?.toLowerCase()!==BOT.toLowerCase()||!Number.isSafeInteger(me.id))throw new Error("WRONG_BOT");
-  const chat=await tg("getChat",{chat_id:c.channel});
   if(chat?.type!=="channel"||chat.username?.toLowerCase()!==CHANNEL.slice(1).toLowerCase()||!Number.isSafeInteger(chat.id)||chat.id>=0)throw new Error("WRONG_CHANNEL");
   const member=await tg("getChatMember",{chat_id:chat.id,user_id:me.id});
   if(member?.status!=="administrator"||member.can_post_messages!==true)throw new Error("BOT_NOT_ADMIN");
