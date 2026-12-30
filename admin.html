@@ -269,6 +269,13 @@
 
 .import-review-list{max-height:300px;overflow:auto;overscroll-behavior:contain;margin-top:8px}.import-review-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #29313e}.import-review-title{min-width:0;flex:1}.import-review-title strong,.import-review-title small{display:block;overflow-wrap:anywhere}.import-review-title strong{font-size:12px}.import-review-title small{font-size:10px;color:#8b949e}.import-review-row button{flex-shrink:0;padding:6px 9px}.review-context{display:flex;gap:7px;align-items:center;margin-top:5px;font-size:11px;color:#a7b5c7}.review-context[hidden]{display:none}.review-context span{flex:1;overflow-wrap:anywhere}#pcCollectionList{max-height:clamp(240px,45vh,420px);overscroll-behavior:contain;scrollbar-gutter:stable}#pcCatalogResults{max-height:300px;overscroll-behavior:contain}#pcImportReview summary{cursor:pointer;font-size:12px;color:#d4deeb}
 @supports(content-visibility:auto){#pcCollectionList .pc-collection-item{content-visibility:auto;contain-intrinsic-size:auto 78px}}
+#pcFeatureList{display:grid;gap:6px;max-width:520px;margin:6px 0 2px}
+.pc-feature-row{display:grid;grid-template-columns:20px minmax(0,1fr) max-content;align-items:center;gap:10px;margin:0;padding:8px 10px;min-height:36px;border:1px solid var(--border-dim);border-radius:3px;background:var(--bg-void);cursor:pointer}
+.pc-feature-row input[type="checkbox"]{width:16px;height:16px;min-width:16px;max-width:16px;padding:0;margin:0;accent-color:var(--accent-blue);cursor:pointer}
+.pc-feature-row input:disabled{cursor:not-allowed}
+.pc-feature-name{font:600 12px var(--font-mono);color:var(--text-primary);text-transform:none;overflow-wrap:anywhere;letter-spacing:0}
+.pc-feature-state{justify-self:end;text-transform:none;white-space:normal;text-align:right}
+@media(max-width:360px){.pc-feature-row{gap:6px;padding:7px}.pc-feature-name{font-size:11px}.pc-feature-state{font-size:9px}}
 #pcCollectionPages[hidden]{display:none!important} #pcCollectionPages{margin:8px 0;justify-content:center}
 </style>
 </head>
@@ -446,7 +453,7 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     const completion=type=>type==="movie"?tr("Просмотрено"):tr("Пройдено");
     let collectionPage=0;
     const filterCollection=SCSearch.createCollectionFilter();
-    let collectionItems=[],collectionType="game",editingCollectionItem=null,loadedStreamerId=null;
+    let collectionItems=[],collectionType="game",editingCollectionItem=null,loadedStreamerId=null,moderatorView=null;
     let collectionBusy=false, catalogResults=[], searchGeneration=0, catalogTimer=null, catalogController=null, importReport=null,reviewActive=null;
     const collectionStatus=(m,k)=>{el("pcCollectionStatus").textContent=m;el("pcCollectionStatus").className="pc-status"+(k?" "+k:"")};
     const catalogStatus=(m,k)=>{el("pcCatalogStatus").textContent=m;el("pcCatalogStatus").className="pc-status"+(k?" "+k:"")};
@@ -478,22 +485,26 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     }
     function closeEditor(){editingCollectionItem=null;el("pcCollectionEditor").hidden=true;}
     function clearCatalog(){clearTimeout(catalogTimer);catalogController?.abort();searchGeneration++;catalogResults=[];el("pcCatalogQuery").value="";renderCatalog();}
-    function resetCollection(){collectionPage=0;importReport=null;setReview(null);catalogStatus("");el("pcModeratorPanel").hidden=true;el("pcModeratorList").textContent="";el("pcModeratorActivity").textContent="";loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");SCBulkImport.renderReview(el("pcImportReview"),null);renderCollection();}
+    function resetCollection(){moderatorView=null;collectionPage=0;importReport=null;setReview(null);catalogStatus("");el("pcModeratorPanel").hidden=true;el("pcModeratorList").textContent="";el("pcModeratorActivity").textContent="";loadedStreamerId=null;collectionItems=[];closeEditor();clearCatalog();importStatus("");SCBulkImport.renderReview(el("pcImportReview"),null);renderCollection();}
     async function readCollection(id){
       const d=await request(scope("/api/collection",id));
       if(el("pcCollectionStreamer").value!==id)return false;
       loadedStreamerId=id;collectionItems=Array.isArray(d.items)?d.items:[];renderCollection();return true;
+    }
+    function renderModeratorView(){
+      if(!moderatorView||moderatorView.id!==target())return;
+        const {mods,activity}=moderatorView,names=new Map(mods.map(x=>[x.moderator_id,"@"+x.twitch_login]));
+        el("pcModeratorList").innerHTML=mods.length?mods.map(x=>'<div class="pc-record"><div class="pc-record-main"><strong>'+esc(x.display_name||x.twitch_login)+'</strong><small>@'+esc(x.twitch_login)+'</small></div><button class="danger sm" data-pc-moderator-revoke="'+esc(x.moderator_id)+'">'+tr("Отозвать")+'</button></div>').join(""):tr("Нет выданных прав");
+        el("pcModeratorActivity").replaceChildren(...activity.map(x=>{const div=document.createElement("div");div.textContent=(names.get(x.moderator_id)||x.moderator_id)+" · "+({insert:tr("Добавление"),update:tr("Изменение"),delete:tr("Удаление")}[x.action]||x.action)+" · "+new Date(x.created_at).toLocaleString(globalThis.SC_I18N?.locale==="en"?"en-US":"ru-RU")+" · "+x.item_id;return div}));
+        if(!activity.length)el("pcModeratorActivity").textContent=tr("Действий пока нет");
     }
     async function readModeratorTeam(id){
       try{
         const d=await request("/api/admin?moderators_for="+encodeURIComponent(id));
         if(target()!==id)return;
         el("pcModeratorPanel").hidden=false;
-        const mods=d.moderators||[],activity=d.activity||[],names=new Map(mods.map(x=>[x.moderator_id,"@"+x.twitch_login]));
-        el("pcModeratorList").innerHTML=mods.length?mods.map(x=>'<div class="pc-record"><div class="pc-record-main"><strong>'+esc(x.display_name||x.twitch_login)+'</strong><small>@'+esc(x.twitch_login)+'</small></div><button class="danger sm" data-pc-moderator-revoke="'+esc(x.moderator_id)+'">'+tr("Отозвать")+'</button></div>').join(""):tr("Нет выданных прав");
-        el("pcModeratorActivity").replaceChildren(...activity.map(x=>{const div=document.createElement("div");div.textContent=(names.get(x.moderator_id)||x.moderator_id)+" · "+({insert:tr("Добавление"),update:tr("Изменение"),delete:tr("Удаление")}[x.action]||x.action)+" · "+new Date(x.created_at).toLocaleString(globalThis.SC_I18N?.locale==="en"?"en-US":"ru-RU")+" · "+x.item_id;return div}));
-        if(!activity.length)el("pcModeratorActivity").textContent=tr("Действий пока нет");
-      }catch(e){if(target()===id){el("pcModeratorPanel").hidden=false;el("pcModeratorList").textContent=tr("Не удалось загрузить: ")+e.message}}
+        moderatorView={id,mods:d.moderators||[],activity:d.activity||[]};renderModeratorView();
+      }catch(e){if(target()===id){moderatorView=null;el("pcModeratorPanel").hidden=false;el("pcModeratorList").textContent=tr("Не удалось загрузить: ")+e.message}}
     }
     async function loadCollection(){
       const id=el("pcCollectionStreamer").value;if(!id||collectionBusy)return;
@@ -585,10 +596,13 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
         const state=await request("/api/admin?feature_controls=1");
         out.textContent=state.ready?tr("Ready"):state.runtime?tr("Migration required — read-only"):tr("Runtime controls disabled — read-only");
         for(const provider of state.providers||[]){
-          const row=document.createElement("label");row.style.cssText="display:flex;align-items:center;gap:12px;padding:8px 0";
+          const row=document.createElement("label");row.className="pc-feature-row";row.dataset.provider=provider.name;
           const check=document.createElement("input");check.type="checkbox";check.checked=provider.requested;check.disabled=!state.ready||!provider.available;
-          const name=document.createElement("span");name.textContent=provider.name.toUpperCase()+(provider.available?(provider.enabled?tr(" · ON"):tr(" · OFF")):tr(" — not configured"));
-          row.append(check,name);list.append(row);
+          const name=document.createElement("span");name.className="pc-feature-name";name.textContent=({catalog_v2:"Catalog V2",igdb:"IGDB",steam:"Steam",omdb:"OMDb",wikidata:"Wikidata"})[provider.name]||provider.name;
+          check.setAttribute("aria-label",name.textContent);
+          const badge=document.createElement("span");badge.className="pc-pill pc-feature-state "+(provider.available?(provider.enabled?"ok":""):"wait");badge.dataset.stateLabel=provider.available?(provider.enabled?" · ON":" · OFF"):" — not configured";
+          badge.textContent=tr(badge.dataset.stateLabel).replace(/^\s*[·—]\s*/,"");
+          row.append(check,name,badge);list.append(row);
           check.addEventListener("change",async()=>{
             if(featureBusy)return;
             featureBusy=true;for(const c of list.querySelectorAll("input"))c.disabled=true;
@@ -671,6 +685,20 @@ const tr=value=>globalThis.SC_I18N?.t(value)??value;
     el("pcCollectionsPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pc-collection-type]");if(!b||collectionBusy)return;collectionPage=0;collectionType=b.dataset.pcCollectionType;setReview(null);el("pcImportType").value=collectionType;el("pcCollectionList").scrollTop=0;el("pcCollectionsPanel").querySelectorAll("[data-pc-collection-type]").forEach(x=>x.classList.toggle("active",x===b));closeEditor();clearCatalog();renderCollection()});
     renderCollection();
 
+    document.addEventListener("sc:localechange",({detail:{previous}})=>{
+      const relabel=id=>SC_I18N.relabel(el(id),previous);
+      const wasLoaded=el("pcCollectionStatus").textContent.startsWith(SC_I18N.translate("ЗАГРУЖЕНО // ",previous));
+      for(const id of ["pcAuth","pcStatus","pcFeatureStatus","pcReviewersStatus","ownerGateStatus","pcCollectionStatus","pcCatalogStatus","pcCollectionImportStatus","pcModeratorList","pcEditorTitle"])if(id!=="pcModeratorList"||!moderatorView)relabel(id);
+      // Re-render only lists from cached records; never reset the editor or trigger API calls.
+      const lists=["pcCollectionList","pcCatalogResults"].map(id=>[el(id),el(id).scrollTop]);
+      if(!el("ownerWorkspace").hidden)render();
+      if(target()){renderCollection(false);if(wasLoaded)collectionStatus(tr("ЗАГРУЖЕНО // ")+collectionItems.length+tr(" ЗАПИСЕЙ"),"ok");}
+      if(catalogResults.length)renderCatalog();else relabel("pcCatalogResults");
+      updateReviewFields();setReview(reviewActive);if(importReport&&!collectionBusy)refreshImportReview();
+      renderModeratorView();
+      for(const badge of el("pcFeatureList").querySelectorAll("[data-state-label]"))badge.textContent=tr(badge.dataset.stateLabel).replace(/^\s*[·—]\s*/,"");
+      for(const [list,offset] of lists)list.scrollTop=offset;
+    });
     load();
   })();
 

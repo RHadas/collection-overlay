@@ -66,3 +66,9 @@ Do not deploy, change production schema, overwrite the uploaded Twitch ZIP, or e
 - Added explicit translations in both directions for navigation headings, role/connection statuses, source state, viewer/config labels, counters with Russian pluralization, and compact switch in the admin header. UI-only translation; user content is not changed. Technical provider names and error codes can remain as-is.
 - Added a unit regression and desktop/mobile browser smoke assertions, including both locales across all five fixture screens. No production deployment or database calls.
 - Browser regression found the viewer switch had been mounted in the hidden Twitch-mode header. Moved it to the persistent tab row, outside the tab container that is re-rendered. Localized record save/update/delete messages as well.
+
+### Owner fixture feedback — compact provider list and instant locale switching
+- Feature-control rows now use a bounded 520 px grid, small fixed native checkbox, provider name and state badge. No unrelated form input styles determine checkbox size.
+- Locales switch within the current document; no confirm dialog or navigation. Static labels are captured before loading records; each interface updates dynamic UI from existing data without fetching or writing. Selected collection, filters, open editor and typed data remain in memory. Technical error codes and provider names can remain unchanged.
+- The autonomous stand uses 440 px maximum viewer iframe width by default (an approximate component preview, not a claim about Twitch embed dimensions), with an optional wide display.
+- Browser regression assertions cover both languages, no dialog/navigation or mock API call during locale changes, preserved unsaved editor values, mobile/desktop provider geometry and viewer sizing. Genuine destructive actions and publication confirmation still retain their original safeguards.

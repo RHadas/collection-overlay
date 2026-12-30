@@ -13,11 +13,13 @@ const IS_TWITCH_MODE = window.self !== window.top;
   let DATA = { games: [], movies: [] };
   let twitchChannelId = null;
 
-  const TABS = [
+  const localizedTabs = () => [
     { id: "games", label: tr("ИГРЫ"), icon: tr("GAME"), section: tr("DATASET // ПРОЙДЕНО"), short: tr("GAME") },
     { id: "movies", label: tr("ФИЛЬМЫ"), icon: tr("FILM"), section: tr("DATASET // ПРОСМОТРЕНО"), short: tr("FILM") }
   ];
 
+  let TABS=localizedTabs();
+  let openRecord=null;
   let activeTab = "games";
   let currentPage = 1;
   let searchQuery = "";
@@ -309,6 +311,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
   };
 
   function openDetail(item, tabId) {
+    openRecord={item,tabId};
     const hero = document.getElementById("detailHero");
     hero.replaceChildren();
     renderCover(hero, item, tabId === "movies" ? tr("FILM") : tr("GAME"));
@@ -318,7 +321,7 @@ const IS_TWITCH_MODE = window.self !== window.top;
     document.getElementById("detailRating").textContent = (globalThis.SC_I18N?.locale==="en"?String(item.rating||"").replace(/^(Пройдено|Просмотрено)( · Оценка: )?/,(_,status,rating)=>tr(status)+(rating?" · Rating: ":"")):item.rating) || "";
     detailModal.classList.add("open");
   }
-  function closeDetail() { detailModal.classList.remove("open"); }
+  function closeDetail() { openRecord=null;detailModal.classList.remove("open"); }
   document.getElementById("detailClose").onclick = closeDetail;
 
   function getApiBase() {
@@ -418,6 +421,13 @@ const IS_TWITCH_MODE = window.self !== window.top;
     renderList();
   }
 
+  document.addEventListener("sc:localechange",({detail:{previous,locale}})=>{
+    const scroll=listAreaWrap.scrollTop;
+    TABS=localizedTabs();rebuildSearchIndex();
+    if(window.__EMPTY_TEXT)window.__EMPTY_TEXT=SC_I18N.translateMessage(window.__EMPTY_TEXT,previous,locale);
+    renderTabs();renderList();listAreaWrap.scrollTop=scroll;
+    if(openRecord&&detailModal.classList.contains("open"))openDetail(openRecord.item,openRecord.tabId);
+  });
   loadData();
   if (IS_TWITCH_MODE) setTimeout(() => {
     if (!twitchChannelId) { window.__EMPTY_TEXT = tr("Twitch не передал канал. Открой расширение заново."); renderList(); }

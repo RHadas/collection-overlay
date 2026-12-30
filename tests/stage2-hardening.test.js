@@ -93,3 +93,13 @@ test("localization regression: both directions for user-reported headings and dy
  assert.equal(formatCounts(1,2,"en"),"1 GAME · 2 FILMS");
  assert.equal(translate("The Witcher 3: Wild Hunt","ru"),"The Witcher 3: Wild Hunt");
 });
+test("live locale message translation preserves suffixes and never requires a document navigation",()=>{
+ const {translateMessage}=require("../sc-i18n");
+ assert.equal(translateMessage("OWNER AUTHENTICATED","en","ru"),"ВЛАДЕЛЕЦ АВТОРИЗОВАН");
+ assert.equal(translateMessage("ВЛАДЕЛЕЦ АВТОРИЗОВАН","ru","en"),"OWNER AUTHENTICATED");
+ assert.equal(translateMessage("Добавлено · User Title","ru","en"),"Added · User Title");
+ assert.equal(translateMessage("Added · User Title","en","ru"),"Добавлено · User Title");
+ const source=require("node:fs").readFileSync("sc-i18n.js","utf8");
+ assert.doesNotMatch(source,/\bconfirm\s*\(|location\.href\s*=/);
+ assert.match(source,/sc:localechange/);
+});

@@ -90,5 +90,6 @@ function copyId() {
   document.getElementById("creatorConsoleLink").href = getApiBase() + "/creator.html";
   document.getElementById("copyIdBtn").addEventListener("click", copyId);
   document.getElementById("retryStatsBtn").addEventListener("click", loadStats);
+  document.addEventListener("sc:localechange",({detail:{previous}})=>SC_I18N.relabel(document.getElementById("statusPill"),previous));
   loadStats();
 

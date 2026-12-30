@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          ref: 3cc5caa7f3398b45d4831c48f3da13fab39a066d
+          ref: c17f17021bf9d79bca3728b48fcd4372a6e5bd75
           path: .fixture-media
           persist-credentials: false
       - uses: actions/setup-node@v7
