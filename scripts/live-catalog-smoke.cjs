@@ -10,7 +10,8 @@ const specs={
  steam:{type:"game",q:"steam:606160",keys:["STEAM_WEB_API_KEY"],flag:"STEAM_CATALOG_ENABLED",expect:x=>x.external_id==="606160"},
  tmdb:{type:"movie",q:"https://www.imdb.com/title/tt0133093/",keys:["TMDB_API_KEY"],expect:x=>x.external_id==="603"},
  omdb:{type:"movie",q:"tt0133093",keys:["OMDB_API_KEY"],flag:"OMDB_ENABLED",expect:x=>x.external_id==="tt0133093"},
- wikidata:{type:"movie",q:"wikidata:Q83495",keys:[],flag:"WIKIDATA_ENABLED",expect:x=>x.metadata.catalog_ids.omdb==="tt0133093"&&x.metadata.catalog_ids.tmdb==="603"&&/matrix/i.test(x.title)}
+ wikidata:{type:"movie",q:"wikidata:Q83495",keys:[],flag:"WIKIDATA_ENABLED",expect:x=>x.metadata.catalog_ids.omdb==="tt0133093"&&x.metadata.catalog_ids.tmdb==="603"&&/matrix/i.test(x.title)},
+ "wikidata-search":{type:"movie",q:"Матрица",keys:[],flag:"WIKIDATA_ENABLED",expect:x=>x.metadata.catalog_ids.omdb==="tt0133093"&&x.metadata.catalog_ids.tmdb==="603"&&/matrix|матрица/i.test(x.title)}
 };
 async function smoke(source,inputEnv=process.env,fetch=global.fetch){
  const spec=specs[source];if(!spec||!Object.hasOwn(specs,source))throw new Error("UNKNOWN_PROVIDER");

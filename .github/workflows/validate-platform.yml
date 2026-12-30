@@ -36,6 +36,12 @@ jobs:
         env:
           SC_TEST_LIVE_CATALOG: 'yes'
         run: node scripts/live-catalog-smoke.cjs wikidata
+      - name: Public Wikidata Russian title search (two requests, no secrets)
+        if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          SC_TEST_LIVE_CATALOG: 'yes'
+        run: node scripts/live-catalog-smoke.cjs wikidata-search
 
   stage2-isolated-postgres:
     if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
@@ -58,6 +64,14 @@ jobs:
         env:
           SC_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: bash scripts/test-stage2-db.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test real PostgREST and Supabase client against the disposable fixture
+        env:
+          SC_TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/test-stage2-postgrest.sh
   stage2-isolated-browser:
     if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-catalog-v2'
     runs-on: ubuntu-24.04

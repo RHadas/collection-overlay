@@ -54,3 +54,16 @@ test("Wikidata smoke accepts numeric-id class, map key identity, unique cross ID
  assert.equal(mismatch.status,"contract_mismatch");assert.equal(mismatch.diagnostics.has_unique_imdb,false);assert.equal(mismatch.diagnostics.has_unique_tmdb,true);assert.ok(!JSON.stringify(mismatch).includes("tt0133093"));
  assert.equal((await smoke("wikidata",input,respond({...fixture,id:"Q111"}))).diagnostics.entity_found,false);
 });
+test("Wikidata Russian title smoke requires two real-shape responses, filters non-films and verifies cross IDs",async()=>{
+ const claim=value=>({mainsnak:{datavalue:{value}}});
+ const movie={id:"Q83495",labels:{ru:{value:"Матрица"},en:{value:"The Matrix"}},claims:{P31:[claim({id:"Q11424"})],P345:[claim("tt0133093")],P4947:[claim("603")]}};
+ const input={SC_TEST_LIVE_CATALOG:"yes"};
+ let calls=0;
+ const result=await smoke("wikidata-search",input,async u=>{
+  calls++;const params=new URL(u).searchParams;
+  if(calls===1){assert.equal(params.get("action"),"wbsearchentities");assert.equal(params.get("language"),"ru");assert.equal(params.get("search"),"Матрица");return{ok:true,json:async()=>({search:[{id:"Q83495"},{id:"Q123"}]})};}
+  assert.equal(params.get("ids"),"Q83495|Q123");
+  return{ok:true,json:async()=>({entities:{Q83495:movie,Q123:{id:"Q123",labels:{ru:{value:"Матрица"}},claims:{P31:[claim({id:"Q5"})]}}}})};
+ });
+ assert.deepEqual(result,{source:"wikidata-search",status:"pass",requests:2});
+});
