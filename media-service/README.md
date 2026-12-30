@@ -38,3 +38,14 @@ the next page) and the existing 150-row legacy API cap. These are logic/race
 tests, not real Telegram throughput or a load test against Supabase.
 No bot, scheduler, webhook, credentials, production database or hosting
 configuration is changed by running these tests.
+
+### Stage II V6: duplicate verification and isolated SQL
+A Telegram approval now wins the exact pending status/revision update before
+performing external channel checks. Only the winner verifies bot/channel
+and attempts publication. If verification fails before sending, the same
+pending revision can be restored; if restoring fails the row remains sending
+and cannot auto-retry. No retry is automatic following an attempted send.
+The draft queue index is review-only. A disposable PostgreSQL fixture exercises
+32 independent conditional claims, 10,000 synthetic queue rows, service-only
+ACLs and refusal to retry stale/uncertain rows. Vault, pg_net, external Telegram
+and the actual Media Center database are deliberately not involved.

@@ -24,3 +24,25 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: node scripts/build-public.js
+  media-isolated-postgres:
+    if: github.event_name == 'pull_request' && github.head_ref == 'internal-release-audit-media-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: sc_media_fixture
+          POSTGRES_PASSWORD: fixture-only-not-a-real-secret
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sc_media_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Claim and queue SQL tests in disposable database
+        working-directory: media-service
+        env:
+          SC_TEST_MEDIA_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/test-isolated-media-db.sh

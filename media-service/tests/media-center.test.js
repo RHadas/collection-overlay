@@ -182,3 +182,16 @@ test("large synthetic queue stays at 50 posts per request and retains legacy cap
  for(const page of ["0","50","199","200"]){const r=await readQueue(db,page);assert.ok(r.posts.length<=50);assert.equal(r.has_more,Number(page)<199);}
  assert.equal(selected,51);assert.equal((await readQueue(db)).posts.length,150);
 });
+test("1000 concurrent approvals run channel verification once before publication",async()=>{
+ const db=database(),t=telegram();
+ await Promise.all(Array.from({length:1000},()=>handleWebhook(db,t.tg,c,callback())));
+ for(const name of ["getMe","getChat","getChatMember","editMessageReplyMarkup"])assert.equal(t.calls.filter(call=>call.method===name).length,1);
+ assert.equal(t.count(),1);
+});
+test("failed verification does not post or consume approval; a later explicit retry can succeed",async()=>{
+ const db=database(),t=telegram();let verified=0;
+ const unavailable=async(method,b)=>{if(method==="getChat"){verified++;throw new Error("UNAVAILABLE")}return t.tg(method,b)};
+ await handleWebhook(db,unavailable,c,callback());
+ assert.equal(verified,1);assert.equal(db.rows.sc_media_posts[0].status,"pending");assert.equal(db.rows.sc_media_posts[0].revision,revision);assert.equal(t.count(),0);
+ await handleWebhook(db,t.tg,c,callback());assert.equal(t.count(),1);
+});

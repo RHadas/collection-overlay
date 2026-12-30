@@ -106,16 +106,24 @@ async function handleWebhook(db,tg,c,update){
  const hide=async()=>{try{await tg("editMessageReplyMarkup",{chat_id:s.owner_chat_id,message_id:cb.message.message_id,reply_markup:{inline_keyboard:[]}})}catch{}};
  if(request.action==="r"){
    const p=await change(db,request.id,request.revision,"pending",{status:"rejected",revision:rev()});
-   await ack(p?"Отклонено":"Этот черновик уже обработан");await hide();return;
+   await ack(p?"Отклонено":"Этот черновик уже обработан");if(p)await hide();return;
  }
  const original=result(await db.from(posts).select(publicFields).eq("id",request.id).eq("revision",request.revision).eq("status","pending").maybeSingle());
  if(!original||original.release_only&&!original.release_confirmed||!s.channel_id){await ack("Публикация недоступна");return;}
- // Verify the exact channel before claiming the one-way publication lock.
- const verified=await media.verifyBot(tg,c);
- if(verified.channelId!==s.channel_id){await ack("Канал изменился. Публикация остановлена.");return;}
+ // Win the conditional claim before calling Telegram verification. Duplicate
+ // callbacks cannot produce a stampede of getMe/getChat/getChatMember.
  media.cleanText(original.body);
  const claimed=await change(db,request.id,request.revision,"pending",{status:"sending"});
- if(!claimed){await ack("Этот черновик уже обработан");await hide();return;}
+ if(!claimed){await ack("Этот черновик уже обработан");return;}
+ try{
+   const verified=await media.verifyBot(tg,c);
+   if(verified.channelId!==s.channel_id)throw new Error("CHANNEL_CHANGED");
+ }catch{
+   // No send was attempted. Restore the same approval revision if possible.
+   // If the DB is unavailable, the sending state prevents automatic reposts.
+   try{await change(db,claimed.id,claimed.revision,"sending",{status:"pending"})}catch{}
+   await ack("Проверка канала не пройдена. Публикация остановлена.");return;
+ }
  await ack("Публикуем…");await hide();
  try{
    const sent=await telegramPost(tg,s.channel_id,claimed);
