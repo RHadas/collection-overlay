@@ -277,6 +277,11 @@ const uiLabels=[
 ];
 for(const [en,ru] of uiLabels){RU.set(en,ru);EN.set(ru,en);}
 const uiAliases=[
+ ["SAVED // запись сохранена","Record saved","Запись сохранена"],
+ ["SAVED // ЗАПИСЬ ОБНОВЛЕНА","Record updated","Запись обновлена"],
+ ["ADDED // ЗАПИСЬ ДОБАВЛЕНА","Record added","Запись добавлена"],
+ ["DELETED // ЗАПИСЬ УДАЛЕНА","Record deleted","Запись удалена"],
+ ["Metadata должен быть JSON-объектом","Metadata must be a JSON object","Метаданные должны быть JSON-объектом"],
  [
   "CONNECTED // Данные платформы успешно обновлены.",
   "CONNECTED // Platform data refreshed.",
@@ -362,6 +367,6 @@ const host=d.querySelector("[data-sc-language]")||d.querySelector(".sc-credits")
 const button=d.createElement("button");button.type="button";button.className="sc-language-switch";button.dataset.scLanguageSwitch="";button.textContent=locale==="ru"?"EN":"RU";button.title=locale==="ru"?"Switch to English":"Переключить на русский";button.setAttribute("aria-label",button.title);
 button.style.cssText="font:600 11px/1.3 sans-serif;color:#d4deeb;background:#182330;border:1px solid #40536b;border-radius:4px;padding:5px 8px;cursor:pointer;margin:2px 4px;box-sizing:border-box;width:auto;min-width:40px;max-width:64px;min-height:26px;flex:0 0 auto;align-self:flex-start;white-space:nowrap";
 button.addEventListener("click",()=>{const next=locale==="ru"?"en":"ru";if(scope!=="viewer"&&scope!=="config"&&!confirm(locale==="ru"?"Сменить язык? Несохранённые изменения могут быть потеряны.":"Switch language? Unsaved edits may be lost."))return;try{localStorage.setItem(key,next)}catch(_){}const url=new URL(location.href);url.searchParams.set("sc_lang",next);location.href=url.href;});
-if(scope==="admin"&&host!==d.body){button.style.alignSelf="center";host.after(button);}else host.append(button);
+if(scope==="admin"&&host!==d.body){button.style.alignSelf="center";host.after(button);}else{if(scope==="viewer")button.style.alignSelf="center";host.append(button);}
 root.SC_I18N={choose,translate,locale,t,staticText,formatCounts:(games,films)=>formatCounts(games,films,locale)};
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -108,7 +108,7 @@ function render(){
  $("collectionPages").hidden=page.totalPages<=1;$("collectionPageInfo").textContent=(page.page+1)+" / "+page.totalPages;
  $("collectionPrev").disabled=collectionBusy||page.page===0;$("collectionNext").disabled=collectionBusy||page.page===page.totalPages-1;
  $("items").innerHTML=page.items.length?page.items.map(x=>'<div class="item">'+image(x)+'<div class="meta"><strong>'+esc(x.title)+'</strong><small>'+esc(completion(x.item_type)+(x.personal_rating!=null?' · '+x.personal_rating+' / 10':tr(' · Без оценки')))+'</small>'+(x.personal_comment?'<small>'+esc((x.personal_comment_author?"@"+x.personal_comment_author+": ":"")+x.personal_comment)+'</small>':'')+'</div><button class="secondary" data-edit="'+esc(x.id)+'" '+(collectionBusy?"disabled":"")+'>'+tr("Изм.")+'</button><button class="danger" data-delete="'+esc(x.id)+'" '+(collectionBusy?"disabled":"")+'>✕</button></div>').join(""):'<p class="hint">'+tr("Записей пока нет.")+'</p>';
- $("counts").textContent=SC_I18N.formatCounts(allItems.filter(x=>x.item_type==="game").length,allItems.filter(x=>x.item_type==="movie").length);
+ $("counts").textContent=(globalThis.SC_I18N?.formatCounts?.(allItems.filter(x=>x.item_type==="game").length,allItems.filter(x=>x.item_type==="movie").length)??(allItems.filter(x=>x.item_type==="game").length+" GAMES · "+allItems.filter(x=>x.item_type==="movie").length+" FILMS"));
  $("gamesTab").className=activeType==="game"?"":"secondary";$("moviesTab").className=activeType==="movie"?"":"secondary"
 }
 function catalogItemState(x){return allItems.some(y=>SCSearch.sameCatalogItem(x,y))}

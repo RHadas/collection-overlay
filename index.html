@@ -180,11 +180,12 @@
       text-transform: uppercase;
     }
 
+    .tabs-row { display:flex; align-items:center; flex-shrink:0; background:var(--bg-void); border-bottom:1px solid var(--border-dim); }
     .tabs {
+      flex:1; min-width:0;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       background: var(--bg-void);
-      border-bottom: 1px solid var(--border-dim);
       flex-shrink: 0;
     }
     .tab-btn {
@@ -569,14 +570,14 @@
                 font-weight="700" font-size="38" fill="#E6EDF3">SC</text>
           <rect x="38" y="68" width="24" height="2" fill="#4F8FF7"/>
         </svg>
-        <div class="header-text" data-sc-language>
+        <div class="header-text">
           <div class="header-title">STREAMER COLLECTION</div>
           <div class="header-sub">ONTOLOGY // MEDIA LEDGER</div>
         </div>
       </div>
     </div>
 
-    <div class="tabs" id="tabsContainer"></div>
+    <div class="tabs-row" data-sc-language><div class="tabs" id="tabsContainer"></div></div>
 
     <div class="search-bar">
       <span class="search-prefix">&gt;</span>
